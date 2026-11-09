@@ -1,0 +1,19 @@
+# 편집기 공통 모양. Xcode도 이 파일을 읽어 들여쓰기·줄 끝 공백·마지막 줄바꿈을 맞춘다.
+# 들여쓰기 2칸은 swift-format 기본값에 맞춘 것이다(Xcode 자체 기본값은 4칸).
+# 줄 길이는 .swift-format 한 곳에서만 정하므로 여기에 max_line_length를 두지 않는다.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+# Xcode가 쓰는 프로젝트 파일은 탭 들여쓰기다
+[*.pbxproj]
+indent_style = tab
