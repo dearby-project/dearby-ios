@@ -1,0 +1,21 @@
+# Xcode 사용자별 상태(창 배치·중단점·개인 스킴)
+xcuserdata/
+*.xcuserstate
+
+# 빌드 결과(CI는 build/에 DerivedData를 둔다)
+build/
+DerivedData/
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# 서명 파일·비밀 값
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+.env*
+
+# 기타
+.DS_Store
