@@ -19,3 +19,6 @@ DerivedData/
 
 # 기타
 .DS_Store
+
+# SDK·서명용 비밀 파일(README "비밀 파일"). 로컬에만 두고 커밋하지 않는다
+/secrets/
