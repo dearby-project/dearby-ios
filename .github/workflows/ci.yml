@@ -1,0 +1,29 @@
+name: CI
+
+# PR과 main 푸시에서 swift-format 린트와 빌드를 돌린다
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# 같은 브랜치에서 새로 돌면 앞의 실행을 취소한다
+concurrency:
+  group: ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # 이 맥에 등록된 이 레포 전용 러너. Xcode와 swift-format은 맥에 설치된 것을 쓴다
+    runs-on: [self-hosted, macOS, ARM64, dearby-ios]
+    steps:
+      - uses: actions/checkout@v7
+      - run: xcrun swift-format lint --strict --recursive --parallel Dearby
+      # 기기·서명 없이 컴파일만 확인한다. DerivedData는 작업 폴더의 build/에 둔다
+      - run: >-
+          xcodebuild -project Dearby.xcodeproj -scheme Dearby
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO build
