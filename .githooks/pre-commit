@@ -1,0 +1,4 @@
+#!/bin/sh
+# 커밋 전 전체 줄 맞춤·린트(swift-format, CI와 같은 명령). 실패하면 커밋을 막는다. 고칠 수 있는 것은 swift-format format으로 고친다
+# git이 저장소 최상위에서 이 훅을 부른다. 훅 경로는 처음 한 번 git config core.hooksPath .githooks로 켠다(README "확인 명령")
+exec xcrun swift-format lint --strict --recursive --parallel Dearby
