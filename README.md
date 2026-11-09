@@ -24,6 +24,7 @@ open Dearby.xcodeproj
 
 * swift-format은 Xcode에 든 것(6.4.x)을 씁니다. 규칙은 기본값이고 `.swift-format`에는 줄 길이(100)만 적었습니다. 줄 길이를 바꿀 때는 이 파일 한 곳만 고칩니다.
 * 들여쓰기는 swift-format 기본값인 2칸이고, Xcode도 `.editorconfig`를 읽어 같게 맞춥니다(Xcode 자체 기본값은 4칸).
+* 커밋할 때 `.githooks/pre-commit`이 위의 린트를 돌리고, 걸리면 커밋을 막습니다. 클론한 뒤 처음 한 번 `git config core.hooksPath .githooks`로 켭니다(모든 worktree에 함께 적용). Xcode 빌드 스크립트는 샌드박스라 git 설정을 바꾸지 못해 손으로 켭니다.
 * CI(`.github/workflows/ci.yml`)는 PR과 main 푸시에서 이 레포 전용 자체 호스트 러너로 위의 린트와 빌드를 돌립니다.
 * 테스트 타깃은 없습니다. 자동 테스트는 사용자와 합의한 뒤에 만듭니다.
 
