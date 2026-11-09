@@ -4,6 +4,8 @@
 
 * 디자인 원천은 claude.ai 아티팩트 시안 [NT7wjjRMjWdSkQn3D4GzS6](https://claude.ai/artifact/NT7wjjRMjWdSkQn3D4GzS6)입니다. 옛 모노레포(fixabley/dearby)의 iOS 앱은 참고하지 않습니다.
 * 플랫폼 네이티브 디자인을 지향합니다. 같은 역할의 SwiftUI 기본 컴포넌트가 있으면 그것을 쓰고, 아이콘은 SF Symbols, 움직임은 시스템 애니메이션을 씁니다. 시안과 iOS 관례가 다르면 구조와 정보 배치는 시안을, 표현은 iOS를 따릅니다.
+* 누름 표현은 SwiftUI `Button` · `NavigationLink` · `List` 줄의 기본 강조를 그대로 씁니다. 눌린 바탕을 직접 그리지 않고, 누르는 곳은 `onTapGesture` 대신 `Button`으로 만듭니다.
+* 값을 복사하면 iOS는 시스템 확인 표시가 없으니 앱 안 토스트로 "복사했어요"를 알립니다.
 
 ## 구조(FSD)
 
