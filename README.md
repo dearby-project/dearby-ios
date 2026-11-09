@@ -41,6 +41,18 @@ open Dearby.xcodeproj
 | 기기 | iPhone · iPad | Xcode 템플릿 기본값 |
 | 개발 언어 | 한국어(`ko`) | 한국어 앱이라 원본 언어를 한국어로 둔다 |
 
+## 비밀 파일
+
+SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. 옛 배포 폴더에서 옮겨 왔고 아직 앱이 쓰지 않습니다. SDK를 붙일 때 아래 자리로 옮기거나 설정에 넣습니다. 값은 README·커밋에 적지 않습니다.
+
+| 파일 | 쓰는 곳 | 붙일 때 |
+| --- | --- | --- |
+| `GoogleService-Info.plist` | Firebase(푸시 등) | `Dearby/`로 옮기면 앱 리소스로 들어갑니다. CI 빌드에 필요해지면 그때 넣는 방법을 정합니다 |
+| `google-signin.plist` | Google 로그인 SDK의 iOS 클라이언트(`CLIENT_ID` · `REVERSED_CLIENT_ID`) | Info.plist의 `GIDClientID`와 URL 스킴 |
+| `mobile.env` | `GOOGLE_IOS_CLIENT_ID` · `GOOGLE_IOS_URL_SCHEME` · `GOOGLE_SERVER_CLIENT_ID`(서버가 검증하는 웹 클라이언트) | `GIDServerClientID` |
+
+* Apple 로그인 키와 APNs 키(`.p8`)는 서버가 씁니다. 자동 서명이라 프로비저닝 프로필은 두지 않습니다.
+
 ## 구조
 
 ```
