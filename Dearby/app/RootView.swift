@@ -25,6 +25,7 @@ struct RootView: View {
       LoginSheet()
     }
     .sheet(isPresented: $router.isCreateProfileSheetPresented) { CreateProfileSheet() }
+    .sheet(item: $router.presentedProfile) { PublicProfileSheet(handle: $0.handle) }
     .environment(\.openLogin, openLogin)
     .environment(\.openCreateProfile, openCreateProfile)
     .onChange(of: router.isLoginSheetPresented) { _, presented in

@@ -1,0 +1,78 @@
+import Foundation
+
+/// 소셜 링크 한 개(서버 profile.md "소셜 링크"). 사용자 이름만 오고 주소는 앱이 붙인다. Notion만 `url`을 쓴다.
+/// `type`은 문자열로 받아 앱이 모르는 종류가 와도 프로필 전체를 읽을 수 있게 한다(화면은 아는 종류만 보인다).
+/// `isPublic`은 내 프로필에만 있다(공개용 프로필 응답에는 공개 여부 칸이 없다)
+nonisolated struct SocialLink: Decodable, Equatable, Sendable {
+  let type: String
+  let username: String?
+  let url: String?
+  let isPublic: Bool?
+
+  private enum CodingKeys: String, CodingKey {
+    case type, username, url
+    case isPublic = "public"
+  }
+}
+
+/// 사용자가 직접 넣은 링크(개인 사이트 · 블로그)
+nonisolated struct ProfileLink: Decodable, Equatable, Sendable {
+  let url: String
+  let title: String?
+  let isPublic: Bool?
+
+  private enum CodingKeys: String, CodingKey {
+    case url, title
+    case isPublic = "public"
+  }
+}
+
+/// 연락처 한 개(서버 profile.md "연락처"). `externalId`는 디스코드 사용자 id다
+nonisolated struct Contact: Decodable, Equatable, Sendable {
+  let type: String
+  let value: String?
+  let externalId: String?
+  let isPublic: Bool?
+
+  private enum CodingKeys: String, CodingKey {
+    case type, value, externalId
+    case isPublic = "public"
+  }
+}
+
+/// 프로필 머리가 보이는 칸. 내 프로필과 다른 사람 프로필이 함께 따른다
+nonisolated protocol ProfileContent {
+  var handle: String { get }
+  var name: String { get }
+  var job: String? { get }
+  var bio: String? { get }
+  var socialLinks: [SocialLink] { get }
+  var links: [ProfileLink] { get }
+  var contacts: [Contact] { get }
+}
+
+/// 내 프로필(`GET /v1/profiles/me`). 모든 항목과 공개 여부가 온다
+nonisolated struct MyProfile: ProfileContent, Decodable, Equatable, Sendable {
+  let handle: String
+  let name: String
+  let job: String?
+  let jobPublic: Bool
+  let bio: String?
+  let bioPublic: Bool
+  let socialLinks: [SocialLink]
+  let links: [ProfileLink]
+  let contacts: [Contact]
+  /// 프로필을 만든 시각
+  let joinedAt: Date
+}
+
+/// 다른 사람의 교환 전 프로필(`GET /v1/profiles/{handle}`, 토큰 없이). 주인이 공개로 켠 항목만 온다
+nonisolated struct PublicProfile: ProfileContent, Decodable, Equatable, Sendable {
+  let handle: String
+  let name: String
+  let job: String?
+  let bio: String?
+  let socialLinks: [SocialLink]
+  let links: [ProfileLink]
+  let contacts: [Contact]
+}

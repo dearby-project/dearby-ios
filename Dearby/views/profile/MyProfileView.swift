@@ -1,47 +1,78 @@
 import SwiftUI
 
-/// 내 프로필 탭의 루트. 프로필 화면은 뒤 이슈가 채우고, 지금은 로그인 상태만 보인다:
-/// 로그아웃 상태면 로그인, 로그인 상태면 이름 · 핸들(없으면 프로필 만들기)과 로그아웃.
+/// 내 프로필 탭의 루트(시안 ㉗-a): 프로필 머리(이름 · 핸들 · 직업 · 소개 · 가입 시기 · 연락처 · SNS 로고 줄) → 이메일 · 전화 →
+/// 프로젝트 → 로그아웃. 로그아웃 상태면 로그인, 프로필이 아직 없으면 프로필 만들기, 불러오지 못했으면 다시 불러오기를 보인다.
+/// 아래로 당겨 프로필과 프로젝트를 다시 불러온다. 활동 · 팔로우 분할 전환(서버 API 없음)과 프로필 수정 · 설정 버튼은 뒤 이슈가 더한다.
+/// 로그아웃은 설정 화면이 생기면 그리로 옮긴다
 struct MyProfileView: View {
   @Environment(SessionStore.self) private var session
   @Environment(MyProfileStore.self) private var profile
+  @State private var projects = ProjectsStore()
   @Environment(\.openLogin) private var openLogin
   @Environment(\.openCreateProfile) private var openCreateProfile
+  @State private var toast: ToastMessage?
 
   var body: some View {
     NavigationStack {
-      List {
+      Group {
         if session.userID == nil {
-          Button("로그인") { openLogin() }
-        } else {
-          Section { profileRow }
-          Section {
-            Button("로그아웃") { session.signOut() }
+          ContentUnavailableView {
+            Label("로그인이 필요해요", systemImage: "person.crop.circle")
+          } actions: {
+            Button("로그인") { openLogin() }
+              .buttonStyle(.borderedProminent)
           }
+        } else {
+          signedInList
         }
       }
-      .font(.dearby(.body))
       .navigationTitle("내 프로필")
       .navigationBarTitleDisplayMode(.inline)
+      .dearbyToast($toast)
+      // 로그아웃하면 `load`가 목록을 비운다. 상세에서 돌아올 때도 다시 불러오지만 보이던 목록은 그대로 둔다
+      .task(id: session.userID) { await projects.load(using: session) }
     }
   }
 
-  @ViewBuilder private var profileRow: some View {
-    switch profile.status {
-    case .loaded(let myProfile):
-      VStack(alignment: .leading, spacing: 2) {
-        Text(myProfile.name).font(.dearby(.headline))
-        Text("@\(myProfile.handle)")
-          .font(.dearby(.caption))
-          .foregroundStyle(Color(.textSecondary))
+  private var signedInList: some View {
+    List {
+      switch profile.status {
+      case .loaded(let me):
+        ProfileHeaderSection(profile: me, joinedAt: me.joinedAt)
+        ProfileContactSection(rows: ProfileLinks.contactRows(me.contacts), toast: $toast)
+        ProjectListSection(status: projects.status) { Task { await projects.load(using: session) } }
+      case .missing:
+        Section {
+          VStack(alignment: .leading, spacing: 12) {
+            Text("아직 프로필이 없어요").font(.dearby(.body))
+            Button("프로필 만들기") { openCreateProfile() }
+              .buttonStyle(.borderedProminent)
+          }
+        }
+      case .failed:
+        Section {
+          VStack(alignment: .leading, spacing: 12) {
+            Text("프로필을 불러오지 못했어요").font(.dearby(.body))
+            Button("다시 불러오기") { Task { await profile.load() } }
+              .buttonStyle(.borderedProminent)
+          }
+        }
+      case .unknown, .loading:
+        Section {
+          ProgressView()
+            .frame(maxWidth: .infinity)
+        }
       }
-      .accessibilityElement(children: .combine)
-    case .missing:
-      Button("프로필 만들기") { openCreateProfile() }
-    case .failed:
-      Button("다시 불러오기") { Task { await profile.load() } }
-    case .unknown, .loading:
-      ProgressView()
+      Section {
+        Button("로그아웃") { session.signOut() }
+      }
+    }
+    .listStyle(.plain)
+    .scrollContentBackground(.hidden)
+    .background(Color(.screenBackground))
+    .refreshable {
+      await profile.load()
+      await projects.load(using: session)
     }
   }
 }

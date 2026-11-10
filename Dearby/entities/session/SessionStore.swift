@@ -66,6 +66,16 @@ final class SessionStore {
     try await authorized(request) { try await client.send($0) }
   }
 
+  /// 로그인 없이 부르는 공개 경로(예: `GET /v1/profiles/{handle}`). 로그인한 상태여도 토큰을 붙이지 않는다:
+  /// 서버는 잘못됐거나 만료된 Bearer를 붙이면 공개 경로도 401로 답하고, access token은 1분이면 만료된다
+  func sendPublic<Response: Decodable & Sendable>(
+    _ request: APIRequest, as type: Response.Type = Response.self
+  ) async throws -> Response {
+    var request = request
+    request.accessToken = nil
+    return try await client.send(request, as: Response.self)
+  }
+
   private func authorized<Result: Sendable>(
     _ request: APIRequest, perform: (APIRequest) async throws -> Result
   ) async throws -> Result {
