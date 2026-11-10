@@ -1,6 +1,6 @@
 # dearby-ios
 
-Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 프로필 수정 · 설정 · 다른 사람 프로필(교환 전)이 있고 나머지 탭 안의 화면은 아직 없습니다.
+Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 프로필 수정 · 프로젝트 · 설정 · 다른 사람 프로필(교환 전) · 홈 탭(모집 목록)과 활동 상세가 있고 발견 · 명함 탭 안의 화면은 아직 없습니다.
 
 ## 실행
 
@@ -88,8 +88,9 @@ Config/             서버 주소 · 로그인 · GitHub client id(Debug·Releas
 Dearby.xcodeproj/   프로젝트. Dearby 폴더를 통째로 앱 타깃에 연결한다(폴더 동기화)
 Dearby/
   app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink)
-  views/            탭 루트 화면 네 개(home·discover·cards·profile). 홈 · 발견 · 명함은 빈 자리이고 profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), settings에 설정 화면들
+  views/            탭 루트 화면 네 개(home·discover·cards·profile). 발견 · 명함은 빈 자리이고 home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), settings에 설정 화면들
   widgets/
+    activity-list/  활동 목록 행(ActivityRow)과 불러오는 중 자리 표시 행(ActivityRowPlaceholder). 홈이 쓰고 프로그램 · 조직 화면이 이어 쓴다
     profile-header/ 프로필 머리(ProfileHeaderSection: 이름 · 소개 · 로고 줄)와 이메일 · 전화 묶음(ProfileContactSection). 내 프로필과 다른 사람 프로필이 함께 쓴다
     projects/       프로젝트 묶음(ProjectListSection · 줄 ProjectRow)과 읽기 전용 상세(ProjectDetailView)
   features/
@@ -101,13 +102,15 @@ Dearby/
     inquiry/        지원팀 문의 시트(InquirySheet)
     theme-mode/     화면 모드 값(ThemeMode)
   entities/
+    activity/       공개 활동 목록 상태(ActivityFeedStore)·상세 상태(ActivityDetailStore)·응답 모델(ActivityModels)·행 · 머리 글과 날짜 묶기 · 남은 시간(ActivityLabels)·상세로 가는 값(ActivityDestination)·머리 값(ActivityHead)·실패 문구(ActivityFailure)
+    program/        프로그램 응답 모델(ProgramModels)·종류 글과 아이콘(ProgramKind)·썸네일(ProgramThumbnail)
     session/        세션(SessionStore)·토큰(SessionTokens)·키체인(SessionKeychain)·제공자 증표(SignInCredential)
     profile/        내 프로필 상태(MyProfileStore)·다른 사람 프로필(PublicProfileStore)·모델(ProfileModels)·아이콘 줄과 주소 만들기(ProfileLinks)·핸들 규칙(HandleRule)·수정 본문과 입력 정리(ProfileEdit)·수정 종류(ProfileEntryKind)·서비스 로고(ProfileServiceLogo)
     project/        내 프로젝트 목록 상태(ProjectsStore)·모델(ProjectModels)·폼 값과 요청 본문(ProjectEdit)·조회(ProjectLookups)·GitHub 저장소 목록(GitHubRepositoryCatalog)·기여 수 세기(ContributionCounter)·실패 문구(ProjectFailure)·글(ProjectLabels)·줄 내용(ProjectRowLabels)·관련 앱 아이콘(RelatedAppIcon)
   shared/
     api/            서버 주소(AppConfig)·API 클라이언트(APIClient)·오류(APIError, ProblemDetail)
-    lib/            바깥으로 여는 웹 주소 검사(WebURL)·유니코드 문자 수로 자르기(StringClamp)·OAuth 인가 요청(OAuthAuthorization)과 인증 브라우저로 코드 받기(WebAuthorize)·연 · 월(YearMonth)
-    ui/             글자 계층(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)
+    lib/            바깥으로 여는 웹 주소 검사(WebURL)·유니코드 문자 수로 자르기(StringClamp)·OAuth 인가 요청(OAuthAuthorization)과 인증 브라우저로 코드 받기(WebAuthorize)·연 · 월(YearMonth)·서울 달력의 날짜와 시각(CalendarDay · ClockTime)
+    ui/             글자 계층(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)·`#RRGGBB` 색(HexColor)·메타 줄(DearbyMetaLine)
     assets/fonts/   Pretendard 글꼴과 라이선스
   Assets.xcassets   색 역할(Any·Dark)·강조 색·앱 아이콘·로그인 버튼 로고(GoogleG·DiscordSymbol)·서비스 로고(Logo…)
 ```
@@ -121,6 +124,35 @@ Dearby/
 * 탭 막대는 탭 루트에서만 보입니다. 상세·안쪽 화면은 그 화면에서 `.toolbarVisibility(.hidden, for: .tabBar)`로 숨기고, 맞춤 대기열처럼 전체 화면 모달은 `fullScreenCover`로 띄웁니다.
 * 전환 애니메이션은 모두 0.3초 안으로 합니다(사용자 지시 2026-11-10. 시스템 기본 전환은 그대로 둡니다).
 * 탭 막대 라벨과 상태 표시줄은 시안대로 시스템 글꼴입니다. 내비게이션 제목도 지금은 시스템 글꼴로 두었습니다(시안이 따로 정하지 않았고 네이티브 쪽을 따른 선택).
+
+## 홈
+
+시안 ① ② ①-s ①-K. 서버 [활동 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/activity.md)의 공개 목록(`GET /v1/activities`)과 한 건 조회를 로그인 없이(`sendPublic`) 씁니다.
+
+| 묶음 | 요청 | 날짜 소제목 |
+| --- | --- | --- |
+| 지원할 수 있는 활동 | `recruitmentStatus=OPEN&page=&size=20`(서버가 마감순) | 마감 날짜 |
+| 모집 예정인 활동 | `recruitmentStatus=UPCOMING`(서버가 시작순) | 시작 날짜 |
+
+* 큰 제목 아래 섹션 제목에는 시안대로 `마감이 가까운 순` · `시작이 가까운 순` 보조 줄이 붙습니다.
+* 두 요청은 병렬이고(`ActivityFeedStore` 둘을 `HomeView`가 들고 조합) 날짜 소제목은 서울 날짜입니다(`CalendarDay`: 기기 시간대와 상관없음). 서버 순서를 지키며 같은 날짜를 한 묶음으로 모읍니다(쪽 사이에서 활동이 옮겨 같은 날짜가 떨어져 와도 한 묶음). 연도는 올해가 아닐 때만 붙입니다.
+* 쪽 이어 받기: 목록의 마지막 행이 나타나면 다음 쪽을 받습니다. 끝은 `totalCount`가 아니라 받은 쪽이 20개 미만인지로 정합니다(id로 중복을 거르면 개수가 어긋나서). 받은 쪽이 전부 이미 있는 활동이면 새 행이 없어 끝 행이 다시 나타나지 않으니 바로 다음 쪽(한 번에 최대 3쪽)을 이어 받습니다. 이어 받기가 실패하면 자동으로 다시 하지 않고 줄의 `다시 시도`를 누르면 합니다. 새로 고침이 시작되면 세대 번호를 올려 늦게 온 이어 받기 답을 버리고, 새로 고침 중에는 이어 받기를 시작하지 않습니다. 요청은 기다리는 화면과 따로 띄운 `Task`라서 탭을 옮기거나 당기던 손을 놓아도 끝까지 가며, 화면이 다시 나타나도 5분이 안 됐으면 다시 받지 않습니다(상세에서 돌아올 때 순서가 바뀌지 않게).
+* 두 목록에 같은 활동이 있으면(시작 분이 지나는 사이) 모집 예정에서 뺍니다(줌 전환 원본 id가 겹치지 않게).
+* 상태: 불러오는 중은 `redacted(.placeholder)` 행, 한쪽이 비면 그 묶음을 그리지 않고(안내할 동작이 없다), 둘 다 비면 `지금 모집하는 활동이 없어요` 하나, 한쪽만 실패하면 그 묶음 자리에 `다시 시도`, 둘 다 실패하면 전체 오류. 보이는 목록이 있는데 새로 고침이 실패하면 토스트로 알립니다.
+* 행(`ActivityRow`): 왼쪽 열은 종류 라벨 → 64 썸네일, 글 열은 `조직 · 프로그램` → 활동 이름 → 모집 줄 → 장소 줄 → 구분 줄. 모집 줄은 날짜가 소제목에 있어 시각만 씁니다: `모집 17:00 마감`, 모집 예정은 `모집 10:00 시작`. 서버는 모르는 시각을 채우지 않지만 화면은 시각 없는 마감을 23:59로, 시각 없는 시작을 00:00으로 채워 보입니다(시안 ③ 표시 규칙, 웹과 같음). 장소 줄은 `place.short`(없으면 이름, 주소)이고, 장소를 덮어쓰는 구분 항목이 있으면 `캠퍼스별로 달라요`(묶음이 여럿이면 `캠퍼스·트랙별로 달라요`)입니다. 구분 줄은 묶음마다 하나(`이름 서울 · 광주`)입니다. 썸네일은 프로그램 로고 → 조직의 보여 줄 로고 → 브랜드 색(프로그램 → 조직 → 청록) 바탕에 조직 첫 글자 순입니다.
+* 행을 누르면 `NavigationLink(value: ActivityDestination)`로 상세에 가고 `matchedTransitionSource` + `.navigationTransition(.zoom)`(배포 대상 iOS 26)을 씁니다. 동작 줄이기는 시스템이 처리합니다.
+* 아직 없는 것: 맞춤 대기열 카드(#17) · 내 활동 묶음과 행의 내 상태 라벨(서버 #104) · 넓은 화면 두 칸(#41) · `발견에서 모두 보기`(발견 탭이 아직 비어 있어서). 자리는 `List` 앞쪽 `Section`과 `ActivityRow`의 왼쪽 열입니다.
+
+## 활동 상세
+
+시안 ③ ④. `GET /v1/activities/{id}` 응답에 있는 것만 그립니다: 머리(커버 · 종류 · `조직 · 프로그램` · 활동 이름 · 남은 시간 캡슐 · 모집 상태 배지 · 모집 · 활동 · 장소 줄) → 일정 → 자격 → 장소 → 주최 → 구분 → 참여비 · 혜택, 아래 고정 버튼.
+
+* 목록에서 열면 이미 가진 요약(`ActivityDestination.summary`)으로 머리를 먼저 그리고 응답이 오면 나머지를 채웁니다. id만으로도 열 수 있습니다(`ActivityDestination(id:)`). 404와 400(id 모양이 틀림)은 `찾을 수 없는 활동이에요` 빈 상태입니다.
+* 일정: 선발 과정(모집 기간 점 → `SELECTION` 일정)과 활동 일정(활동 기간 점 → 그 밖의 일정)을 서버 순서대로. 글자 날짜(`dateLabel`)가 있으면 날짜 자리에 그것을 씁니다. 모집 기간 점은 양쪽을 알면 `모집`, 마감만 알면 `모집 마감`, 시작만 알면 `모집 시작`입니다.
+* 남은 시간 캡슐: 열린 활동은 마감 분(시각이 없으면 23:59), 모집 예정은 시작 분(없으면 00:00) 기준입니다. 24시간이 넘으면 서울 달력의 일수 차 `D-6`, 이하면 `4시간 19분 후`, 1시간 미만이면 `35분 후`, 서버처럼 마감 분을 포함해 같은 분이면 `곧 마감`, 모집 예정이 이미 시작했으면 `모집 시작`입니다. 30초마다 다시 그립니다. 모집이 끝났으면 캡슐도 배지도 없습니다. 화면 읽기는 `D-6` 대신 `마감까지 6일`입니다.
+* 구분은 묶음 이름과 항목 이름을 나열만 하고 누를 수 없습니다(고르기 · 해석은 #19). 서버 "표시 규칙"대로 고르기 전에는 항목이 덮어쓰는 칸(장소 · 자격 · 참여비 · 혜택 · 활동 기간, 대신당하는 기본 일정)의 값을 나열하지 않고 `〈묶음 이름〉을 선택하면 볼 수 있어요`를 보입니다(`ActivityChoices`, 웹 `choices.ts`와 같은 판정 · 문구: 항목이 하나라도 덮어쓰는 묶음이 남은 묶음이고 둘이면 `캠퍼스·트랙`). 더하는 일정이 있으면 일정 카드 아래에 `…을 선택하면 더 볼 수 있는 일정이 있어요`(기본 일정이 없으면 `일정을 볼 수 있어요`)를 답니다. 덮어쓰기가 없는 칸은 기본값 그대로입니다. 목록 요약에는 항목의 활동 기간 덮어쓰기가 없어서 구분이 있는 활동은 상세가 오기 전 머리에서 활동 기간 줄을 그리지 않습니다. 응답에는 항목의 `overrides`(일정의 `replaces` 포함)까지 담아 둡니다.
+* 고정 버튼: 모집 중이면 `신청하러 가기`(신청 링크, 없으면 공식 안내), 아니면 `공식 안내 보기`(활동의 공식 안내). 열 링크가 없으면 버튼이 없습니다. 주최 묶음의 `공식 안내 보기` 줄은 활동의 공식 안내, 없으면 프로그램의 공식 사이트입니다.
+* 그리지 않는 것: 소개 글(서버에 칸이 없음), 분야 태그와 프로그램 이동(#20), 내 활동에 추가 · 캘린더 연동 · 겹침 확인 · 지도(#19), 선발 결과 선택지(`statusOptions`, 내 활동).
 
 ## 색 역할
 

@@ -20,18 +20,37 @@ extension View {
     -> some View
   {
     safeAreaInset(edge: .bottom) {
-      Button(action: action) {
-        Text(title)
-          .font(.dearby(.headline))
-          .frame(maxWidth: .infinity, minHeight: 34)
-      }
-      .buttonStyle(.borderedProminent)
-      .buttonBorderShape(.capsule)
-      .controlSize(.large)
-      .tint(Color(.tealFill))
-      .disabled(!isEnabled)
-      .padding(.horizontal, DearbyMetrics.screenHorizontal)
-      .padding(.bottom, 8)
+      DearbyBottomCTAButton(title: title, isEnabled: isEnabled, action: action)
     }
   }
+}
+
+/// 아래에 붙는 청록 캡슐 버튼. 있다가 없다가 하는 버튼은 `safeAreaInset` 안에서 이 버튼만 조건부로 둔다
+/// (`dearbyBottomCTA`를 조건부로 붙이면 화면 본문의 정체성이 바뀐다)
+struct DearbyBottomCTAButton: View {
+  let title: String
+  var isEnabled = true
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Text(title)
+        .font(.dearby(.headline))
+        .frame(maxWidth: .infinity, minHeight: 34)
+    }
+    .buttonStyle(.borderedProminent)
+    .buttonBorderShape(.capsule)
+    .controlSize(.large)
+    .tint(Color(.tealFill))
+    .disabled(!isEnabled)
+    .padding(.horizontal, DearbyMetrics.screenHorizontal)
+    .padding(.bottom, 8)
+  }
+}
+
+extension EdgeInsets {
+  /// 목록 줄의 안쪽 여백: 좌우는 화면 여백, 위아래는 6
+  static let dearbyRow = EdgeInsets(
+    top: 6, leading: DearbyMetrics.screenHorizontal, bottom: 6,
+    trailing: DearbyMetrics.screenHorizontal)
 }
