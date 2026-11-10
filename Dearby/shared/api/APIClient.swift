@@ -71,6 +71,10 @@ nonisolated struct APIClient: Sendable {
     }
     components.path = request.path
     components.queryItems = request.query.isEmpty ? nil : request.query
+    // `+`는 쿼리 허용 문자라 그대로 남지만 서버(Spring)는 공백으로 읽는다. 값 안의 `+`(주소 등)가 바뀌지 않게 인코딩한다
+    if !request.query.isEmpty {
+      components.percentEncodedQuery = components.percentEncodedQuery?.replacing("+", with: "%2B")
+    }
     guard let url = components.url else { throw APIError.invalidResponse }
 
     var urlRequest = URLRequest(url: url)
