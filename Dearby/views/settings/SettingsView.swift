@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsView: View {
   @Environment(SessionStore.self) private var session
   @Environment(\.openURL) private var openURL
+  @Environment(\.dismiss) private var dismiss
   @AppStorage(ThemeMode.storageKey) private var themeMode = ThemeMode.system
   @State private var isInquiryPresented = false
   @State private var isConfirmingSignOut = false
@@ -80,6 +81,10 @@ struct SettingsView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
     .dearbyToast($toast)
+    // 로그아웃 · 탈퇴로 세션이 끝나면 푸시 링크가 사라지길 기대하지 않고 스스로 닫는다
+    .onChange(of: session.userID) { _, userID in
+      if userID == nil { dismiss() }
+    }
     .sheet(isPresented: $isInquiryPresented) {
       InquirySheet { toast = ToastMessage("문의를 보냈어요. 이메일로 답변드릴게요") }
     }
@@ -109,6 +114,7 @@ struct SettingsView: View {
       if index > 0 { Text("·").accessibilityHidden(true) }
       Link(policy.title, destination: config.webOrigin.appending(path: policy.path))
         .underline()
+        .buttonStyle(.borderless)
     }
   }
 

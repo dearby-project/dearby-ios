@@ -183,6 +183,8 @@ struct AccountSettingsView: View {
         disabled.insert(provider)
         show("연결하지 못했어요", error.detail ?? "지금은 이 방법으로 연결할 수 없어요")
       case (409, _):
+        // PROVIDER_ALREADY_LINKED는 목록이 낡았다는 뜻이다
+        await identities.load(using: session)
         show("연결하지 못했어요", error.detail ?? "이미 연결된 로그인이에요")
       default:
         show("연결하지 못했어요", error.detail ?? Self.linkFailure)
