@@ -1,6 +1,6 @@
 # dearby-ios
 
-Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)만 있고 탭 안의 화면은 아직 없습니다.
+Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기가 있고 탭 안의 화면은 아직 없습니다.
 
 ## 실행
 
@@ -42,6 +42,8 @@ open Dearby.xcodeproj
 | 개발 언어 | 한국어(`ko`) | 한국어 앱이라 원본 언어를 한국어로 둔다 |
 | 서버 주소 | Debug는 로컬, Release는 운영 | [서버 주소](#서버-주소) |
 | URL 스킴 | `dearby` | [딥 링크](#딥-링크) |
+| Sign in with Apple | `Config/Dearby.entitlements`(`CODE_SIGN_ENTITLEMENTS`) | [로그인](#로그인) |
+| 로그인 client id | `DEARBY_GOOGLE_CLIENT_ID` · `DEARBY_DISCORD_CLIENT_ID`(xcconfig) | [로그인](#로그인) |
 
 ## 서버 주소
 
@@ -68,29 +70,35 @@ open Dearby.xcodeproj
 
 ## 비밀 파일
 
-SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. 옛 배포 폴더에서 옮겨 왔고 아직 앱이 쓰지 않습니다. SDK를 붙일 때 아래 자리로 옮기거나 설정에 넣습니다. 값은 README·커밋에 적지 않습니다.
+SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. 옛 배포 폴더에서 옮겨 왔고 앱이 파일을 직접 읽지 않습니다. 필요한 값만 아래 자리로 옮깁니다. 값은 README·커밋에 적지 않습니다.
 
 | 파일 | 쓰는 곳 | 붙일 때 |
 | --- | --- | --- |
 | `GoogleService-Info.plist` | Firebase(푸시 등) | `Dearby/`로 옮기면 앱 리소스로 들어갑니다. CI 빌드에 필요해지면 그때 넣는 방법을 정합니다 |
-| `google-signin.plist` | Google 로그인 SDK의 iOS 클라이언트(`CLIENT_ID` · `REVERSED_CLIENT_ID`) | Info.plist의 `GIDClientID`와 URL 스킴 |
-| `mobile.env` | `GOOGLE_IOS_CLIENT_ID` · `GOOGLE_IOS_URL_SCHEME` · `GOOGLE_SERVER_CLIENT_ID`(서버가 검증하는 웹 클라이언트) | `GIDServerClientID` |
+| `google-signin.plist` | Google OAuth iOS 클라이언트(`CLIENT_ID` · `REVERSED_CLIENT_ID`) | `CLIENT_ID`를 빌드 설정 `DEARBY_GOOGLE_CLIENT_ID`에 넣는다. 로그인은 SDK 없이 하므로 `GIDClientID`와 URL 스킴은 쓰지 않는다([로그인](#로그인)) |
+| `mobile.env` | `GOOGLE_IOS_CLIENT_ID` · `GOOGLE_IOS_URL_SCHEME` · `GOOGLE_SERVER_CLIENT_ID`(서버가 검증하는 웹 클라이언트) | `GOOGLE_IOS_CLIENT_ID`는 위와 같은 값. 나머지 둘은 앱이 쓰지 않는다 |
 
 * Apple 로그인 키와 APNs 키(`.p8`)는 서버가 씁니다. 자동 서명이라 프로비저닝 프로필은 두지 않습니다.
 
 ## 구조
 
 ```
-Config/             서버 주소(Debug·Release xcconfig)와 부분 Info.plist(URL 스킴·글꼴·로컬 네트워크). 앱 리소스가 아니다
+Config/             서버 주소 · 로그인 client id(Debug·Release xcconfig), 부분 Info.plist(URL 스킴·글꼴·설정 값 치환·로컬 네트워크), entitlements(Sign in with Apple). 앱 리소스가 아니다
 Dearby.xcodeproj/   프로젝트. Dearby 폴더를 통째로 앱 타깃에 연결한다(폴더 동기화)
 Dearby/
   app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink)
-  views/            탭 루트 화면 네 개(home·discover·cards·profile). 지금은 빈 자리
+  views/            탭 루트 화면 네 개(home·discover·cards·profile). 내 프로필 탭에 로그인 상태만 보이고 나머지는 빈 자리
+  features/
+    auth/           로그인 시트(LoginSheet)·제공자 버튼·OAuth 인가 요청(OAuthAuthorization)·Google · 디스코드 흐름(WebSignIn)·client id(SignInProviderConfig)
+    create-profile/ 처음 프로필 만들기 시트(CreateProfileSheet)
+  entities/
+    session/        세션(SessionStore)·토큰(SessionTokens)·키체인(SessionKeychain)·제공자 증표(SignInCredential)
+    profile/        내 프로필 상태(MyProfileStore)·핸들 규칙(HandleRule)
   shared/
     api/            서버 주소(AppConfig)·API 클라이언트(APIClient)·오류(APIError, ProblemDetail)
-    ui/             글자 계층(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)
+    ui/             글자 계층(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·루트 시트 여는 환경 값(PresentAction)
     assets/fonts/   Pretendard 글꼴과 라이선스
-  Assets.xcassets   색 역할(Any·Dark)·강조 색·앱 아이콘
+  Assets.xcassets   색 역할(Any·Dark)·강조 색·앱 아이콘·로그인 버튼 로고(GoogleG·DiscordSymbol)
 ```
 
 * `Dearby/` 아래에 넣은 파일은 종류에 따라 바로 타깃에 들어갑니다(Swift는 컴파일, 나머지는 앱 리소스). 파일을 더해도 프로젝트 파일은 바뀌지 않고, 앱에 넣지 않을 문서·설정은 `Dearby/` 밖에 둡니다. 리소스는 폴더 구조와 상관없이 앱 번들 맨 위에 평평하게 복사되므로(`UIAppFonts`의 파일 이름이 그대로 맞습니다) 리소스 파일 이름도 겹치지 않게 합니다.
@@ -156,8 +164,9 @@ Dearby/
 | 주소 | 동작 |
 | --- | --- |
 | `dearby://home` · `discover` · `cards` · `profile` | 그 탭으로 이동 |
-| 그 밖의 `dearby://…`(`cards/{id}`, `activities/{id}/timetable?tab=mine`, 서버가 로그인·소셜 링크 콜백으로 쓰는 `auth/apple`·`social-links/github` 등) | `AppRouter.pendingLink`에 `.unrecognized(url)`로 보관. 그 경로를 처리하는 화면이 읽고 `nil`로 비운다 |
+| 그 밖의 `dearby://…`(`cards/{id}`, `activities/{id}/timetable?tab=mine`, 서버가 소셜 링크 콜백으로 쓰는 `social-links/github` 등) | `AppRouter.pendingLink`에 `.unrecognized(url)`로 보관. 그 경로를 처리하는 화면이 읽고 `nil`로 비운다 |
 
+* 로그인은 딥 링크를 쓰지 않습니다. Google · 디스코드의 돌아오는 주소는 `ASWebAuthenticationSession`이 직접 받고([로그인](#로그인)), 서버의 `dearby://auth/apple`은 Android 웹 방식 전용입니다.
 * 새 경로를 받을 때는 `DeepLink`에 case를 더하고 `init?(url:)`이 나눕니다. 유니버설 링크(`https://` 웹 주소로 앱 열기)는 공유 링크 형식이 정해지면 따로 합니다.
 
 ## API 클라이언트
@@ -165,12 +174,43 @@ Dearby/
 `shared/api`의 `APIClient`가 `URLSession`으로 JSON(camelCase)을 주고받습니다. 경로는 서버 문서와 같게 `/v1/...`을 그대로 적습니다.
 
 ```swift
-let client = APIClient()
-let me: MeResponse = try await client.send(APIRequest(method: .get, path: "/v1/users/me", accessToken: token))
+// 로그인한 사용자용 경로는 세션을 거친다(토큰을 붙이고 401이면 refresh)
+let profile: MyProfile = try await session.send(APIRequest(method: .get, path: "/v1/profiles/me"))
 ```
 
 * 오류는 `APIError`입니다. `http(status:problem:)`은 서버 ProblemDetail(`status`·`detail`·`code`)을 담고, 앱은 상태 코드와 `code`로 나눕니다. 네트워크 오류는 `transport`, 본문이 기대와 다르면 `decoding`입니다. 작업이 취소되면 `CancellationError`입니다.
 * 시각은 ISO 8601로 읽고 보냅니다. `2026-11-10T09:07:24.584065+09:00` · `…25.1033+09:00` · `…28Z`(서버 문서 예시의 세 모양)가 모두 읽히는 것을 확인했습니다. 연 · 월(`2025-03`)이나 날짜만(`yyyy-MM-dd`) 있는 칸은 `Date`로 받을 수 없으니 그 모델은 `String`이나 별도 타입으로 둡니다.
-* 토큰 보관, 401일 때 refresh 한 번, 동시 요청의 refresh 합치기는 로그인(#10)이 이 위에 얹습니다([서버 auth.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/auth.md) "앱 동작"). 로그인·refresh·nonce 요청에는 `accessToken`을 주지 않습니다.
-* 로그인이 필요한 호출은 #10이 만드는 세션 객체를 거치게 하고, 화면(뷰)에서 `APIClient`를 직접 부르지 않습니다(401 refresh를 한 곳에서 하려고).
+* 토큰 보관, 401일 때 refresh 한 번, 동시 요청의 refresh 합치기는 세션(`SessionStore`)이 이 위에 얹습니다([로그인](#로그인)). 로그인·refresh·nonce 요청에는 `accessToken`을 주지 않습니다.
+* 로그인이 필요한 호출은 `SessionStore.send`를 거치고, 화면(뷰)에서 `APIClient`를 직접 부르지 않습니다(401 refresh를 한 곳에서 하려고).
 * `shared/api`의 모델과 클라이언트는 모두 `nonisolated`입니다(중첩 타입도). 이 프로젝트는 기본 격리가 MainActor라 서버 모델이 MainActor에 묶이지 않게 `nonisolated struct … Sendable`로 적습니다.
+
+## 로그인
+
+Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/auth.md)). 로그인 시트와 프로필 만들기 시트는 루트(`RootView`)에 하나씩 있고, 아래 화면은 환경 값 `openLogin()` · `openCreateProfile()`로 엽니다. 지금은 내 프로필 탭이 로그아웃 상태면 `로그인`, 로그인 상태면 이름 · 핸들(없으면 `프로필 만들기`)과 `로그아웃`을 보입니다.
+
+| 제공자 | 흐름 | 필요한 설정 |
+| --- | --- | --- |
+| Apple | SwiftUI `SignInWithAppleButton`. 시트가 뜰 때 `POST /v1/auth/apple/nonce`로 nonce를 미리 받아(버튼의 요청이 동기라서, 받기 전에는 버튼을 막음) 해시하지 않고 그대로 넣는다. 한 번 쓰면, 그리고 9분마다 새로 받는다. `{idToken, nonce, code, displayName}`(이름은 첫 인가 때만) | Sign in with Apple entitlement. 번들 id가 서버 `APPLE_CLIENT_IDS`에 있어야 한다 |
+| Google | SDK 없이 `ASWebAuthenticationSession`(SwiftUI `webAuthenticationSession`)으로 인가 코드 + PKCE. `POST /v1/auth/google/nonce`의 nonce를 인가 요청에 넣고, 돌아온 코드를 앱이 `https://oauth2.googleapis.com/token`에서 ID 토큰으로 바꿔(iOS 유형 클라이언트라 secret 없음) `{idToken, nonce}`를 보낸다. 리디렉션은 `com.googleusercontent.apps.<번호-값>:/oauth2redirect`(client id에서 계산) | `DEARBY_GOOGLE_CLIENT_ID`(iOS 유형 OAuth 클라이언트 id). 같은 값이 서버 `GOOGLE_CLIENT_IDS`에 있어야 한다(ID 토큰의 `aud`) |
+| 디스코드 | 같은 브라우저 세션으로 인가 코드 + PKCE(scope `openid identify email`), `{code, codeVerifier, redirectUri}`를 보낸다. 리디렉션은 `discord-<Client ID>:/authorize/callback` | `DEARBY_DISCORD_CLIENT_ID`. 그 리디렉션이 디스코드 포털과 서버 `DISCORD_REDIRECT_URIS`에 있어야 한다 |
+
+* client id는 공개 값이라 `Config/Debug.xcconfig` · `Config/Release.xcconfig`의 빌드 설정으로 받고 Info.plist(`DearbyGoogleClientID` · `DearbyDiscordClientID`)를 거쳐 `SignInProviderConfig`가 읽습니다. 비어 있거나 모양이 틀리면(구글은 `….apps.googleusercontent.com`, 디스코드는 숫자) 그 버튼을 숨깁니다. Debug에서 잠깐 바꿀 때는 `Config/Local.xcconfig`에 같은 이름으로 적습니다.
+* 서버가 꺼 둔 제공자(503 `PROVIDER_DISABLED`)는 그 버튼을 숨깁니다. Apple은 nonce를 받을 때, Google은 누른 뒤 nonce를 받을 때, 디스코드는 마지막 로그인 요청에서 압니다.
+* 돌아온 주소는 scheme · `state`(요청마다 32바이트 무작위) · `iss`(있을 때만, RFC 9207)를 확인하고 맞지 않으면 버립니다. `error=access_denied`와 브라우저 시트의 취소는 안내 없이 끝냅니다. 콜백 scheme은 `ASWebAuthenticationSession`이 직접 받으므로 Info.plist에 등록하지 않습니다. 브라우저 세션은 시스템 기본(비임시)이라 제공자 로그인 쿠키를 공유하고, 열 때마다 "로그인하기 위해 … 사용하려고 합니다" 시스템 확인이 뜹니다.
+* Google · 디스코드 버튼은 각 회사 지침의 로고와 행동 문구를 씁니다. Google "G"는 Google이 공개한 [signin-assets.zip](https://developers.google.com/identity/branding-guidelines)의 `PNG @4x` 라이트 · 다크 버튼에서 G 영역 80×80만 잘라 낸 그림(옛 모노레포 `shared/assets/prototype/google-sign-in`과 같은 파일, SHA-256 라이트 `232f08aa…1fd2da` · 다크 `778712f3…eacd14`)이고 모서리에 바탕색이 들어 있어 버튼 바탕은 라이트 #FFFFFF · 다크 #131314만 씁니다. 디스코드 심볼은 디자인 시스템 `icons.ts`의 `discord` 경로(디스코드 브랜드 페이지 공식 심볼)를 그대로 옮긴 단색 SVG이고 블러플 바탕 위에 흰색으로 그립니다.
+
+### 세션과 토큰
+
+* `entities/session/SessionStore`가 로그인 상태(`userID`)와 토큰을 가집니다. 화면은 `SessionStore.send`로 로그인한 사용자용 경로를 부르고, 로그인 · 로그아웃도 세션을 거칩니다(`nonce(for:)` · `signIn(_:)` · `signOut()`).
+* 토큰은 키체인 한 항목(JSON: access · refresh token, 사용자 id, access token을 새로 받을 시각)에 둡니다. `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`(백업 · 다른 기기로 옮겨지지 않음), iCloud 동기화 · 접근 그룹 없음. 로그나 UserDefaults에는 남기지 않습니다. 앱을 지웠다 다시 깔 때 남은 키체인을 지우는 처리는 넣지 않았습니다.
+* access token(1분)은 JWT의 `exp` − `iat`(수명)를 받은 때부터 세어 10초 일찍 먼저 refresh합니다. 서버 시각을 기기 시계와 바로 비교하지 않아 기기 시계가 틀려도 refresh가 잦아지지 않습니다. 그래도 401을 받으면 refresh를 한 번 하고 같은 요청을 한 번만 다시 보냅니다(401은 핸들러에 닿기 전이라 POST도 다시 보내도 됩니다). 403은 그대로 던집니다.
+* 여러 요청이 함께 401을 받아도 refresh는 한 번입니다. 진행 중인 refresh를 그때 보낸 refresh token과 함께 두고, 같은 토큰으로 온 요청만 그것을 기다리며, 이미 바뀌었으면 새 토큰으로 바로 다시 보냅니다. refresh는 구조 밖 `Task`라 부른 쪽이 취소돼도 끝까지 가서 회전된 토큰을 저장합니다.
+* refresh가 401이면 토큰을 지우고 로그아웃 상태가 됩니다(`SessionError.signedOut`). 네트워크 오류 · 5xx면 토큰을 남기고 오류를 던집니다. refresh가 도는 사이 로그아웃했으면 받은 새 쌍은 쓰지 않고 그 refresh token도 서버에서 무효로 합니다.
+* 로그아웃은 이 기기의 토큰을 먼저 지우고 `POST /v1/auth/logout`을 기다리지 않고 보냅니다(실패해도 로그아웃은 됩니다).
+* 알려진 한계: 서버가 refresh token을 돌린 뒤 응답을 받지 못했거나 키체인에 쓰기 전에 앱이 끝나면 저장된 옛 토큰은 이미 폐기돼 다음 실행에서 로그아웃됩니다. 서버에 재사용 유예가 없어 앱에서는 막을 수 없습니다.
+
+### 처음 프로필 만들기
+
+* 로그인 직후(로그아웃 → 로그인)에 `GET /v1/profiles/me`가 404 `PROFILE_NOT_FOUND`면 로그인 시트가 닫힌 뒤(`onDismiss`) 만들기 시트를 엽니다. 저장된 세션으로 앱을 시작했을 때는 띄우지 않고 내 프로필 탭의 `프로필 만들기`로 엽니다(웹과 같음).
+* 핸들과 이름만 받습니다. 핸들은 소문자로 바꿔 20자까지 받고, 형식(`HandleRule`, 서버 profile.md "핸들")을 먼저 본 뒤 맞으면 입력이 0.3초 멈추면 `GET /v1/profiles/handle/{handle}`로 묻습니다. 쓸 수 있으면 초록 체크, 아니면 칸 아래 안내가 빨강으로 바뀝니다. 이름은 연결된 로그인의 이름(`GET /v1/identities/me`의 `displayName`)으로 미리 채우고 30자(code point)까지 받습니다.
+* `나중에`나 아래로 쓸어 닫습니다. 409 `PROFILE_ALREADY_EXISTS`면 다시 불러와 닫습니다.
