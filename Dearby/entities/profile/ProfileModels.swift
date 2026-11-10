@@ -76,3 +76,10 @@ nonisolated struct PublicProfile: ProfileContent, Decodable, Equatable, Sendable
   let links: [ProfileLink]
   let contacts: [Contact]
 }
+
+extension MyProfile {
+  /// GitHub가 연결돼 있다(소셜 링크에 사용자 이름이 있다)
+  var isGitHubConnected: Bool {
+    socialLinks.contains { $0.type == "github" && !($0.username ?? "").isEmpty }
+  }
+}

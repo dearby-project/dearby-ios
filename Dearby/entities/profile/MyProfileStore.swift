@@ -22,6 +22,10 @@ final class MyProfileStore {
     var isLoaded: Bool {
       if case .loaded = self { true } else { false }
     }
+
+    var loadedProfile: MyProfile? {
+      if case .loaded(let profile) = self { profile } else { nil }
+    }
   }
 
   private(set) var status: Status = .unknown
@@ -114,6 +118,28 @@ final class MyProfileStore {
       generation += 1
       status = .loaded(current.settingPublic(isPublic, for: service))
     }
+  }
+
+  /// GitHub를 연결한다(`POST /v1/social-links/github`, 서버 profile.md "GitHub 연결"). 인가 code와 verifier · 리디렉션 주소를 서버가 GitHub와 바꾼다.
+  /// 새로 연결한 GitHub는 비공개로 시작한다. 성공하면 프로필을 다시 불러와 GitHub 줄과 연결 여부를 맞춘다
+  func connectGitHub(code: String, codeVerifier: String, redirectURI: String) async throws {
+    guard !isUpdating else { throw ProfileUpdateError.busy }
+    isUpdating = true
+    let userID = session.userID
+    do {
+      let _: SocialLink = try await session.send(
+        APIRequest(
+          method: .post, path: "/v1/social-links/github",
+          body: GitHubAuthorizationBody(
+            code: code, codeVerifier: codeVerifier, redirectUri: redirectURI)))
+    } catch {
+      isUpdating = false
+      throw error
+    }
+    isUpdating = false
+    guard session.userID == userID else { return }
+    generation += 1
+    await load()
   }
 
   /// 핸들을 쓸 수 있는지. 형식은 부르는 쪽이 먼저 본다(`HandleRule`)
