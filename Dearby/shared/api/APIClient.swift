@@ -81,7 +81,9 @@ nonisolated struct APIClient: Sendable {
     }
     if let body = request.body {
       urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
-      urlRequest.httpBody = try JSONEncoder().encode(body)
+      let encoder = JSONEncoder()
+      encoder.dateEncodingStrategy = .iso8601
+      urlRequest.httpBody = try encoder.encode(body)
     }
     return urlRequest
   }

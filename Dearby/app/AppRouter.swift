@@ -7,6 +7,7 @@ final class AppRouter {
   var selectedTab: AppTab = .home
 
   /// 받는 화면이 없는 `dearby://` 주소. 그 경로를 처리하는 화면이 읽고 `nil`로 비운다
+  /// (처음 고른 탭만 본문을 만들 수 있으니 경로가 탭을 정해야 하면 화면이 아니라 여기 `open`에서 탭을 고른다. 연달아 오면 마지막 것만 남는다)
   var pendingLink: DeepLink?
 
   /// `onOpenURL`이 넘겨 준 주소를 처리한다

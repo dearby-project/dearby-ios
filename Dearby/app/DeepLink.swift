@@ -2,7 +2,7 @@ import Foundation
 
 /// 앱이 받는 `dearby://` 주소. 경로가 늘면 `unrecognized`에서 case로 올려 나눈다.
 enum DeepLink: Equatable {
-  /// 탭 루트로 간다: `dearby://home` · `dearby://discover` · `dearby://cards` · `dearby://profile`
+  /// 그 탭을 고른다(안쪽 화면에 있던 탭의 루트로 되돌리는 것은 탭별 NavigationPath가 생길 때 정한다): `dearby://home` · `dearby://discover` · `dearby://cards` · `dearby://profile`
   case tab(AppTab)
   /// 아직 받는 화면이 없는 경로(`dearby://cards/{id}`, `dearby://activities/{id}/timetable?tab=mine` 등)
   case unrecognized(URL)
