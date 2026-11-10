@@ -1,0 +1,76 @@
+import Foundation
+import Observation
+
+/// 내 프로필(`GET /v1/profiles/me`). 지금은 로그인 상태를 보이는 데 쓰는 핸들 · 이름만 읽는다(나머지 칸은 프로필 화면 이슈가 더한다)
+nonisolated struct MyProfile: Decodable, Equatable, Sendable {
+  let handle: String
+  let name: String
+}
+
+/// 핸들 사용 가능 확인(`GET /v1/profiles/handle/{handle}`)의 답
+nonisolated struct HandleAvailability: Decodable, Sendable {
+  let available: Bool
+  let reason: HandleProblem?
+}
+
+/// 내 프로필 상태. 로그인 직후 프로필이 없으면(404 `PROFILE_NOT_FOUND`) 만들기 화면을 띄우는 판단에 쓴다(서버 profile.md "아직 없을 때")
+@Observable
+final class MyProfileStore {
+  enum Status: Equatable {
+    /// 아직 묻지 않았다(로그아웃 상태 포함)
+    case unknown
+    case loading
+    /// 가입만 하고 프로필을 만들지 않았다
+    case missing
+    case loaded(MyProfile)
+    case failed
+  }
+
+  private(set) var status: Status = .unknown
+  @ObservationIgnored private let session: SessionStore
+
+  init(session: SessionStore) {
+    self.session = session
+  }
+
+  /// 다시 묻는다. 묻는 사이 로그아웃하거나 다른 계정이 되면 답을 버린다
+  func load() async {
+    guard let userID = session.userID else { return reset() }
+    status = .loading
+    let next: Status
+    do {
+      next = .loaded(try await session.send(APIRequest(method: .get, path: "/v1/profiles/me")))
+    } catch let error as APIError where error.code == "PROFILE_NOT_FOUND" {
+      next = .missing
+    } catch {
+      next = error is CancellationError ? .unknown : .failed
+    }
+    if session.userID == userID { status = next }
+  }
+
+  /// 핸들과 이름으로 만든다(`POST /v1/profiles`). 이미 있으면(409 `PROFILE_ALREADY_EXISTS`) 다시 불러온다
+  func create(handle: String, name: String) async throws {
+    do {
+      status = .loaded(
+        try await session.send(
+          APIRequest(
+            method: .post, path: "/v1/profiles", body: CreateBody(handle: handle, name: name))))
+    } catch let error as APIError where error.code == "PROFILE_ALREADY_EXISTS" {
+      await load()
+    }
+  }
+
+  /// 핸들을 쓸 수 있는지. 형식은 부르는 쪽이 먼저 본다(`HandleRule`)
+  func availability(of handle: String) async throws -> HandleAvailability {
+    try await session.send(APIRequest(method: .get, path: "/v1/profiles/handle/\(handle)"))
+  }
+
+  func reset() {
+    status = .unknown
+  }
+
+  private nonisolated struct CreateBody: Encodable, Sendable {
+    let handle: String
+    let name: String
+  }
+}
