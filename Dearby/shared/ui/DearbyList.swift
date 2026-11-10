@@ -35,3 +35,10 @@ extension View {
     }
   }
 }
+
+extension EdgeInsets {
+  /// 목록 줄의 안쪽 여백: 좌우는 화면 여백, 위아래는 6
+  static let dearbyRow = EdgeInsets(
+    top: 6, leading: DearbyMetrics.screenHorizontal, bottom: 6,
+    trailing: DearbyMetrics.screenHorizontal)
+}
