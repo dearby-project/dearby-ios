@@ -158,7 +158,7 @@ struct ActivityDetailSections: View {
         Link(destination: url) {
           HStack {
             Text("공식 안내 보기").font(.dearby(.controlLabel))
-            Text(url.host()?.replacing("www.", with: "") ?? "")
+            Text(Self.displayHost(url))
               .font(.dearby(.caption))
               .foregroundStyle(Color(.textSecondary))
             Spacer(minLength: 0)
@@ -168,6 +168,7 @@ struct ActivityDetailSections: View {
               .accessibilityHidden(true)
           }
           .contentShape(.rect)
+          .accessibilityElement(children: .combine)
         }
         .foregroundStyle(Color(.textPrimary))
       }
@@ -175,6 +176,12 @@ struct ActivityDetailSections: View {
       sectionHeader("주최")
     }
     .listRowInsets(.dearbyRow)
+  }
+
+  /// 링크 줄에 보이는 호스트(앞의 `www.`만 뗀다)
+  private static func displayHost(_ url: URL) -> String {
+    let host = url.host() ?? ""
+    return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
   }
 
   @ViewBuilder

@@ -25,8 +25,8 @@ struct HomeView: View {
             .navigationTransition(.zoom(sourceID: destination.id, in: zoomSource))
         }
         .dearbyToast($toast)
-        .task { await loadIfNeeded() }
     }
+    .task { await loadIfNeeded() }
   }
 
   // MARK: 상태
@@ -69,6 +69,7 @@ struct HomeView: View {
     .overlay {
       if hasNoItems {
         ContentUnavailableView("지금 모집하는 활동이 없어요", systemImage: "tray")
+          .allowsHitTesting(false)
       }
     }
     .refreshable { await refreshAll() }
@@ -109,8 +110,8 @@ struct HomeView: View {
     case .idle, .loading:
       sectionTitleRow(title)
       Section {
-        ForEach(0..<3, id: \.self) { _ in
-          ActivityRowPlaceholder().listRowInsets(.dearbyRow)
+        ForEach(0..<3, id: \.self) { index in
+          ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
         }
       }
     }
@@ -188,10 +189,13 @@ struct HomeView: View {
 
   /// 두 목록을 병렬로 다시 받는다. 보이는 목록이 있는데 실패했으면 토스트로 알린다
   private func refreshAll() async {
+    // 보이던 목록이 있었는데 실패한 쪽만 토스트로 알린다(없던 쪽은 그 자리의 다시 시도 줄이 말한다)
+    let hadOpen = !open.items.isEmpty
+    let hadUpcoming = !upcoming.items.isEmpty
     async let first = open.refresh(using: session)
     async let second = upcoming.refresh(using: session)
-    let succeeded = await [first, second]
-    if succeeded.contains(false), !open.items.isEmpty || !upcoming.items.isEmpty {
+    let (openSucceeded, upcomingSucceeded) = await (first, second)
+    if (!openSucceeded && hadOpen) || (!upcomingSucceeded && hadUpcoming) {
       toast = ToastMessage("새로 고치지 못했어요. 잠시 뒤 다시 시도해 주세요")
     }
   }

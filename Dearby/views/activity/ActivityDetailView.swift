@@ -16,13 +16,16 @@ struct ActivityDetailView: View {
   }
 
   var body: some View {
-    Group {
+    ZStack {
+      list
+        .safeAreaInset(edge: .bottom) {
+          if let cta {
+            DearbyBottomCTAButton(title: cta.title) { openURL(cta.url) }
+          }
+        }
       if case .notFound = store.status {
         ContentUnavailableView("찾을 수 없는 활동이에요", systemImage: "questionmark.folder")
-      } else if let cta {
-        list.dearbyBottomCTA(cta.title, isEnabled: true) { openURL(cta.url) }
-      } else {
-        list
+          .background(Color(.screenBackground))
       }
     }
     .background(Color(.screenBackground))
@@ -59,7 +62,9 @@ struct ActivityDetailView: View {
           }
           .listRowInsets(.dearbyRow)
         }
-      case .loading, .notFound:
+      case .notFound:
+        EmptyView()
+      case .loading:
         Section {
           ProgressView()
             .frame(maxWidth: .infinity)

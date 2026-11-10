@@ -46,8 +46,7 @@ struct ActivityHeadView: View {
   /// 남은 시간 캡슐(분 단위로 바뀐다)과 모집 상태 배지. 둘 다 없으면 줄 자체를 그리지 않는다
   @ViewBuilder
   private var badges: some View {
-    let badge = ActivityLabels.statusBadge(head.status)
-    if badge != nil || head.status == .open || head.status == .upcoming {
+    if let badge = ActivityLabels.statusBadge(head.status) {
       HStack(spacing: 6) {
         TimelineView(.periodic(from: .now, by: 30)) { context in
           if let countdown = ActivityLabels.countdown(
@@ -62,14 +61,12 @@ struct ActivityHeadView: View {
               .accessibilityLabel(countdown.spoken)
           }
         }
-        if let badge {
-          Text(badge)
-            .font(.dearby(.badge))
-            .foregroundStyle(Color.accentColor)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Color(.tealSoft), in: .capsule)
-        }
+        Text(badge)
+          .font(.dearby(.badge))
+          .foregroundStyle(Color.accentColor)
+          .padding(.horizontal, 10)
+          .padding(.vertical, 4)
+          .background(Color(.tealSoft), in: .capsule)
       }
     }
   }

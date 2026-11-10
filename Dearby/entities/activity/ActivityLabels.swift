@@ -141,7 +141,10 @@ nonisolated enum ActivityLabels {
       case (nil, nil): return momentText(from, today: today)
       case (let start?, let end?):
         return "\(from.day.text(.parenthesized, today: today)) \(start.text) ~ \(end.text)"
-      default: break
+      case (let start?, nil):
+        return "\(from.day.text(.parenthesized, today: today)) \(start.text)"
+      case (nil, let end?):
+        return "\(from.day.text(.parenthesized, today: today)) ~ \(end.text)"
       }
     }
     return "\(momentText(from, today: today)) ~ \(momentText(to, today: today))"
@@ -171,7 +174,7 @@ nonisolated enum ActivityLabels {
   /// 상세 머리 캡슐의 글. 기준 분은 열린 활동이 마감(시각이 없으면 23:59), 모집 예정이 시작(시각이 없으면 00:00)이다.
   /// 서버는 마감 분을 포함해 모집 중으로 보므로(17:00 마감은 17:00:59까지) 같은 분이면 `곧 마감`이다.
   /// 24시간 이하는 `4시간 19분 후`(1시간 미만 `35분 후`), 넘으면 서울 달력의 일수 차 `D-6`.
-  /// 모집 예정이 이미 시작했으면(응답이 늦은 경우) `진행 중`. 모집이 끝났으면 nil
+  /// 모집 예정이 이미 시작했으면(응답이 늦은 경우) `모집 시작`. 모집이 끝났으면 nil
   static func countdown(
     status: RecruitmentStatus, recruitment: ActivityRange, now: Date
   ) -> Countdown? {
@@ -222,7 +225,7 @@ nonisolated enum ActivityLabels {
         minutes == 0 ? "\(hours)시간 후" : "\(hours)시간 \(minutes)분 후"
       case .minutes(let minutes): "\(minutes)분 후"
       case .imminent: "곧 마감"
-      case .started: "진행 중"
+      case .started: "모집 시작"
       }
     }
 
@@ -235,7 +238,7 @@ nonisolated enum ActivityLabels {
         return minutes == 0 ? "\(subject)까지 \(hours)시간" : "\(subject)까지 \(hours)시간 \(minutes)분"
       case .minutes(let minutes): return "\(subject)까지 \(minutes)분"
       case .imminent: return "곧 마감"
-      case .started: return "진행 중"
+      case .started: return "모집 시작"
       }
     }
   }

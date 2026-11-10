@@ -28,6 +28,8 @@ final class ActivityFeedStore {
   }
 
   static let pageSize = 20
+  /// 한 번의 이어 받기가 새 행 없이 넘길 수 있는 쪽 수
+  private static let maxPagesPerLoadMore = 3
   /// 이만큼 지나면 화면이 다시 나타날 때 새로 받는다
   static let staleAfter: TimeInterval = 300
 
@@ -89,23 +91,32 @@ final class ActivityFeedStore {
     }
   }
 
-  /// 목록 끝에 닿으면 다음 쪽을 이어 받는다. 새로 고침 중이거나 이미 받는 중이거나 실패 표시가 남아 있으면 하지 않는다
+  /// 목록 끝에 닿으면 다음 쪽을 이어 받는다. 새로 고침 중이거나 이미 받는 중이거나 실패 표시가 남아 있으면 하지 않는다.
+  /// 받은 쪽이 전부 이미 있는 활동이면(쪽 사이에서 옮겨 겹침) 새 행이 안 생겨 끝 행이 다시 나타나지 않으니 바로 다음 쪽을 이어 받는다
   func loadMore(using session: SessionStore) async {
     guard status == .loaded, hasMore, moreState == .idle, !isRefreshing else { return }
     moreState = .loading
     let started = generation
-    let page = nextPage
-    let result = await fetch(page: page, using: session)
-    guard started == generation else { return }
-    switch result {
-    case .success(let received):
-      items += Self.unique(received.items, excluding: Set(items.map(\.id)))
-      nextPage = page + 1
-      hasMore = received.items.count >= Self.pageSize
-      moreState = .idle
-    case .failure:
-      moreState = .failed
+    for _ in 0..<Self.maxPagesPerLoadMore {
+      let page = nextPage
+      let result = await fetch(page: page, using: session)
+      guard started == generation else { return }
+      switch result {
+      case .success(let received):
+        let added = Self.unique(received.items, excluding: Set(items.map(\.id)))
+        items += added
+        nextPage = page + 1
+        hasMore = received.items.count >= Self.pageSize
+        if !added.isEmpty || !hasMore {
+          moreState = .idle
+          return
+        }
+      case .failure:
+        moreState = .failed
+        return
+      }
     }
+    moreState = .idle
   }
 
   /// 더 받기 실패 줄을 눌렀을 때

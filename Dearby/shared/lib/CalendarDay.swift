@@ -2,7 +2,7 @@ import Foundation
 
 /// 달력의 하루(연 · 월 · 일). 기기 시간대와 상관없이 서울(Asia/Seoul) 달력으로 센다:
 /// 서버가 주는 날짜(`2026-11-09`)가 서울의 달력 날짜이고, 날짜 소제목과 D-day도 서울 날짜 기준이다
-nonisolated struct CalendarDay: Hashable, Comparable, Sendable {
+nonisolated struct CalendarDay: Hashable, Sendable {
   let year: Int
   let month: Int
   let day: Int
@@ -28,8 +28,8 @@ nonisolated struct CalendarDay: Hashable, Comparable, Sendable {
     guard (1000...9999).contains(year),
       let date = Self.seoul.date(
         from: DateComponents(year: year, month: month, day: day, hour: 12)),
-      Self.seoul.dateComponents([.year, .month, .day], from: date)
-        == DateComponents(year: year, month: month, day: day)
+      case let parts = Self.seoul.dateComponents([.year, .month, .day], from: date),
+      parts.year == year, parts.month == month, parts.day == day
     else { return nil }
     self.year = year
     self.month = month
@@ -107,13 +107,10 @@ nonisolated struct CalendarDay: Hashable, Comparable, Sendable {
     return "\(prefix)\(month)월 \(day)일 \(weekday)"
   }
 
-  static func < (lhs: CalendarDay, rhs: CalendarDay) -> Bool {
-    (lhs.year, lhs.month, lhs.day) < (rhs.year, rhs.month, rhs.day)
-  }
 }
 
 /// 24시간제 시각(`17:00`). 서울의 벽시계 시각이다
-nonisolated struct ClockTime: Hashable, Comparable, Sendable {
+nonisolated struct ClockTime: Hashable, Sendable {
   let hour: Int
   let minute: Int
 
@@ -142,7 +139,4 @@ nonisolated struct ClockTime: Hashable, Comparable, Sendable {
   static let endOfDay = ClockTime(hour: 23, minute: 59)!
   static let startOfDay = ClockTime(hour: 0, minute: 0)!
 
-  static func < (lhs: ClockTime, rhs: ClockTime) -> Bool {
-    (lhs.hour, lhs.minute) < (rhs.hour, rhs.minute)
-  }
 }

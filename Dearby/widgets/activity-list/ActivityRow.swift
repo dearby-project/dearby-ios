@@ -39,7 +39,6 @@ struct ActivityRow: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .padding(.vertical, 6)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(ActivityLabels.rowSpoken(activity))
   }
@@ -59,6 +58,9 @@ private struct KindLabelStyle: LabelStyle {
 
 /// 불러오는 동안의 자리 표시 행(`redacted`). 글은 모양만 잡는 틀이고 화면에는 가려져 보인다
 struct ActivityRowPlaceholder: View {
+  /// 불러오는 동안 화면 읽기에 한 번만 알린다(첫 행에만 켠다). 나머지 행은 읽지 않는다
+  var announcesLoading = false
+
   var body: some View {
     HStack(alignment: .top, spacing: 12) {
       VStack(spacing: 6) {
@@ -76,8 +78,9 @@ struct ActivityRowPlaceholder: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .padding(.vertical, 6)
     .redacted(reason: .placeholder)
-    .accessibilityHidden(true)
+    .accessibilityHidden(!announcesLoading)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(announcesLoading ? "불러오는 중" : "")
   }
 }

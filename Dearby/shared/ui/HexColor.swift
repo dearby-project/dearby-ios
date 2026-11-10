@@ -16,12 +16,12 @@ nonisolated struct HexColor: Hashable, Sendable {
     blue = Double(value & 0xFF) / 255
   }
 
-  /// 밝은 바탕이라 어두운 글자가 읽히는 색인가(WCAG 상대 휘도)
+  /// 밝은 바탕이라 어두운 글자가 더 잘 읽히는 색인가(WCAG 상대 휘도, 흰 글자와 검은 글자의 대비가 같아지는 0.179 기준)
   var isLight: Bool {
     func linear(_ value: Double) -> Double {
       value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
     }
-    return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue) > 0.4
+    return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue) > 0.179
   }
 
   var color: Color {
