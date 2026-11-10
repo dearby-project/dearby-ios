@@ -56,6 +56,14 @@ final class MyProfileStore {
     }
   }
 
+  /// 핸들을 바꾼다(`PATCH /v1/profiles/me`). 400 · 409의 `HANDLE_*` 오류는 던진다. 옛 핸들은 바로 풀린다
+  func changeHandle(to handle: String) async throws {
+    let userID = session.userID
+    let updated: MyProfile = try await session.send(
+      APIRequest(method: .patch, path: "/v1/profiles/me", body: HandleBody(handle: handle)))
+    if session.userID == userID { status = .loaded(updated) }
+  }
+
   /// 핸들을 쓸 수 있는지. 형식은 부르는 쪽이 먼저 본다(`HandleRule`)
   func availability(of handle: String) async throws -> HandleAvailability {
     try await session.send(APIRequest(method: .get, path: "/v1/profiles/handle/\(handle)"))
@@ -63,6 +71,10 @@ final class MyProfileStore {
 
   func reset() {
     status = .unknown
+  }
+
+  private nonisolated struct HandleBody: Encodable, Sendable {
+    let handle: String
   }
 
   private nonisolated struct CreateBody: Encodable, Sendable {

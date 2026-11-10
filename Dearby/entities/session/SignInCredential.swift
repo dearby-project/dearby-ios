@@ -1,3 +1,6 @@
+import AuthenticationServices
+import Foundation
+
 /// 로그인 제공자. 값은 서버 경로의 이름과 같다(`/v1/auth/{provider}`)
 nonisolated enum SignInProvider: String, Sendable {
   case apple
@@ -12,6 +15,19 @@ nonisolated enum SignInCredential: Sendable {
   case google(idToken: String, nonce: String)
   /// PKCE 인가 코드. `redirectURI`는 인가 요청에 넣은 값과 글자 하나까지 같아야 한다
   case discord(code: String, codeVerifier: String, redirectURI: String)
+
+  /// Apple이 준 자격에서 만든다. identity token이 없으면 nil. 이름은 첫 인가 때만 온다
+  nonisolated static func apple(_ credential: ASAuthorizationAppleIDCredential, nonce: String)
+    -> SignInCredential?
+  {
+    guard let idToken = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) })
+    else { return nil }
+    let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
+    let displayName = credential.fullName
+      .map { PersonNameComponentsFormatter.localizedString(from: $0, style: .default) }
+      .flatMap { $0.isEmpty ? nil : $0 }
+    return .apple(idToken: idToken, nonce: nonce, code: code, displayName: displayName)
+  }
 
   var provider: SignInProvider {
     switch self {

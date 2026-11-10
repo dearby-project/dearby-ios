@@ -12,6 +12,7 @@ extension EnvironmentValues {
 struct LoginSheet: View {
   @Environment(SessionStore.self) private var session
   @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+  @Environment(\.authorizationController) private var authorizationController
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.dismiss) private var dismiss
@@ -40,14 +41,16 @@ struct LoginSheet: View {
           GoogleSignInButton {
             Task {
               await signIn(.google) {
-                try await googleCredential(clientID: clientID, callbackScheme: scheme)
+                try await credentialSource.google(clientID: clientID, callbackScheme: scheme)
               }
             }
           }
         }
         if let clientID = config.discordClientID, !disabled.contains(.discord) {
           DiscordSignInButton {
-            Task { await signIn(.discord) { try await discordCredential(clientID: clientID) } }
+            Task {
+              await signIn(.discord) { try await credentialSource.discord(clientID: clientID) }
+            }
           }
         }
         if let errorMessage {
@@ -129,59 +132,19 @@ struct LoginSheet: View {
       if (error as? ASAuthorizationError)?.code != .canceled { showFailure() }
     case .success(let authorization):
       guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
-        let idToken = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }),
-        let nonce
+        let nonce, let signInCredential = SignInCredential.apple(credential, nonce: nonce)
       else { return showFailure() }
-      let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
-      // 이름은 첫 인가 때만 온다
-      let displayName = credential.fullName
-        .map { PersonNameComponentsFormatter.localizedString(from: $0, style: .default) }
-        .flatMap { $0.isEmpty ? nil : $0 }
-      Task {
-        await signIn(.apple) {
-          .apple(idToken: idToken, nonce: nonce, code: code, displayName: displayName)
-        }
-      }
+      Task { await signIn(.apple) { signInCredential } }
     }
-  }
-
-  // MARK: Google · 디스코드(브라우저)
-
-  // 증표를 받는 데까지만 하고 로그인은 `signIn`이 한다(연결 추가도 같은 증표를 쓴다, auth.md "연결")
-  private func googleCredential(clientID: String, callbackScheme: String) async throws
-    -> SignInCredential
-  {
-    let nonce = try await session.nonce(for: .google)
-    let authorization = GoogleWebSignIn.authorization(
-      clientID: clientID, callbackScheme: callbackScheme, nonce: nonce)
-    let code = try await authorize(authorization)
-    let idToken = try await GoogleWebSignIn.idToken(
-      code: code, authorization: authorization, clientID: clientID)
-    return .google(idToken: idToken, nonce: nonce)
-  }
-
-  private func discordCredential(clientID: String) async throws -> SignInCredential {
-    let authorization = DiscordWebSignIn.authorization(clientID: clientID)
-    let code = try await authorize(authorization)
-    return .discord(
-      code: code, codeVerifier: authorization.codeVerifier,
-      redirectURI: authorization.redirectURI)
-  }
-
-  /// 인가 주소를 시스템 인증 브라우저로 열고 돌아온 주소에서 인가 코드를 꺼낸다
-  private func authorize(_ authorization: OAuthAuthorization) async throws -> String {
-    let callback: URL
-    do {
-      callback = try await webAuthenticationSession.authenticate(
-        using: authorization.url, callback: .customScheme(authorization.callbackScheme),
-        preferredBrowserSession: nil, additionalHeaderFields: [:])
-    } catch ASWebAuthenticationSessionError.canceledLogin {
-      throw OAuthError.cancelled
-    }
-    return try authorization.code(from: callback)
   }
 
   // MARK: 공통
+
+  private var credentialSource: CredentialSource {
+    CredentialSource(
+      session: session, webAuthenticationSession: webAuthenticationSession,
+      authorizationController: authorizationController, config: config)
+  }
 
   /// 로그인 한 번: 하는 동안 버튼을 막고, 증표를 받아 로그인하면 닫고, 실패하면 안내한다
   private func signIn(

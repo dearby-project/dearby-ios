@@ -52,6 +52,17 @@ final class SessionStore {
     revoke(current.refreshToken)
   }
 
+  /// 탈퇴(`DELETE /v1/users/me`, 서버 auth.md "탈퇴"): 모든 로그인 수단이 끊기고 복구는 없다. 204를 받으면 이 기기에서도 로그아웃한다.
+  /// 이미 탈퇴해 refresh가 거절되면(`signedOut`) 로그아웃은 끝난 것이라 성공으로 본다
+  func deleteAccount() async throws {
+    do {
+      try await send(APIRequest(method: .delete, path: "/v1/users/me"))
+    } catch SessionError.signedOut {
+      return
+    }
+    signOut()
+  }
+
   // MARK: 로그인한 사용자용 호출
 
   /// 본문이 있는 성공 응답을 해석한다. 로그아웃 상태면 `SessionError.signedOut`
