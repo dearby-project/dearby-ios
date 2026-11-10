@@ -5,13 +5,16 @@ import Foundation
 nonisolated struct ActivityDestination: Hashable, Sendable {
   let id: String
   var summary: ActivitySummary?
+  /// 홈 행처럼 줌 출발점이 있는 곳에서 열었다. 그 밖(프로그램 · 조직 화면, 딥 링크)은 기본 push다
+  var zooms: Bool
 
-  init(id: String, summary: ActivitySummary? = nil) {
+  init(id: String, summary: ActivitySummary? = nil, zooms: Bool = false) {
     self.id = id
     self.summary = summary
+    self.zooms = zooms
   }
 
-  init(_ summary: ActivitySummary) {
-    self.init(id: summary.id, summary: summary)
+  init(_ summary: ActivitySummary, zooms: Bool = false) {
+    self.init(id: summary.id, summary: summary, zooms: zooms)
   }
 }

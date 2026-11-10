@@ -1,0 +1,85 @@
+import SwiftUI
+
+/// 목록에서 한 묶음이 시작하는 큰 제목 줄(시안 `h2`, 22/700). 날짜 머리가 고정되어도 이 제목이 함께 따라오지 않도록
+/// 머리 없는 묶음의 한 줄로 둔다. `sub`는 정렬 기준 같은 보조 글(홈)
+struct DearbySectionTitleRow: View {
+  let title: String
+  var sub: String?
+
+  var body: some View {
+    Section {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(title)
+          .font(.dearby(.section))
+          .foregroundStyle(Color(.textPrimary))
+          .accessibilityAddTraits(.isHeader)
+        if let sub {
+          Text(sub)
+            .font(.dearby(.caption))
+            .foregroundStyle(Color(.textSecondary))
+        }
+      }
+      .listRowInsets(
+        EdgeInsets(
+          top: 16, leading: DearbyMetrics.screenHorizontal, bottom: 0,
+          trailing: DearbyMetrics.screenHorizontal)
+      )
+      .listRowSeparator(.hidden)
+    }
+  }
+}
+
+/// 날짜 소제목(시안 `dh`, 17/600)
+struct DearbyDayHeader: View {
+  let day: CalendarDay
+  let today: CalendarDay
+
+  var body: some View {
+    Text(day.text(.full, today: today))
+      .font(.dearby(.headline))
+      .foregroundStyle(Color(.textPrimary))
+      .textCase(nil)
+  }
+}
+
+/// 실패 줄: 문구 + 다시 시도
+struct DearbyFailureRow: View {
+  let message: String
+  let retry: () -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Text(message)
+        .font(.dearby(.body))
+        .foregroundStyle(Color(.textSecondary))
+      Button("다시 시도", action: retry)
+        .buttonStyle(.bordered)
+    }
+    .listRowInsets(.dearbyRow)
+    .listRowSeparator(.hidden)
+  }
+}
+
+/// 목록 끝의 이어 받기 줄: 받는 중이면 돌리는 표시, 실패했으면 실패 줄
+struct DearbyMoreFooter: View {
+  let state: LoadMoreState
+  let retry: () -> Void
+
+  var body: some View {
+    switch state {
+    case .idle:
+      EmptyView()
+    case .loading:
+      Section {
+        ProgressView()
+          .frame(maxWidth: .infinity)
+          .listRowSeparator(.hidden)
+          .accessibilityLabel("더 불러오는 중")
+      }
+    case .failed:
+      Section {
+        DearbyFailureRow(message: "더 불러오지 못했어요", retry: retry)
+      }
+    }
+  }
+}

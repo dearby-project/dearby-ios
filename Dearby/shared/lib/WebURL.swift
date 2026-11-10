@@ -10,3 +10,11 @@ extension URL {
     return url
   }
 }
+
+extension URL {
+  /// 링크 줄에 보이는 호스트(앞의 `www.`만 뗀다)
+  nonisolated var displayHost: String {
+    let host = host() ?? ""
+    return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+  }
+}

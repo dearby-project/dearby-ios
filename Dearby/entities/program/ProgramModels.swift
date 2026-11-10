@@ -17,7 +17,7 @@ nonisolated struct Program: Decodable, Hashable, Identifiable, Sendable {
   let logo: ProgramImage?
   let websiteUrl: String?
   let tags: [ProgramTag]
-  let organization: ProgramOrganization
+  let organization: Organization
   /// 활동 개수(프로그램 화면의 개수 줄에 쓴다). 응답에 없으면 nil
   let activityCounts: ActivityCounts?
   /// 최근 활동 날짜 `yyyy-MM-dd`. 활동이 없으면 nil
@@ -35,7 +35,7 @@ nonisolated struct Program: Decodable, Hashable, Identifiable, Sendable {
     logo = try container.decodeIfPresent(ProgramImage.self, forKey: .logo)
     websiteUrl = try container.decodeIfPresent(String.self, forKey: .websiteUrl)
     tags = try container.decodeIfPresent([ProgramTag].self, forKey: .tags) ?? []
-    organization = try container.decode(ProgramOrganization.self, forKey: .organization)
+    organization = try container.decode(Organization.self, forKey: .organization)
     activityCounts = try container.decodeIfPresent(ActivityCounts.self, forKey: .activityCounts)
     latestActivityDate = try container.decodeIfPresent(String.self, forKey: .latestActivityDate)
   }
@@ -58,44 +58,17 @@ nonisolated struct ProgramTag: Decodable, Hashable, Identifiable, Sendable {
   let name: String
 }
 
-/// 프로그램을 여는 조직. `logoUrl`은 "보여 줄 로고"다(없으면 상위 조직의 것이 이어진다, 서버 organization.md "로고 이어 쓰기")
-nonisolated struct ProgramOrganization: Decodable, Hashable, Identifiable, Sendable {
-  let id: String
-  let name: String
-  let logoUrl: String?
-  let brandColor: String?
-  /// 로고가 없을 때 썸네일에 쓰는 한 글자
-  let initial: String?
-  /// 상위 조직 사슬(최상위가 맨 앞). 최상위 조직이면 빈 목록
-  let ancestors: [OrganizationSummary]
-
-  init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-    id = try container.decode(String.self, forKey: .id)
-    name = try container.decode(String.self, forKey: .name)
-    logoUrl = try container.decodeIfPresent(String.self, forKey: .logoUrl)
-    brandColor = try container.decodeIfPresent(String.self, forKey: .brandColor)
-    initial = try container.decodeIfPresent(String.self, forKey: .initial)
-    ancestors = try container.decodeIfPresent([OrganizationSummary].self, forKey: .ancestors) ?? []
-  }
-
-  private enum CodingKeys: String, CodingKey {
-    case id, name, logoUrl, brandColor, initial, ancestors
-  }
-}
-
-/// 조직 요약 다섯 칸(서버 organization.md "요약")
-nonisolated struct OrganizationSummary: Decodable, Hashable, Identifiable, Sendable {
-  let id: String
-  let name: String
-  let logoUrl: String?
-  let brandColor: String?
-  let initial: String?
-}
-
 /// 프로그램의 활동 개수: 지금 모집 중 · 모집 예정 · 그 밖(지난 3년)
 nonisolated struct ActivityCounts: Decodable, Hashable, Sendable {
   let open: Int
   let upcoming: Int
   let closed: Int
+}
+
+/// `GET /v1/organizations/{id}/programs`의 한 쪽. `totalCount`는 그 조직에 바로 딸린 프로그램 수,
+/// `activityCounts`는 그 프로그램 전부의 활동 개수 합이다(쪽의 합이 아니다)
+nonisolated struct ProgramPage: Decodable, Sendable {
+  let items: [Program]
+  let totalCount: Int
+  let activityCounts: ActivityCounts
 }
