@@ -4,31 +4,32 @@ import Foundation
 nonisolated enum ActivityLabels {
   // MARK: 목록 행
 
-  /// 행의 첫 줄: 열린 활동은 `모집 17:00 마감`(시각을 모르면 `모집 마감`), 모집 예정은 `모집 10:00 시작`(`모집 시작`).
-  /// 날짜는 소제목에 있어 시각만 쓴다. 서버가 모르는 시각은 채우지 않는다
+  /// 행의 첫 줄: 열린 활동은 `모집 17:00 마감`, 모집 예정은 `모집 00:00 시작`. 날짜는 소제목에 있어 시각만 쓴다.
+  /// 서버는 모르는 시각을 채우지 않지만 화면은 시각 없는 마감을 23:59로, 시각 없는 시작을 00:00으로 보여 준다(표시 규칙)
   static func rowRecruitment(_ activity: ActivitySummary) -> String? {
     switch activity.recruitmentStatus {
     case .upcoming:
       guard let from = activity.recruitment.from else { return nil }
-      return "모집 \(timePrefix(from.time))시작"
+      return "모집 \((from.time ?? .startOfDay).text) 시작"
     default:
       guard let to = activity.recruitment.to else { return nil }
-      return "모집 \(timePrefix(to.time))마감"
+      return "모집 \((to.time ?? .endOfDay).text) 마감"
     }
-  }
-
-  private static func timePrefix(_ time: ClockTime?) -> String {
-    time.map { "\($0.text) " } ?? ""
   }
 
   /// 행의 장소 줄. 장소를 덮어쓰는 구분 항목이 있으면 `캠퍼스별로 달라요`(묶음이 여럿이면 `캠퍼스·트랙별로 달라요`),
-  /// 없으면 활동의 짧은 장소(없으면 장소 이름). 주소는 상세에서만 보인다
+  /// 없으면 활동의 짧은 장소(없으면 장소 이름, 주소)
   static func rowPlace(_ activity: ActivitySummary) -> String? {
-    let varying = activity.trackGroups.filter { group in group.tracks.contains { $0.place != nil } }
+    let varying = ActivityChoices.groupsChangingPlace(activity)
     if !varying.isEmpty {
-      return varying.map(\.name).joined(separator: "·") + "별로 달라요"
+      return varying.joined(separator: "·") + "별로 달라요"
     }
-    return nonEmpty(activity.place?.short) ?? nonEmpty(activity.place?.name)
+    return placeLine(activity.place)
+  }
+
+  /// 장소 한 줄: 짧은 꼴, 없으면 이름, 없으면 주소
+  static func placeLine(_ place: ActivityPlace?) -> String? {
+    nonEmpty(place?.short) ?? nonEmpty(place?.name) ?? nonEmpty(place?.address)
   }
 
   /// 행의 구분 줄: 묶음마다 한 줄(이름 굵게 + 항목 이름). 항목이 없는 묶음은 줄을 만들지 않는다
@@ -105,16 +106,17 @@ nonisolated enum ActivityLabels {
 
   // MARK: 상세 머리
 
-  /// `모집 11월 9일 (월) 17:00 마감` 같은 머리 줄의 값(라벨 `모집`은 따로)
-  static func headRecruitment(
-    status: RecruitmentStatus, recruitment: ActivityRange, today: CalendarDay
-  ) -> String? {
-    if status == .upcoming {
-      guard let from = recruitment.from else { return nil }
-      return "\(momentText(from, today: today)) 시작"
+  /// 모집 줄의 값(라벨 `모집`은 따로): 마감만 알면 `11월 9일 (월) 17:00 마감`, 시작만 알면 `… 00:00 시작`,
+  /// 양쪽을 알면 `10월 14일 (수) ~ 11월 8일 (일) 23:59`. 시각이 없는 마감은 23:59, 시작은 00:00으로 채워 보인다
+  static func recruitmentText(_ recruitment: ActivityRange, today: CalendarDay) -> String? {
+    func date(_ moment: ActivityMoment) -> String { moment.day.text(.parenthesized, today: today) }
+    switch (recruitment.from, recruitment.to) {
+    case (nil, nil): return nil
+    case (let from?, nil): return "\(date(from)) \((from.time ?? .startOfDay).text) 시작"
+    case (nil, let to?): return "\(date(to)) \((to.time ?? .endOfDay).text) 마감"
+    case (let from?, let to?):
+      return "\(date(from)) ~ \(date(to)) \((to.time ?? .endOfDay).text)"
     }
-    guard let to = recruitment.to else { return nil }
-    return "\(momentText(to, today: today)) 마감"
   }
 
   /// 활동 기간 줄의 값. 끝만 알면 `종료`, 시작만 알면 `시작`
@@ -157,15 +159,15 @@ nonisolated enum ActivityLabels {
     return rangeText(from: from, to: schedule.to, today: today)
   }
 
-  /// 모집 기간 점의 제목과 글. 양쪽을 알면 `모집`과 기간, 마감만 알면 `모집 마감`, 시작만 알면 `모집 시작`
+  /// 모집 기간 점의 제목과 글. 양쪽을 알면 `모집`, 마감만 알면 `모집 마감`, 시작만 알면 `모집 시작`
   static func recruitmentPoint(_ recruitment: ActivityRange, today: CalendarDay)
     -> (title: String, when: String)?
   {
+    guard let when = recruitmentText(recruitment, today: today) else { return nil }
     switch (recruitment.from, recruitment.to) {
-    case (nil, nil): nil
-    case (let from?, nil): ("모집 시작", momentText(from, today: today))
-    case (nil, let to?): ("모집 마감", momentText(to, today: today))
-    case (let from?, let to?): ("모집", rangeText(from: from, to: to, today: today))
+    case (_?, nil): return ("모집 시작", when)
+    case (nil, _?): return ("모집 마감", when)
+    default: return ("모집", when)
     }
   }
 

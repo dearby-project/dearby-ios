@@ -8,14 +8,20 @@ nonisolated struct ActivityHead: Hashable, Sendable {
   let recruitment: ActivityRange
   let period: ActivityRange
   let place: ActivityPlace?
+  /// 장소 · 활동 기간을 덮어쓰는 항목이 있는 묶음의 이름. 있으면 값 대신 `〈묶음〉을 선택하면 볼 수 있어요`를 보인다
+  let placePending: [String]
+  let periodPending: [String]
 
   init(_ summary: ActivitySummary) {
     program = summary.program
     name = summary.name
     status = summary.recruitmentStatus
     recruitment = summary.recruitment
-    period = summary.period
+    // 목록 요약에는 항목의 활동 기간 덮어쓰기가 없다. 구분이 있으면 상세가 올 때까지 활동 기간 줄을 그리지 않는다
+    period = summary.trackGroups.isEmpty ? summary.period : .empty
     place = summary.place
+    placePending = ActivityChoices.groupsChangingPlace(summary)
+    periodPending = []
   }
 
   init(_ activity: Activity) {
@@ -25,5 +31,7 @@ nonisolated struct ActivityHead: Hashable, Sendable {
     recruitment = activity.recruitment
     period = activity.period
     place = activity.place
+    placePending = ActivityChoices.groupsChanging(activity, .place)
+    periodPending = ActivityChoices.groupsChanging(activity, .period)
   }
 }

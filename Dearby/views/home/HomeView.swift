@@ -61,8 +61,11 @@ struct HomeView: View {
   private var feed: some View {
     let today = CalendarDay.today()
     return List {
-      feedSections(title: "지원할 수 있는 활동", store: open, items: open.items, today: today)
-      feedSections(title: "모집 예정인 활동", store: upcoming, items: upcomingItems, today: today)
+      feedSections(
+        title: "지원할 수 있는 활동", sub: "마감이 가까운 순", store: open, items: open.items, today: today)
+      feedSections(
+        title: "모집 예정인 활동", sub: "시작이 가까운 순", store: upcoming, items: upcomingItems,
+        today: today)
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
@@ -79,14 +82,15 @@ struct HomeView: View {
 
   @ViewBuilder
   private func feedSections(
-    title: String, store: ActivityFeedStore, items: [ActivitySummary], today: CalendarDay
+    title: String, sub: String, store: ActivityFeedStore, items: [ActivitySummary],
+    today: CalendarDay
   ) -> some View {
     switch store.status {
     case .loaded where items.isEmpty:
       // 안내할 동작이 없는 빈 묶음은 그리지 않는다
       EmptyView()
     case .loaded:
-      sectionTitleRow(title)
+      sectionTitleRow(title, sub: sub)
       ForEach(ActivityLabels.groupByDay(items, status: store.recruitmentStatus)) { group in
         Section {
           ForEach(group.items) { activity in
@@ -103,12 +107,12 @@ struct HomeView: View {
       }
       moreFooter(store)
     case .failed:
-      sectionTitleRow(title)
+      sectionTitleRow(title, sub: sub)
       Section {
         failureRow(store.failureMessage ?? "") { Task { await store.refresh(using: session) } }
       }
     case .idle, .loading:
-      sectionTitleRow(title)
+      sectionTitleRow(title, sub: sub)
       Section {
         ForEach(0..<3, id: \.self) { index in
           ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
@@ -164,18 +168,23 @@ struct HomeView: View {
   }
 
   /// 큰 섹션 제목(시안 `h2`, 22/700). 날짜 머리가 고정되어도 이 제목이 함께 따라오지 않도록 머리 없는 묶음의 한 줄로 둔다
-  private func sectionTitleRow(_ title: String) -> some View {
+  private func sectionTitleRow(_ title: String, sub: String) -> some View {
     Section {
-      Text(title)
-        .font(.dearby(.section))
-        .foregroundStyle(Color(.textPrimary))
-        .accessibilityAddTraits(.isHeader)
-        .listRowInsets(
-          EdgeInsets(
-            top: 16, leading: DearbyMetrics.screenHorizontal, bottom: 0,
-            trailing: DearbyMetrics.screenHorizontal)
-        )
-        .listRowSeparator(.hidden)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(title)
+          .font(.dearby(.section))
+          .foregroundStyle(Color(.textPrimary))
+          .accessibilityAddTraits(.isHeader)
+        Text(sub)
+          .font(.dearby(.caption))
+          .foregroundStyle(Color(.textSecondary))
+      }
+      .listRowInsets(
+        EdgeInsets(
+          top: 16, leading: DearbyMetrics.screenHorizontal, bottom: 0,
+          trailing: DearbyMetrics.screenHorizontal)
+      )
+      .listRowSeparator(.hidden)
     }
   }
 

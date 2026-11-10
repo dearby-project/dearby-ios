@@ -26,21 +26,29 @@ struct ActivityHeadView: View {
       }
       badges
       VStack(alignment: .leading, spacing: 3) {
-        if let recruitment = ActivityLabels.headRecruitment(
-          status: head.status, recruitment: head.recruitment, today: today)
-        {
+        if let recruitment = ActivityLabels.recruitmentText(head.recruitment, today: today) {
           DearbyMetaLine(systemImage: "calendar", label: "모집", value: recruitment)
         }
-        if let period = ActivityLabels.headPeriod(head.period, today: today) {
+        if let period = periodLine {
           DearbyMetaLine(systemImage: "clock", label: "활동", value: period)
         }
-        if let place = ActivityLabels.nonEmpty(head.place?.short)
-          ?? ActivityLabels.nonEmpty(head.place?.name)
-        {
+        if let place = placeLine {
           DearbyMetaLine(systemImage: "mappin", label: "장소", value: place)
         }
       }
     }
+  }
+
+  /// 구분이 바꾸는 칸은 값 대신 어떤 묶음을 골라야 보이는지 안내한다(표시 규칙)
+  private var periodLine: String? {
+    head.periodPending.isEmpty
+      ? ActivityLabels.headPeriod(head.period, today: today)
+      : ActivityChoices.chooseText(head.periodPending)
+  }
+
+  private var placeLine: String? {
+    head.placePending.isEmpty
+      ? ActivityLabels.placeLine(head.place) : ActivityChoices.chooseText(head.placePending)
   }
 
   /// 남은 시간 캡슐(분 단위로 바뀐다)과 모집 상태 배지. 둘 다 없으면 줄 자체를 그리지 않는다

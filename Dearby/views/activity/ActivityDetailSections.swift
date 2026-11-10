@@ -2,17 +2,24 @@ import SwiftUI
 
 /// 활동 상세 응답이 오면 머리 아래에 붙는 묶음들(시안 ③ ④): 일정 → 자격 → 장소 → 주최 → 구분 → 참여비 · 혜택.
 /// 서버에 칸이 없는 소개 글은 그리지 않는다. 값이 없는 묶음은 통째로 그리지 않는다.
-/// 구분은 묶음과 항목 이름을 나열만 한다(고르기 · 해석 · 지도 · 캘린더 · 겹침 확인은 활동 상세 이슈 #19)
+/// 구분은 묶음과 항목 이름을 나열만 하고, 항목이 덮어쓰는 칸(장소 · 자격 · 참여비 · 혜택 · 활동 기간 · 대신당하는 기본 일정)은
+/// 값 대신 `〈묶음〉을 선택하면 볼 수 있어요`를 보인다(서버 표시 규칙, `ActivityChoices`).
+/// 덮어쓰기가 없는 칸은 기본값 그대로다. 고르기 · 해석 · 지도 · 캘린더 · 겹침 확인은 활동 상세 이슈 #19
 struct ActivityDetailSections: View {
   let activity: Activity
   let today: CalendarDay
 
   var body: some View {
     scheduleSection
-    if !activity.eligibility.isEmpty {
+    let eligibilityPending = ActivityChoices.groupsChanging(activity, .eligibility)
+    if !activity.eligibility.isEmpty || !eligibilityPending.isEmpty {
       Section {
-        ForEach(Array(activity.eligibility.enumerated()), id: \.offset) { _, line in
-          Text(line).font(.dearby(.body)).foregroundStyle(Color(.textPrimary))
+        if eligibilityPending.isEmpty {
+          ForEach(Array(activity.eligibility.enumerated()), id: \.offset) { _, line in
+            Text(line).font(.dearby(.body)).foregroundStyle(Color(.textPrimary))
+          }
+        } else {
+          pendingText(eligibilityPending)
         }
       } header: {
         sectionHeader("자격")
@@ -50,7 +57,9 @@ struct ActivityDetailSections: View {
     let when: String?
   }
 
-  /// 선발 과정: 모집 기간 점 → 선발 일정. 활동 일정: 활동 기간 점 → 활동 일정(서버 순서 그대로)
+  /// 선발 과정: 모집 기간 점 → 선발 일정. 활동 일정: 활동 기간 점 → 활동 일정(서버 순서 그대로).
+  /// 항목이 대신하는 기본 일정과 항목이 활동 기간을 덮어쓰면 날짜 대신 어떤 묶음을 골라야 보이는지 안내하고,
+  /// 더하는 일정을 가진 항목이 있으면 카드 아래에 안내를 단다(기본 일정이 없으면 일정을 볼 수 있다는, 있으면 더 있다는 안내)
   @ViewBuilder
   private var scheduleSection: some View {
     let selection =
@@ -59,10 +68,16 @@ struct ActivityDetailSections: View {
     let activityPoints =
       periodPoint
       + activity.schedules.filter { $0.phase != .selection }.map(point)
-    if !selection.isEmpty || !activityPoints.isEmpty {
+    let adding = ActivityChoices.groupsAdding(activity)
+    if !selection.isEmpty || !activityPoints.isEmpty || !adding.isEmpty {
       Section {
         pointGroup("선발 과정", selection)
         pointGroup("활동 일정", activityPoints)
+        if !adding.isEmpty {
+          pendingText(
+            adding,
+            what: activity.schedules.isEmpty ? "일정을 볼 수 있어요" : "더 볼 수 있는 일정이 있어요")
+        }
       } header: {
         sectionHeader("일정")
       }
@@ -78,14 +93,28 @@ struct ActivityDetailSections: View {
   }
 
   private var periodPoint: [Point] {
+    let pending = ActivityChoices.groupsChanging(activity, .period)
+    if !pending.isEmpty {
+      return [Point(id: "period", title: "활동 기간", when: ActivityChoices.chooseText(pending))]
+    }
     guard let when = ActivityLabels.headPeriod(activity.period, today: today) else { return [] }
     return [Point(id: "period", title: "활동 기간", when: when)]
   }
 
   private func point(_ schedule: ActivitySchedule) -> Point {
-    Point(
+    let replacing = ActivityChoices.groupsReplacing(activity, scheduleID: schedule.id)
+    return Point(
       id: schedule.id, title: schedule.title,
-      when: ActivityLabels.scheduleWhen(schedule, today: today))
+      when: replacing.isEmpty
+        ? ActivityLabels.scheduleWhen(schedule, today: today)
+        : ActivityChoices.chooseText(replacing, what: "볼 수 있는 일정이에요"))
+  }
+
+  /// 고르기 전의 안내 한 줄
+  private func pendingText(_ names: [String], what: String = "볼 수 있어요") -> some View {
+    Text(ActivityChoices.chooseText(names, what: what))
+      .font(.dearby(.caption))
+      .foregroundStyle(Color(.textSecondary))
   }
 
   @ViewBuilder
@@ -121,17 +150,22 @@ struct ActivityDetailSections: View {
     let name = ActivityLabels.nonEmpty(activity.place?.name)
     let address = ActivityLabels.nonEmpty(activity.place?.address)
     let short = ActivityLabels.nonEmpty(activity.place?.short)
-    if name != nil || address != nil || short != nil {
+    let pending = ActivityChoices.groupsChanging(activity, .place)
+    if name != nil || address != nil || short != nil || !pending.isEmpty {
       Section {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(name ?? address ?? short ?? "")
-            .font(.dearby(.innerTitle))
-            .foregroundStyle(Color(.textPrimary))
-          if name != nil, let address {
-            Text(address).font(.dearby(.caption)).foregroundStyle(Color(.textSecondary))
+        if pending.isEmpty {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(name ?? address ?? short ?? "")
+              .font(.dearby(.innerTitle))
+              .foregroundStyle(Color(.textPrimary))
+            if name != nil, let address {
+              Text(address).font(.dearby(.caption)).foregroundStyle(Color(.textSecondary))
+            }
           }
+          .accessibilityElement(children: .combine)
+        } else {
+          pendingText(pending)
         }
-        .accessibilityElement(children: .combine)
       } header: {
         sectionHeader("장소")
       }
@@ -187,10 +221,18 @@ struct ActivityDetailSections: View {
   @ViewBuilder
   private var costSection: some View {
     let fee = ActivityLabels.nonEmpty(activity.fee)
-    if fee != nil || !activity.benefits.isEmpty {
+    let feePending = ActivityChoices.groupsChanging(activity, .fee)
+    let benefitsPending = ActivityChoices.groupsChanging(activity, .benefits)
+    let showsFee = fee != nil || !feePending.isEmpty
+    let showsBenefits = !activity.benefits.isEmpty || !benefitsPending.isEmpty
+    if showsFee || showsBenefits {
       Section {
-        if let fee { labeled("참여비", fee) }
-        if !activity.benefits.isEmpty { labeled("혜택", activity.benefits.joined(separator: " · ")) }
+        if showsFee {
+          labeled("참여비", fee ?? "", pending: feePending)
+        }
+        if showsBenefits {
+          labeled("혜택", activity.benefits.joined(separator: " · "), pending: benefitsPending)
+        }
       } header: {
         sectionHeader("참여비 · 혜택")
       }
@@ -198,14 +240,19 @@ struct ActivityDetailSections: View {
     }
   }
 
-  private func labeled(_ label: String, _ value: String) -> some View {
+  /// 이름 + 값. 구분이 바꾸는 칸이면 값 대신 고르기 안내
+  private func labeled(_ label: String, _ value: String, pending: [String]) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: 10) {
       Text(label)
         .font(.dearby(.controlLabel))
         .foregroundStyle(Color(.textPrimary))
-      Text(value)
-        .font(.dearby(.body))
-        .foregroundStyle(Color(.textSecondary))
+      if pending.isEmpty {
+        Text(value)
+          .font(.dearby(.body))
+          .foregroundStyle(Color(.textSecondary))
+      } else {
+        pendingText(pending)
+      }
     }
     .accessibilityElement(children: .combine)
   }
