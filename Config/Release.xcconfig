@@ -1,0 +1,3 @@
+// Release는 운영 서버. Debug는 이 값을 쓰지 않는다(Config/Debug.xcconfig).
+DEARBY_API_ORIGIN = https:/$()/api.dearby.wid.io.kr
+DEARBY_WEB_ORIGIN = https:/$()/dearby.wid.io.kr

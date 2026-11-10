@@ -22,3 +22,6 @@ DerivedData/
 
 # SDK·서명용 비밀 파일(README "비밀 파일"). 로컬에만 두고 커밋하지 않는다
 /secrets/
+
+# 개인 서버 주소 덮어쓰기(README "서버 주소")
+/Config/Local.xcconfig
