@@ -1,6 +1,6 @@
 # dearby-ios
 
-Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 프로필 수정 · 프로젝트 · 설정 · 다른 사람 프로필(교환 전) · 홈 탭(모집 목록)과 활동 상세가 있고 발견 · 명함 탭 안의 화면은 아직 없습니다.
+Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 프로필 수정 · 프로젝트 · 설정 · 다른 사람 프로필(교환 전) · 홈 탭(모집 목록)과 활동 상세 · 프로그램 화면 · 조직 화면이 있고 발견 · 명함 탭 안의 화면은 아직 없습니다.
 
 ## 실행
 
@@ -88,9 +88,9 @@ Config/             서버 주소 · 로그인 · GitHub client id(Debug·Releas
 Dearby.xcodeproj/   프로젝트. Dearby 폴더를 통째로 앱 타깃에 연결한다(폴더 동기화)
 Dearby/
   app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink)
-  views/            탭 루트 화면 네 개(home·discover·cards·profile). 발견 · 명함은 빈 자리이고 home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), settings에 설정 화면들
+  views/            탭 루트 화면 네 개(home·discover·cards·profile). 발견 · 명함은 빈 자리이고 home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), program에 프로그램 화면(ProgramDetailView · 머리 ProgramHeadView)과 상세 도착지 셋을 한 번에 다는 `dearbyDetailDestinations`(DetailDestinations), organization에 조직 화면(OrganizationDetailView · 머리 OrganizationHeadView · 프로그램 행과 하위 조직 행 OrganizationRows), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), settings에 설정 화면들
   widgets/
-    activity-list/  활동 목록 행(ActivityRow)과 불러오는 중 자리 표시 행(ActivityRowPlaceholder). 홈이 쓰고 프로그램 · 조직 화면이 이어 쓴다
+    activity-list/  활동 목록 행(ActivityRow, 모집 줄을 쓰는 모양과 지난 활동 모양)과 불러오는 중 자리 표시 행(ActivityRowPlaceholder). 홈 · 프로그램 화면 · 조직 화면이 함께 쓴다
     profile-header/ 프로필 머리(ProfileHeaderSection: 이름 · 소개 · 로고 줄)와 이메일 · 전화 묶음(ProfileContactSection). 내 프로필과 다른 사람 프로필이 함께 쓴다
     projects/       프로젝트 묶음(ProjectListSection · 줄 ProjectRow)과 읽기 전용 상세(ProjectDetailView)
   features/
@@ -102,15 +102,16 @@ Dearby/
     inquiry/        지원팀 문의 시트(InquirySheet)
     theme-mode/     화면 모드 값(ThemeMode)
   entities/
-    activity/       공개 활동 목록 상태(ActivityFeedStore)·상세 상태(ActivityDetailStore)·응답 모델(ActivityModels)·행 · 머리 글과 날짜 묶기 · 남은 시간(ActivityLabels)·상세로 가는 값(ActivityDestination)·머리 값(ActivityHead)·실패 문구(ActivityFailure)
-    program/        프로그램 응답 모델(ProgramModels)·종류 글과 아이콘(ProgramKind)·썸네일(ProgramThumbnail)
-    session/        세션(SessionStore)·토큰(SessionTokens)·키체인(SessionKeychain)·제공자 증표(SignInCredential)
+    activity/       공개 활동 목록 상태(ActivityFeedStore: 홈은 모집 상태별, 프로그램 화면은 `programId`로 100개씩)·상세 상태(ActivityDetailStore)·응답 모델(ActivityModels)·행 · 머리 글과 날짜 묶기 · 남은 시간(ActivityLabels)·상세로 가는 값(ActivityDestination)·머리 값(ActivityHead)·실패 문구(ActivityFailure)
+    organization/   조직 응답 모델(OrganizationModels: 조직 · 요약 · 쪽)·조직 화면으로 가는 값(OrganizationDestination)·하위 조직 상태(OrganizationChildrenStore)·썸네일(OrganizationThumbnail). 프로그램이 조직을 참조하고 조직은 프로그램을 모른다
+    program/        프로그램 응답 모델(ProgramModels)·종류 글과 아이콘(ProgramKind · 라벨 ProgramKindLabel)·썸네일(ProgramThumbnail)·커버(ProgramCover)·화면으로 가는 값(ProgramDestination)·개수 줄 · 최근 활동 · 공유 주소 글(ProgramLabels)·조직의 프로그램 목록 상태(OrganizationProgramsStore)
+    session/        세션(SessionStore)·토큰 없이 한 건 읽기(PublicDetailStore: 프로그램 · 조직 조회)·토큰(SessionTokens)·키체인(SessionKeychain)·제공자 증표(SignInCredential)
     profile/        내 프로필 상태(MyProfileStore)·다른 사람 프로필(PublicProfileStore)·모델(ProfileModels)·아이콘 줄과 주소 만들기(ProfileLinks)·핸들 규칙(HandleRule)·수정 본문과 입력 정리(ProfileEdit)·수정 종류(ProfileEntryKind)·서비스 로고(ProfileServiceLogo)
     project/        내 프로젝트 목록 상태(ProjectsStore)·모델(ProjectModels)·폼 값과 요청 본문(ProjectEdit)·조회(ProjectLookups)·GitHub 저장소 목록(GitHubRepositoryCatalog)·기여 수 세기(ContributionCounter)·실패 문구(ProjectFailure)·글(ProjectLabels)·줄 내용(ProjectRowLabels)·관련 앱 아이콘(RelatedAppIcon)
   shared/
-    api/            서버 주소(AppConfig)·API 클라이언트(APIClient)·오류(APIError, ProblemDetail)
-    lib/            바깥으로 여는 웹 주소 검사(WebURL)·유니코드 문자 수로 자르기(StringClamp)·OAuth 인가 요청(OAuthAuthorization)과 인증 브라우저로 코드 받기(WebAuthorize)·연 · 월(YearMonth)·서울 달력의 날짜와 시각(CalendarDay · ClockTime)
-    ui/             글자 계층(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)·`#RRGGBB` 색(HexColor)·메타 줄(DearbyMetaLine)
+    api/            서버 주소(AppConfig)·API 클라이언트(APIClient)·오류(APIError, ProblemDetail)·불러오기 실패 문구(LoadFailure)
+    lib/            바깥으로 여는 웹 주소 검사(WebURL, 링크 줄의 호스트 `displayHost` 포함)·유니코드 문자 수로 자르기(StringClamp)·OAuth 인가 요청(OAuthAuthorization)과 인증 브라우저로 코드 받기(WebAuthorize)·연 · 월(YearMonth)·서울 달력의 날짜와 시각(CalendarDay · ClockTime)
+    ui/             글자 계층(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)·`#RRGGBB` 색(HexColor)·메타 줄(DearbyMetaLine)·로고 또는 첫 글자 썸네일(DearbyLogoTile)·개수 줄(DearbyCountLine)·태그 칩(DearbyTagChips)·바깥 링크 줄(DearbyLinkRow)·목록 큰 제목 · 날짜 소제목 · 실패 줄 · 이어 받기 줄(DearbyListRows)
     assets/fonts/   Pretendard 글꼴과 라이선스
   Assets.xcassets   색 역할(Any·Dark)·강조 색·앱 아이콘·로그인 버튼 로고(GoogleG·DiscordSymbol)·서비스 로고(Logo…)
 ```
@@ -140,7 +141,7 @@ Dearby/
 * 두 목록에 같은 활동이 있으면(시작 분이 지나는 사이) 모집 예정에서 뺍니다(줌 전환 원본 id가 겹치지 않게).
 * 상태: 불러오는 중은 `redacted(.placeholder)` 행, 한쪽이 비면 그 묶음을 그리지 않고(안내할 동작이 없다), 둘 다 비면 `지금 모집하는 활동이 없어요` 하나, 한쪽만 실패하면 그 묶음 자리에 `다시 시도`, 둘 다 실패하면 전체 오류. 보이는 목록이 있는데 새로 고침이 실패하면 토스트로 알립니다.
 * 행(`ActivityRow`): 왼쪽 열은 종류 라벨 → 64 썸네일, 글 열은 `조직 · 프로그램` → 활동 이름 → 모집 줄 → 장소 줄 → 구분 줄. 모집 줄은 날짜가 소제목에 있어 시각만 씁니다: `모집 17:00 마감`, 모집 예정은 `모집 10:00 시작`. 서버는 모르는 시각을 채우지 않지만 화면은 시각 없는 마감을 23:59로, 시각 없는 시작을 00:00으로 채워 보입니다(시안 ③ 표시 규칙, 웹과 같음). 장소 줄은 `place.short`(없으면 이름, 주소)이고, 장소를 덮어쓰는 구분 항목이 있으면 `캠퍼스별로 달라요`(묶음이 여럿이면 `캠퍼스·트랙별로 달라요`)입니다. 구분 줄은 묶음마다 하나(`이름 서울 · 광주`)입니다. 썸네일은 프로그램 로고 → 조직의 보여 줄 로고 → 브랜드 색(프로그램 → 조직 → 청록) 바탕에 조직 첫 글자 순입니다.
-* 행을 누르면 `NavigationLink(value: ActivityDestination)`로 상세에 가고 `matchedTransitionSource` + `.navigationTransition(.zoom)`(배포 대상 iOS 26)을 씁니다. 동작 줄이기는 시스템이 처리합니다.
+* 행을 누르면 `NavigationLink(value: ActivityDestination(…, zooms: true))`로 상세에 가고 `matchedTransitionSource` + `.navigationTransition(.zoom)`(배포 대상 iOS 26)을 씁니다. 동작 줄이기는 시스템이 처리합니다. 줌 출발점이 있는 홈 행만 `zooms`를 켜고, 프로그램 · 조직 화면에서 여는 활동은 기본 push입니다.
 * 아직 없는 것: 맞춤 대기열 카드(#17) · 내 활동 묶음과 행의 내 상태 라벨(서버 #104) · 넓은 화면 두 칸(#41) · `발견에서 모두 보기`(발견 탭이 아직 비어 있어서). 자리는 `List` 앞쪽 `Section`과 `ActivityRow`의 왼쪽 열입니다.
 
 ## 활동 상세
@@ -152,7 +153,31 @@ Dearby/
 * 남은 시간 캡슐: 열린 활동은 마감 분(시각이 없으면 23:59), 모집 예정은 시작 분(없으면 00:00) 기준입니다. 24시간이 넘으면 서울 달력의 일수 차 `D-6`, 이하면 `4시간 19분 후`, 1시간 미만이면 `35분 후`, 서버처럼 마감 분을 포함해 같은 분이면 `곧 마감`, 모집 예정이 이미 시작했으면 `모집 시작`입니다. 30초마다 다시 그립니다. 모집이 끝났으면 캡슐도 배지도 없습니다. 화면 읽기는 `D-6` 대신 `마감까지 6일`입니다.
 * 구분은 묶음 이름과 항목 이름을 나열만 하고 누를 수 없습니다(고르기 · 해석은 #19). 서버 "표시 규칙"대로 고르기 전에는 항목이 덮어쓰는 칸(장소 · 자격 · 참여비 · 혜택 · 활동 기간, 대신당하는 기본 일정)의 값을 나열하지 않고 `〈묶음 이름〉을 선택하면 볼 수 있어요`를 보입니다(`ActivityChoices`, 웹 `choices.ts`와 같은 판정 · 문구: 항목이 하나라도 덮어쓰는 묶음이 남은 묶음이고 둘이면 `캠퍼스·트랙`). 더하는 일정이 있으면 일정 카드 아래에 `…을 선택하면 더 볼 수 있는 일정이 있어요`(기본 일정이 없으면 `일정을 볼 수 있어요`)를 답니다. 덮어쓰기가 없는 칸은 기본값 그대로입니다. 목록 요약에는 항목의 활동 기간 덮어쓰기가 없어서 구분이 있는 활동은 상세가 오기 전 머리에서 활동 기간 줄을 그리지 않습니다. 응답에는 항목의 `overrides`(일정의 `replaces` 포함)까지 담아 둡니다.
 * 고정 버튼: 모집 중이면 `신청하러 가기`(신청 링크, 없으면 공식 안내), 아니면 `공식 안내 보기`(활동의 공식 안내). 열 링크가 없으면 버튼이 없습니다. 주최 묶음의 `공식 안내 보기` 줄은 활동의 공식 안내, 없으면 프로그램의 공식 사이트입니다.
-* 그리지 않는 것: 소개 글(서버에 칸이 없음), 분야 태그와 프로그램 이동(#20), 내 활동에 추가 · 캘린더 연동 · 겹침 확인 · 지도(#19), 선발 결과 선택지(`statusOptions`, 내 활동).
+* 머리의 `조직 · 프로그램 ›` 줄과 주최 묶음의 프로그램 카드를 누르면 [프로그램 화면](#프로그램-화면)으로 갑니다(시안 ③ `a.host`, `a.hr`). 홈 행의 조직 줄은 시안에서 누르는 곳이 아니라 눌리지 않습니다(행 전체가 활동 상세 링크).
+* 그리지 않는 것: 소개 글(서버에 칸이 없음), 분야 태그(분야 화면은 서버가 없음), 내 활동에 추가 · 캘린더 연동 · 겹침 확인 · 지도(#19), 선발 결과 선택지(`statusOptions`, 내 활동).
+
+## 프로그램 화면
+
+시안 ⑤ ⑥. `GET /v1/programs/{id}`(머리)와 `GET /v1/activities?programId={id}&size=100`(활동)을 로그인 없이 병렬로 받습니다. 활동을 열면 쓰던 요약의 프로그램(`ProgramDestination.summary`)으로 머리를 먼저 그립니다.
+
+* 머리: 배너(345:170, 커버를 가운데 기준으로 자름, 없으면 브랜드 색만) → 배너에 걸친 76 로고 → 이름 → 조직 줄 → 종류 줄 → 태그 칩 → 개수 줄(`1 모집 중 0 모집 예정 0 지난 활동`, 서버 `activityCounts`). 마지막에 공식 사이트 줄(`websiteUrl`).
+* 조직 줄: 상위 조직이 없으면 `›`이고 누르면 조직 화면, 있으면 `⌄`이고 `Menu`에 이 조직부터 위로의 사슬(최대 5단계, 시안의 규칙이고 서버는 자르지 않는다)이 나와 고른 조직 화면으로 갑니다. 메뉴 항목은 `Button`으로 만들어 `navigationDestination(item:)`으로 같은 스택에 push합니다.
+* 활동 묶음: 서버가 모집 중 → 모집 예정 → 지난 활동 순으로 한 목록에 이어 주므로 항목의 `recruitmentStatus`로 나눕니다. 모르는 값(`UNKNOWN`)은 지난 활동에 둬서 개수 줄과 어긋나 사라지는 활동이 없게 합니다. 묶음마다 서울 날짜 소제목으로 묶고(모집 중은 마감일, 모집 예정은 시작일, 지난 활동은 서버가 정한 기준일: 활동 끝 → 활동 시작 → 모집 마감 → 모집 시작) 서버 순서를 지킵니다. 비는 묶음은 그리지 않습니다.
+* 지난 활동은 서버가 모집이 끝난 활동을 모두(진행 중인 기수 포함, 미래 날짜 소제목이 맨 위에 올 수 있음) 주는 묶음입니다. 가르는 규칙은 서버 결정을 기다리므로 앱이 짓지 않습니다. 행은 모집 줄 · 장소 줄 · 구분 줄 없이 `활동 종료` 줄만 두는데(시안 ⑥), 기준일이 활동 기간의 끝이고 이미 지났을 때만 그립니다(진행 중인 기수에 `종료`라고 쓰지 않으려고).
+* 100개를 넘으면(서버 최대) 마지막 행이 나타날 때 다음 쪽을 이어 받습니다. 더 있는지는 받은 쪽이 꽉 찼는지로 정합니다.
+* 상태: 불러오는 중은 자리 표시 행, 실패는 `다시 시도` 줄, 프로그램이 없으면(404 · 400) `찾을 수 없는 프로그램이에요` 빈 상태 하나입니다. 활동이 하나도 없는 프로그램은 머리만 보입니다(안내할 동작이 없다).
+* 오른쪽 위 `ShareLink`는 웹 주소 `{DEARBY_WEB_ORIGIN}/programs/{id}`를 내보냅니다. 웹에 이 라우트가 아직 없어 추천안으로 정했습니다(웹 이슈 #109가 만들면 맞춥니다).
+* 팔로우 버튼(서버 #107)은 서버가 없어 그리지 않았고 자리는 로고 줄 오른쪽입니다.
+
+## 조직 화면
+
+시안 ⑦. `GET /v1/organizations/{id}`(머리) · `/programs`(개수 줄과 프로그램 행) · `/children`(하위 조직 행)을 로그인 없이 병렬로 받습니다.
+
+* 머리: 브랜드 색 배너 → 로고 → 이름 → 조직 경로 줄(`삼성 › 삼성전자`: 상위 조직은 청록 글자로 누르면 그 조직 화면, 현재 조직은 굵게) → 개수 줄(`프로그램 수 · 모집 중 · 지난 활동` = `totalCount` · `activityCounts.open` · `closed`, 프로그램 목록의 첫 쪽에서). 조직 응답이 오기 전에는 가진 요약의 이름과 로고만 그리고 경로 줄은 없습니다.
+* 프로그램 행(`OrganizationProgramRow`): 종류 라벨 + 64 썸네일, 조직 줄(오른쪽에 모집 중이 있으면 `모집 중 n` 캡슐) → 프로그램 이름 → `최근 활동 2026년 10월`(`latestActivityDate`의 연월). 서버가 최근 활동 순으로 주고, 끝에서 20개씩 이어 받습니다. 서버의 날짜가 오늘이 속한 달 뒤면 `최근`이라 쓰지 않고 `활동 2027년 7월`이라고만 씁니다(없던 일을 지난 일처럼 말하지 않으려고). 누르면 프로그램 화면.
+* 하위 조직 행: 로고 또는 첫 글자 썸네일 + 이름, 누르면 그 조직 화면. 한 번에 100곳까지 받고 이어 받기는 없습니다.
+* 프로그램이나 하위 조직이 없으면 그 묶음을 그리지 않습니다. 시안 ⑦의 `하위 조직이 없어요` 줄은 누를 곳이 없는 설명이라 뺐습니다.
+* 상태와 공유는 프로그램 화면과 같습니다(`찾을 수 없는 조직이에요`, 공유 주소 `/organizations/{id}`). 이동은 값 기반이라 활동 상세 ↔ 프로그램 ↔ 조직 ↔ 하위 조직이 한 `NavigationStack`에서 이어지고, 도착지 셋은 스택 루트에 `dearbyDetailDestinations(zoomSource:)`로 한 번에 답니다.
 
 ## 색 역할
 
