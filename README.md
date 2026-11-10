@@ -1,6 +1,6 @@
 # dearby-ios
 
-Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 설정 · 다른 사람 프로필(교환 전)이 있고 나머지 탭 안의 화면은 아직 없습니다.
+Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 프로필 수정 · 설정 · 다른 사람 프로필(교환 전)이 있고 나머지 탭 안의 화면은 아직 없습니다.
 
 ## 실행
 
@@ -88,7 +88,7 @@ Config/             서버 주소 · 로그인 client id(Debug·Release xcconfig
 Dearby.xcodeproj/   프로젝트. Dearby 폴더를 통째로 앱 타깃에 연결한다(폴더 동기화)
 Dearby/
   app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink)
-  views/            탭 루트 화면 네 개(home·discover·cards·profile). 홈 · 발견 · 명함은 빈 자리이고 profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다
+  views/            탭 루트 화면 네 개(home·discover·cards·profile). 홈 · 발견 · 명함은 빈 자리이고 profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), settings에 설정 화면들
   widgets/
     profile-header/ 프로필 머리(ProfileHeaderSection: 이름 · 소개 · 로고 줄)와 이메일 · 전화 묶음(ProfileContactSection). 내 프로필과 다른 사람 프로필이 함께 쓴다
     projects/       프로젝트 묶음(ProjectListSection)과 읽기 전용 상세(ProjectDetailView)
@@ -96,16 +96,17 @@ Dearby/
     auth/           로그인 시트(LoginSheet)·제공자 버튼·OAuth 인가 요청(OAuthAuthorization)·Google · 디스코드 흐름(WebSignIn)·client id(SignInProviderConfig)
     create-profile/ 처음 프로필 만들기 시트(CreateProfileSheet)
     change-handle/  핸들 바꾸기 시트(ChangeHandleSheet)
+    edit-profile/   프로필 수정의 항목 시트: 연락처 · SNS(ProfileEntrySheet) · 링크(ProfileLinkSheet) · 연결된 GitHub · 디스코드(ConnectedEntrySheet)와 시트 틀(EntrySheetFrame)
     inquiry/        지원팀 문의 시트(InquirySheet)
     theme-mode/     화면 모드 값(ThemeMode)
   entities/
     session/        세션(SessionStore)·토큰(SessionTokens)·키체인(SessionKeychain)·제공자 증표(SignInCredential)
-    profile/        내 프로필 상태(MyProfileStore)·다른 사람 프로필(PublicProfileStore)·모델(ProfileModels)·아이콘 줄과 주소 만들기(ProfileLinks)·핸들 규칙(HandleRule)
+    profile/        내 프로필 상태(MyProfileStore)·다른 사람 프로필(PublicProfileStore)·모델(ProfileModels)·아이콘 줄과 주소 만들기(ProfileLinks)·핸들 규칙(HandleRule)·수정 본문과 입력 정리(ProfileEdit)·수정 종류(ProfileEntryKind)·서비스 로고(ProfileServiceLogo)
     project/        내 프로젝트 목록 상태(ProjectsStore)·모델(ProjectModels)·글(ProjectLabels)·관련 앱 아이콘(RelatedAppIcon)
   shared/
     api/            서버 주소(AppConfig)·API 클라이언트(APIClient)·오류(APIError, ProblemDetail)
-    lib/            바깥으로 여는 웹 주소 검사(WebURL)
-    ui/             글자 계층(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)
+    lib/            바깥으로 여는 웹 주소 검사(WebURL)·유니코드 문자 수로 자르기(StringClamp)
+    ui/             글자 계층(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)
     assets/fonts/   Pretendard 글꼴과 라이선스
   Assets.xcassets   색 역할(Any·Dark)·강조 색·앱 아이콘·로그인 버튼 로고(GoogleG·DiscordSymbol)·서비스 로고(Logo…)
 ```
@@ -231,7 +232,7 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 
 | 화면 | 줄 | API |
 | --- | --- | --- |
-| 설정(`views/settings/SettingsView`) | 계정 설정 → 환경설정(권한 · 화면 모드 값) → 리소스(스토어 리뷰하러 가기 · 지원팀 문의하기) → 로그아웃(확인 대화상자) → 바닥 줄 버전 · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스 | `POST /v1/inquiries`(문의 시트) |
+| 설정(`views/settings/SettingsView`) | 사진 · 이름 카드(프로필 수정으로) → 계정 설정 → 환경설정(권한 · 화면 모드 값) → 리소스(스토어 리뷰하러 가기 · 지원팀 문의하기) → 로그아웃(확인 대화상자) → 바닥 줄 버전 · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스 | `POST /v1/inquiries`(문의 시트) |
 | 계정(`AccountSettingsView`) | 핸들(시트) → 연결된 로그인(연결 · 해제) → 계정 삭제(확인 대화상자) · 가입일 | `PATCH /v1/profiles/me`, `GET /v1/identities/me`, `POST · DELETE /v1/identities/{provider}`, `DELETE /v1/users/me` |
 | 권한(`PermissionsView`) | 캘린더 접근: 지금 상태, 누르면 시스템 설정 | 없음(`EKEventStore.authorizationStatus`로 읽기만) |
 | 화면 모드(`ThemeModeView`) | 시스템 · 라이트 · 다크 체크 목록 | 없음 |
@@ -245,15 +246,15 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 * 스토어 리뷰는 `https://apps.apple.com/app/id{DEARBY_APP_STORE_ID}?action=write-review`입니다. 앱 id가 비어 있으면 줄을 숨깁니다(저장소에서 앱 id를 알 수 없었음).
 * 바닥 줄 약관 링크는 `DEARBY_WEB_ORIGIN` 기준 `/terms` · `/privacy` · `/licenses`를 브라우저로 엽니다(웹 페이지는 웹 #40).
 * 지원팀 문의는 이메일(프로필 이메일 연락처로 미리 채움)과 내용(2000자)을 보냅니다. 입력이 있으면 아래로 쓸어 닫지 못하고 취소가 한 번 묻습니다. 429는 "지금은 문의를 받지 못해요" 안내입니다.
-* 아직 없는 것: 사진 · 이름 카드(프로필 수정 이슈), 알림, 사용 통계 · 광고 데이터 공유(Q13), 차단한 사람(서버 S17 뒤).
+* 아직 없는 것: 알림, 사용 통계 · 광고 데이터 공유(Q13), 차단한 사람(서버 S17 뒤).
 
 ## 프로필
 
-서버 [프로필 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md) · [프로젝트 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/project.md)를 씁니다. 배치와 규칙은 시안 ㉗-a · ㉗-aK · ㉗-i와 웹(`entities/profile/lib/link.ts`)을 따르고 표현은 iOS 기본 컴포넌트(`List` · `Section` · `Link` · `AsyncImage` · SF Symbols)입니다. 수정은 다른 이슈입니다(프로필 수정, 설정).
+서버 [프로필 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md) · [프로젝트 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/project.md)를 씁니다. 배치와 규칙은 시안 ㉗-a · ㉗-aK · ㉗-i와 웹(`entities/profile/lib/link.ts`)을 따르고 표현은 iOS 기본 컴포넌트(`List` · `Section` · `Link` · `AsyncImage` · SF Symbols)입니다. 수정은 [프로필 수정](#프로필-수정)에 있습니다.
 
 | 화면 | 보이는 것 | 부르는 API |
 | --- | --- | --- |
-| 내 프로필 탭(`MyProfileView`) | 머리(이니셜 원 · 이름 · @핸들 · 직업 · 소개 3줄 · 가입 시기) → "연락처" · "SNS" 로고 버튼 줄 → 이메일 · 전화 → 프로젝트. 우상단 톱니는 설정. 로그아웃 상태 · 프로필 없음 · 불러오기 실패는 각각 `로그인` · `프로필 만들기` · `다시 불러오기`. 아래로 당겨 새로 고침 | `GET /v1/profiles/me`, `GET /v1/projects/me` |
+| 내 프로필 탭(`MyProfileView`) | 머리(이니셜 원 · 이름 · @핸들 · 직업 · 소개 3줄 · 가입 시기) → "연락처" · "SNS" 로고 버튼 줄 → 이메일 · 전화 → 프로젝트. 우상단 `수정`은 프로필 수정, 톱니는 설정. 로그아웃 상태 · 프로필 없음 · 불러오기 실패는 각각 `로그인` · `프로필 만들기` · `다시 불러오기`. 아래로 당겨 새로 고침 | `GET /v1/profiles/me`, `GET /v1/projects/me` |
 | 프로젝트 상세(`ProjectDetailView`, 읽기 전용) | 이름 · 기간 → 관련 앱(바깥 링크) → GitHub 저장소(역할 · 확인됨 · 내 커밋 · PR · 이슈 수와 센 날) | 목록 응답에 이미 있어 따로 부르지 않음 |
 | 다른 사람 프로필(`PublicProfileView`) | 머리(가입 시기 없음) → 로고 줄 → 이메일 · 전화. 주인이 공개로 켠 항목만 오고 비로그인도 본다 | `GET /v1/profiles/{handle}`(토큰 없이) |
 
@@ -261,7 +262,7 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 * 아이콘 줄: 연락처 묶음(디스코드 · LINE · WhatsApp) 다음 SNS 묶음(GitHub · LinkedIn · Behance · Pinterest · Threads · TikTok · Facebook · X · Instagram · Notion, 끝에 사용자가 넣은 링크는 링크 기호)입니다. 메신저 · 통화가 주류면 연락처, 피드에 콘텐츠를 공유하면 SNS이고(2026-11-10 사용자 결정) Instagram은 API에서는 연락처지만 화면에서는 SNS입니다. 항목이 없는 묶음은 라벨도 그리지 않습니다. 분류와 순서는 `ProfileService`(`entities/profile/ProfileLinks.swift`) 한 곳에 있고 종류가 늘면 case 하나를 더합니다.
 * 주소는 서버가 아니라 앱이 붙입니다(`ProfileLinks`): 사용자 이름은 `encodeURIComponent`와 같은 규칙으로 인코딩하고 Threads · TikTok은 `@`가 붙습니다. LINE은 `https://line.me/R/ti/p/~{ID}`, WhatsApp은 `https://wa.me/{숫자}`, 디스코드는 사용자 이름 주소가 없어 `externalId`로 `https://discord.com/users/{id}`(id가 없으면 아이콘을 그리지 않음), 이메일은 `mailto:`, 전화는 숫자와 `+`만 남긴 `tel:`입니다. 바깥 링크는 `Link`(시스템 `openURL`)로 열고 Notion과 사용자 링크는 http · https만 엽니다(`URL.web`). 서버 문서대로 이메일 · 전화 · 입력 종류는 본인 확인을 하지 않으니 확인 표시를 붙이지 않습니다.
 * 이메일 · 전화 줄은 값을 누르면 복사하고 앱 안 토스트(`dearbyToast`, 2초)로 "복사했어요"를 알리며, 오른쪽 ↗가 메일 쓰기 · 전화 걸기입니다. 목록 줄 안의 버튼은 `.buttonStyle(.borderless)`로 자기만 눌리게 합니다.
-* 내 프로필은 주인이라 직업 · 소개를 공개 여부와 상관없이 모두 보입니다(공개 여부 스위치는 프로필 수정 이슈). 모델은 `type`을 문자열로 받아 앱이 모르는 소셜 링크 · 연락처 종류가 와도 프로필 전체가 깨지지 않고 그 항목만 빠집니다.
+* 내 프로필은 주인이라 직업 · 소개를 공개 여부와 상관없이 모두 보입니다(공개 여부 스위치는 [프로필 수정](#프로필-수정)). 모델은 `type`을 문자열로 받아 앱이 모르는 소셜 링크 · 연락처 종류가 와도 프로필 전체가 깨지지 않고 그 항목만 빠집니다.
 * 프로젝트 목록은 프로필과 따로 불러옵니다(`ProjectsStore`, 내 프로필 화면이 `@State`로 가지고 `.task(id:)`로 불러와 로그아웃 · 계정 전환 때 이전 요청이 취소됩니다): 목록이 실패해도 프로필은 보이고 `프로젝트를 다시 불러오기`가 나옵니다. 프로젝트가 없으면 묶음 자체를 그리지 않습니다(추가 버튼이 없는 화면이라 빈 상태 글을 두지 않음). 행은 이름 · 기간 · 관련 앱 아이콘 3개까지 · 저장소 수(시안 ㉙-u0)이고 누르면 읽기 전용 상세입니다. 역할 · 확인됨 · 기여 수는 시안의 행에 없어 상세에 둡니다. 시안의 활동 | 팔로우 | 프로젝트 분할 전환은 서버 API(활동 · 팔로우)가 생기면 더해서 지금은 프로젝트만 제목을 달아 둡니다(웹과 같음).
 * 로그아웃은 설정 화면에 있습니다(내 프로필 탭 우상단 톱니).
 
@@ -276,3 +277,26 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 | LINE · WhatsApp | Bootstrap Icons v1.13.2(MIT)의 경로, 사용자 지시(2026-11-10). 상표 사용 조건은 확인하지 않았습니다 |
 
 LINE · WhatsApp이 요구하는 MIT 고지는 `Dearby/shared/assets/BootstrapIcons-LICENSE.txt`로 앱에 함께 들어갑니다. 상표권은 각 회사에 있고, 회사가 요청하면 그 로고를 내립니다. 로고는 그 서비스의 프로필로 잇는 버튼에만 씁니다.
+
+## 프로필 수정
+
+내 프로필 우상단 `수정`(시안 ㉗-a) 또는 설정 맨 위 사진 · 이름 카드(㉗-h)에서 push합니다(시안 ㉗-b, `views/profile-edit`). 서버 [프로필 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md) "고치기"를 따르고 웹(`features/edit-profile`)과 같은 뜻으로 저장합니다. 서버 문서와 컨트롤러 · 요청 DTO는 같았습니다.
+
+| 영역 | 동작 | API |
+| --- | --- | --- |
+| 이니셜 원 | 눌리지 않는다(사진 바꾸기는 업로드가 붙은 뒤) | 없음 |
+| 핸들 | 줄을 누르면 `ChangeHandleSheet`(view 계층에서 조립) | `PATCH /v1/profiles/me`의 `handle` |
+| 기본 | 이름 * · 직업 · 소개(작은 라벨 위, 값 아래). 직업 · 소개 줄 오른쪽 끝에 공개 스위치(값이 비면 꺼지고 눌리지 않는다). `완료`가 이 다섯 칸을 한 번에 저장하고 닫는다 | `PATCH /v1/profiles/me`의 `name` `job` `jobPublic` `bio` `bioPublic` |
+| 연락처 | 이메일 · 전화 · 디스코드 · LINE · WhatsApp | `contacts` 배열 |
+| SNS | GitHub · LinkedIn · Behance · Pinterest · Threads · TikTok · Facebook · X · Instagram · Notion | `socialLinks` 배열(Instagram만 `contacts`) |
+| 링크 | 개인 사이트 · 블로그, 5개까지 | `links` 배열 |
+
+* 항목 묶음은 넣은 것만 줄(아이콘 · 값, 비공개면 자물쇠)이고 아래에 "추가" 줄이 있습니다. 추가 줄은 아직 안 넣은 종류를 `Menu`로 고르고(남은 종류가 하나면 바로 시트) 줄을 누르면 고치기 시트입니다. 줄을 밀면 빨간 `지우기`가 나오고 그것을 누르는 것이 확인입니다. 시트 안의 지우기는 한 번 더 묻습니다.
+* 항목 시트는 값 + 공개 스위치 → `추가` · `저장`입니다. 입력이 바뀌면 아래로 쓸어 닫지 못하고 취소가 한 번 묻습니다. 저장은 그 배열만 바로 보내고(화면의 `완료`와 따로) 성공하면 닫습니다. 새로 넣은 항목은 비공개로 시작합니다.
+* 편집 화면이라 뒤로 가기를 숨기고 `취소 | 완료`를 둡니다. 쓸어 뒤로가기도 함께 막힙니다. 초안이 바뀌었을 때만 취소가 확인을 묻습니다.
+* 서버 규칙: 배열은 통째로 바뀌므로 한 항목을 바꿔도 나머지를 지금의 공개 여부와 함께 다시 보냅니다(`ProfileEditing`). `socialLinks`에서 github, `contacts`에서 discord는 빼고 보냅니다(넣으면 400). 앱이 모르는 종류는 지우지 않고 그대로 돌려보냅니다. 링크와 Notion 페이지 주소는 스킴이 없으면 `https://`를 붙이고(서버는 붙여 주지 않아 400) 링크 고치기 · 지우기는 보내는 순간 주소로 다시 찾습니다. 직업 · 소개를 비울 때는 빈 문자열을 보냅니다.
+* 입력 정리는 앱이 입력 도중 바로 고칠 수 있는 것만 합니다: 길이(유니코드 문자 수), 소개 3줄, 줄바꿈 · 제어 문자 빼기, 프로필 주소를 통째로 붙여 넣으면 사용자 이름만 남기기(`linkedin.com/in/` 등. 옛 주소 `threads.net/@` `twitter.com/` `line.me/ti/p/~`, Facebook `profile.php?id=`, 퍼센트 인코딩 풀기 포함). 서비스별 사용자 이름 규칙과 LINE 소문자 · WhatsApp 숫자만 같은 정리는 서버가 하고 400의 `detail`을 그대로 보입니다.
+* GitHub · 디스코드는 연결돼 있을 때만 줄이 나오고 시트에서 공개 여부만 바꿉니다(`PATCH /v1/social-links/github` · `PATCH /v1/contacts/discord`, 응답이 항목 하나뿐이라 프로필은 로컬에서 치환). 디스코드 연결 · 해제는 설정 › 계정, GitHub 연결 · 끊기는 저장소 가져오기(프로젝트 이슈)와 함께 다룹니다.
+* 저장은 `MyProfileStore.update`가 한 번에 하나만 보냅니다(가는 중이면 `ProfileUpdateError.busy`, 화면도 그동안 입력을 막습니다). 프로필이 바뀔 때마다 세대 번호를 올려 늦게 온 옛 `GET`이 새 프로필을 덮지 않게 합니다.
+* 저장 실패 문구(`ProfileSaveFailure`): 네트워크 "인터넷 연결을 확인하고 다시 시도해 주세요", 400 서버 `detail`(없으면 "입력한 내용을 확인해 주세요"), 401 "로그인이 만료됐어요. 다시 로그인해 주세요"(세션이 refresh로 먼저 흡수해 거의 닿지 않고, 끝난 세션은 화면을 닫습니다), 404(프로필이 사라졌거나 GitHub · 디스코드 연결이 끊김)는 프로필을 다시 불러온 뒤 닫습니다(프로필이 없어지면 수정 화면도 닫힙니다), 409 서버 `detail`, 429 "요청이 너무 많아요", 나머지 "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요". 시트 안은 빨간 글과 화면 읽기 낭독, 화면(완료 · 밀어 지우기)은 알림창입니다.
+* 아직 없는 것: 사진 바꾸기(업로드 #130), 프로젝트 · 관련 앱 · GitHub 저장소 가져오기(프로젝트 이슈), 활동 이력 · 내 정보(시안 ㉗-b의 나머지).

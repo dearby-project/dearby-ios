@@ -13,7 +13,7 @@ struct ProfileHeaderSection: View {
     Section {
       VStack(alignment: .leading, spacing: 0) {
         HStack(spacing: 16) {
-          Avatar(name: profile.name)
+          DearbyAvatar(name: profile.name)
           VStack(alignment: .leading, spacing: 2) {
             Text(profile.name)
               .font(.dearby(.title))
@@ -59,22 +59,6 @@ struct ProfileHeaderSection: View {
         locale: Locale(identifier: "ko_KR"), timeZone: TimeZone(identifier: "Asia/Seoul")!
       ).year().month(.wide))
     return "\(month)에 가입"
-  }
-}
-
-/// 사진이 없어서 이름 첫 글자를 원에 담는다(시안 ㉗-a)
-private struct Avatar: View {
-  let name: String
-  /// 큰 글씨에서 이름 글자가 원을 넘지 않게 원도 함께 커진다
-  @ScaledMetric(relativeTo: .title) private var diameter: CGFloat = 80
-
-  var body: some View {
-    Text(name.first.map(String.init) ?? "")
-      .font(.dearby(.title))
-      .foregroundStyle(Color.accentColor)
-      .frame(width: diameter, height: diameter)
-      .background(Color(.tealSoft), in: .circle)
-      .accessibilityHidden(true)
   }
 }
 
@@ -124,26 +108,5 @@ private struct LinkIcon: View {
       }
     }
     .foregroundStyle(.primary)
-  }
-}
-
-extension ProfileService {
-  /// 서비스 로고(단색 템플릿 asset, 출처는 README "서비스 로고"). 디스코드는 로그인 버튼에서 쓰는 공식 심볼과 같은 그림이다
-  fileprivate var logo: ImageResource {
-    switch self {
-    case .discord: .discordSymbol
-    case .line: .logoLINE
-    case .whatsapp: .logoWhatsApp
-    case .github: .logoGitHub
-    case .linkedin: .logoLinkedIn
-    case .behance: .logoBehance
-    case .pinterest: .logoPinterest
-    case .threads: .logoThreads
-    case .tiktok: .logoTikTok
-    case .facebook: .logoFacebook
-    case .x: .logoX
-    case .instagram: .logoInstagram
-    case .notion: .logoNotion
-    }
   }
 }
