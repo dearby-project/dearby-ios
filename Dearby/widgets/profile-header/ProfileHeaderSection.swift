@@ -87,7 +87,7 @@ private struct LinkGroup: View {
       Text(group.group.label)
         .font(.dearby(.caption))
         .foregroundStyle(Color(.textSecondary))
-        .accessibilityHidden(true)
+        .accessibilityAddTraits(.isHeader)
       WrappingHStack(spacing: 10) {
         ForEach(group.items) { item in
           // 목록 줄 안의 버튼은 `.borderless`여야 줄 전체가 아니라 자기만 눌린다
@@ -95,15 +95,15 @@ private struct LinkGroup: View {
             LinkIcon(icon: item.icon)
               .frame(width: 40, height: 40)
               .background(Color(.surface), in: .circle)
-              .contentShape(.circle)
+              // 눈에 보이는 원은 40이고 누르는 자리는 44까지 넓힌다
+              .frame(minWidth: 44, minHeight: 44)
+              .contentShape(.rect)
           }
           .buttonStyle(.borderless)
           .accessibilityLabel(item.label)
         }
       }
     }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(group.group.label)
   }
 }
 

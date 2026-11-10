@@ -29,7 +29,7 @@ struct MyProfileView: View {
       .navigationTitle("내 프로필")
       .navigationBarTitleDisplayMode(.inline)
       .dearbyToast($toast)
-      // 로그아웃하면 `load`가 목록을 비운다
+      // 로그아웃하면 `load`가 목록을 비운다. 상세에서 돌아올 때도 다시 불러오지만 보이던 목록은 그대로 둔다
       .task(id: session.userID) { await projects.load(using: session) }
     }
   }

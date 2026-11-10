@@ -35,7 +35,7 @@ struct ProfileContactSection: View {
               Link(destination: url) {
                 Image(systemName: "arrow.up.right")
                   .font(.system(size: 15, weight: .semibold))
-                  .frame(width: 32, height: 32)
+                  .frame(width: 44, height: 44)
                   .contentShape(.rect)
               }
               .buttonStyle(.borderless)

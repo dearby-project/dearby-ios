@@ -38,7 +38,8 @@ private struct ToastModifier: ViewModifier {
             .accessibilityHidden(true)
         }
       }
-      .animation(.easeInOut(duration: 0.2), value: message)
+      // 목록 같은 본문의 배치 변화까지 움직이지 않게 토스트만 애니메이션한다
+      .transaction(value: message) { $0.animation = .easeInOut(duration: 0.2) }
       .onChange(of: message) { _, message in
         if let message { AccessibilityNotification.Announcement(message.text).post() }
       }

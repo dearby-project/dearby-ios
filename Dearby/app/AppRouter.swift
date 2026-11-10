@@ -29,7 +29,7 @@ final class AppRouter {
   /// 로그인 시트나 프로필 만들기 시트가 떠 있는 동안에는 겹쳐 뜨지 않으니 부르는 쪽이 피한다.
   /// 참여자 목록처럼 한 탭 안에서 들어가는 화면은 `PublicProfileView(handle:)`를 `NavigationStack`에 push한다
   func openProfile(handle: String) {
-    presentedProfile = ProfileTarget(handle: handle)
+    presentedProfile = ProfileTarget(handle: handle.lowercased())
   }
 
   /// `onOpenURL`이 넘겨 준 주소를 처리한다

@@ -55,6 +55,7 @@ private struct RelatedAppRow: View {
         Text(ProjectLabels.appKind(app))
           .font(.dearby(.caption))
           .foregroundStyle(Color(.textSecondary))
+          .accessibilityHidden(true)
       }
     }
     row(content, url: URL.web(app.url))
