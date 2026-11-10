@@ -36,7 +36,8 @@ struct ProjectListSection: View {
   }
 }
 
-private struct ProjectRow: View {
+/// 프로젝트 한 줄(내 프로필 탭과 프로필 수정이 함께 쓴다)
+struct ProjectRow: View {
   let project: Project
 
   private static let maxAppIcons = 3
