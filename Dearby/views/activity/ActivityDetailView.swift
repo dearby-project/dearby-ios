@@ -8,6 +8,7 @@ struct ActivityDetailView: View {
   @Environment(SessionStore.self) private var session
   @Environment(\.openURL) private var openURL
   @State private var store: ActivityDetailStore
+  @State private var program: ProgramDestination?
   private let summary: ActivitySummary?
 
   init(destination: ActivityDestination) {
@@ -45,7 +46,7 @@ struct ActivityDetailView: View {
     return List {
       if let head {
         Section {
-          ActivityHeadView(head: head, today: today)
+          ActivityHeadView(head: head, today: today) { program = ProgramDestination(head.program) }
             .listRowInsets(.dearbyRow)
             .listRowSeparator(.hidden)
         }
@@ -86,6 +87,7 @@ struct ActivityDetailView: View {
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
+    .navigationDestination(item: $program) { ProgramDetailView(destination: $0) }
     .refreshable { await store.load(using: session) }
   }
 
