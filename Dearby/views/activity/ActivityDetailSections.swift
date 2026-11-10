@@ -173,49 +173,31 @@ struct ActivityDetailSections: View {
     }
   }
 
-  /// 주최: 프로그램과 조직, 공식 안내 링크(활동의 공식 안내, 없으면 프로그램의 공식 사이트)
+  /// 주최: 프로그램과 조직(누르면 프로그램 화면), 공식 안내 링크(활동의 공식 안내, 없으면 프로그램의 공식 사이트)
   private var hostSection: some View {
     Section {
-      HStack(spacing: 12) {
-        ProgramThumbnail(program: activity.program, size: 44)
-        VStack(alignment: .leading, spacing: 2) {
-          Text(activity.program.name)
-            .font(.dearby(.innerTitle))
-            .foregroundStyle(Color(.textPrimary))
-          Text(activity.program.organization.name)
-            .font(.dearby(.caption))
-            .foregroundStyle(Color(.textSecondary))
-        }
-      }
-      .accessibilityElement(children: .combine)
-      if let url = URL.web(activity.officialUrl) ?? URL.web(activity.program.websiteUrl) {
-        Link(destination: url) {
-          HStack {
-            Text("공식 안내 보기").font(.dearby(.controlLabel))
-            Text(Self.displayHost(url))
+      NavigationLink(value: ProgramDestination(activity.program)) {
+        HStack(spacing: 12) {
+          ProgramThumbnail(program: activity.program, size: 44)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(activity.program.name)
+              .font(.dearby(.innerTitle))
+              .foregroundStyle(Color(.textPrimary))
+            Text(activity.program.organization.name)
               .font(.dearby(.caption))
               .foregroundStyle(Color(.textSecondary))
-            Spacer(minLength: 0)
-            Image(systemName: "arrow.up.right")
-              .font(.footnote.weight(.semibold))
-              .foregroundStyle(Color(.textSecondary))
-              .accessibilityHidden(true)
           }
-          .contentShape(.rect)
-          .accessibilityElement(children: .combine)
         }
-        .foregroundStyle(Color(.textPrimary))
+        .accessibilityElement(children: .combine)
+      }
+      .accessibilityHint("프로그램 화면 열기")
+      if let url = URL.web(activity.officialUrl) ?? URL.web(activity.program.websiteUrl) {
+        DearbyLinkRow(title: "공식 안내 보기", url: url)
       }
     } header: {
       sectionHeader("주최")
     }
     .listRowInsets(.dearbyRow)
-  }
-
-  /// 링크 줄에 보이는 호스트(앞의 `www.`만 뗀다)
-  private static func displayHost(_ url: URL) -> String {
-    let host = url.host() ?? ""
-    return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
   }
 
   @ViewBuilder

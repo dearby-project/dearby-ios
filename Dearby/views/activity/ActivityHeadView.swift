@@ -6,19 +6,30 @@ import SwiftUI
 struct ActivityHeadView: View {
   let head: ActivityHead
   let today: CalendarDay
+  /// 조직 · 프로그램 줄을 눌렀을 때(프로그램 화면으로)
+  let openProgram: () -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      ProgramCover(program: head.program)
+      ProgramCover(program: head.program, showsNameWithoutCover: true)
       VStack(alignment: .leading, spacing: 4) {
         if let kind = ProgramKind.label(for: head.program.kind) {
           Label(kind, systemImage: ProgramKind.symbol(for: head.program.kind))
             .font(.dearby(.caption))
             .foregroundStyle(Color(.textSecondary))
         }
-        Text(ActivityLabels.hostLine(head.program))
+        Button(action: openProgram) {
+          HStack(spacing: 4) {
+            Text(ActivityLabels.hostLine(head.program))
+            Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
+              .accessibilityHidden(true)
+          }
           .font(.dearby(.caption))
           .foregroundStyle(Color(.textSecondary))
+          .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityHint("프로그램 화면 열기")
         Text(head.name)
           .font(.dearby(.title))
           .foregroundStyle(Color(.textPrimary))
@@ -77,45 +88,5 @@ struct ActivityHeadView: View {
           .background(Color(.tealSoft), in: .capsule)
       }
     }
-  }
-}
-
-/// 프로그램 커버. 커버가 없거나 받지 못하면 브랜드 색 바탕에 프로그램 이름(시안 ④ "커버가 없을 때")
-private struct ProgramCover: View {
-  let program: Program
-
-  var body: some View {
-    Color.clear
-      .aspectRatio(ratio, contentMode: .fit)
-      .overlay {
-        AsyncImage(url: URL.web(program.cover?.url)) { phase in
-          if let image = phase.image {
-            image.resizable().scaledToFill()
-          } else {
-            fallback
-          }
-        }
-      }
-      .clipShape(.rect(cornerRadius: DearbyRadius.card, style: .continuous))
-      .accessibilityHidden(true)
-  }
-
-  /// 커버 비율을 따르되 너무 길거나 납작하지 않게
-  private var ratio: CGFloat {
-    guard let width = program.cover?.width, let height = program.cover?.height, height > 0 else {
-      return 16.0 / 9.0
-    }
-    return min(max(CGFloat(width) / CGFloat(height), 1.3), 2.0)
-  }
-
-  private var fallback: some View {
-    let tint = HexColor(program.brandColor) ?? HexColor(program.organization.brandColor)
-    return Text(program.name)
-      .font(.dearby(.title))
-      .foregroundStyle(tint?.isLight == true ? Color.black.opacity(0.85) : Color.white)
-      .multilineTextAlignment(.center)
-      .padding(16)
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background(tint?.color ?? Color(.tealFill))
   }
 }

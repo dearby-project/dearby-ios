@@ -1,8 +1,9 @@
 import Foundation
 import Observation
 
-/// 공개 활동 목록 하나(`GET /v1/activities?recruitmentStatus=`, 토큰 없이). 홈의 "지원할 수 있는 활동"(`OPEN`)과
-/// "모집 예정"(`UPCOMING`)이 하나씩 가진다. 서버 순서를 그대로 두고 쪽(`page` 0부터, 20개)을 이어 붙인다.
+/// 공개 활동 목록 하나(`GET /v1/activities?recruitmentStatus=&programId=`, 토큰 없이). 홈의 "지원할 수 있는 활동"(`OPEN`)과
+/// "모집 예정"(`UPCOMING`)이 하나씩 가지고, 프로그램 화면은 모집 상태 없이 그 프로그램의 활동 전부를 한 목록으로 가진다
+/// (서버가 모집 중 → 모집 예정 → 지난 활동 순으로 잇는다). 서버 순서를 그대로 두고 쪽(`page` 0부터)을 이어 붙인다.
 /// * 새로 고침과 더 받기는 세대 번호로 맞춘다: 새로 고침이 시작되면 늦게 오는 이전 답(더 받기 포함)은 버린다
 /// * 요청은 따로 띄운 `Task`에서 하고 기다리는 쪽이 취소돼도 끝까지 간다(당겨서 새로 고침이나 탭 전환이 요청을 끊지 않게)
 /// * 보이던 목록은 새로 고침이 실패해도 그대로 둔다
@@ -20,24 +21,19 @@ final class ActivityFeedStore {
     case failed
   }
 
-  enum MoreState: Equatable {
-    case idle
-    case loading
-    /// 더 받기가 실패했다. 자동으로 다시 하지 않고 사용자가 누르면 다시 한다
-    case failed
-  }
-
-  static let pageSize = 20
   /// 한 번의 이어 받기가 새 행 없이 넘길 수 있는 쪽 수
   private static let maxPagesPerLoadMore = 3
   /// 이만큼 지나면 화면이 다시 나타날 때 새로 받는다
   static let staleAfter: TimeInterval = 300
 
-  /// 이 목록의 모집 상태(`open` · `upcoming`)
-  let recruitmentStatus: RecruitmentStatus
+  /// 이 목록의 모집 상태(`open` · `upcoming`). nil이면 세 묶음을 서버 순서로 이은 목록
+  let recruitmentStatus: RecruitmentStatus?
+  /// 있으면 그 프로그램의 활동만
+  let programID: String?
+  let pageSize: Int
   private(set) var status: Status = .idle
   private(set) var items: [ActivitySummary] = []
-  private(set) var moreState: MoreState = .idle
+  private(set) var moreState: LoadMoreState = .idle
   /// 처음 받기가 실패했을 때 보일 문구
   private(set) var failureMessage: String?
   private(set) var hasMore = false
@@ -47,8 +43,10 @@ final class ActivityFeedStore {
   @ObservationIgnored private var isRefreshing = false
   @ObservationIgnored private var loadedAt: Date?
 
-  init(recruitmentStatus: RecruitmentStatus) {
+  init(recruitmentStatus: RecruitmentStatus? = nil, programID: String? = nil, pageSize: Int = 20) {
     self.recruitmentStatus = recruitmentStatus
+    self.programID = programID
+    self.pageSize = pageSize
   }
 
   /// 화면이 나타날 때: 처음이거나 실패했거나 오래됐을 때만 받는다(상세에서 돌아올 때마다 목록 순서가 바뀌지 않게)
@@ -77,7 +75,7 @@ final class ActivityFeedStore {
     case .success(let page):
       items = Self.unique(page.items, excluding: [])
       nextPage = 1
-      hasMore = page.items.count >= Self.pageSize
+      hasMore = page.items.count >= pageSize
       status = .loaded
       failureMessage = nil
       loadedAt = .now
@@ -85,7 +83,7 @@ final class ActivityFeedStore {
     case .failure(let error):
       if items.isEmpty {
         status = .failed
-        failureMessage = ActivityFailure.message(for: error)
+        failureMessage = LoadFailure.message(for: error, subject: "활동")
       }
       return false
     }
@@ -106,7 +104,7 @@ final class ActivityFeedStore {
         let added = Self.unique(received.items, excluding: Set(items.map(\.id)))
         items += added
         nextPage = page + 1
-        hasMore = received.items.count >= Self.pageSize
+        hasMore = received.items.count >= pageSize
         if !added.isEmpty || !hasMore {
           moreState = .idle
           return
@@ -136,13 +134,15 @@ final class ActivityFeedStore {
   private func fetch(page: Int, using session: SessionStore) async -> Result<
     ActivityPage, any Error
   > {
-    let request = APIRequest(
-      method: .get, path: "/v1/activities",
-      query: [
-        URLQueryItem(name: "recruitmentStatus", value: recruitmentStatus.rawValue),
-        URLQueryItem(name: "page", value: String(page)),
-        URLQueryItem(name: "size", value: String(Self.pageSize)),
-      ])
+    var query = [
+      URLQueryItem(name: "page", value: String(page)),
+      URLQueryItem(name: "size", value: String(pageSize)),
+    ]
+    if let recruitmentStatus {
+      query.append(URLQueryItem(name: "recruitmentStatus", value: recruitmentStatus.rawValue))
+    }
+    if let programID { query.append(URLQueryItem(name: "programId", value: programID)) }
+    let request = APIRequest(method: .get, path: "/v1/activities", query: query)
     // 기다리는 화면이 취소돼도 요청은 끝까지 간다
     return await Task {
       do {

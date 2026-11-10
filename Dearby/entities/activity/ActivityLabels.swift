@@ -90,10 +90,21 @@ nonisolated enum ActivityLabels {
   /// 서버 순서를 지키며 같은 날짜끼리 한 묶음으로 모은다: 열린 활동은 마감 날짜, 모집 예정은 시작 날짜.
   /// 쪽 사이에 활동이 옮겨 같은 날짜가 떨어져 와도 한 묶음이 되도록 이어 받은 전체 목록으로 묶는다
   static func groupByDay(_ items: [ActivitySummary], status: RecruitmentStatus) -> [DayGroup] {
+    groupByDay(items) { (status == .upcoming ? $0.recruitment.from : $0.recruitment.to)?.day }
+  }
+
+  /// 지난 활동은 서버가 정한 기준일(`pastBasis`)로 묶는다. 기준일이 없는 활동은 서버가 끝에 두므로 소제목 없는 묶음이 된다
+  static func groupByPastDay(_ items: [ActivitySummary]) -> [DayGroup] {
+    groupByDay(items) { pastBasis($0)?.day }
+  }
+
+  private static func groupByDay(
+    _ items: [ActivitySummary], day dayOf: (ActivitySummary) -> CalendarDay?
+  ) -> [DayGroup] {
     var groups: [DayGroup] = []
     var indexByDay: [CalendarDay?: Int] = [:]
     for item in items {
-      let day = (status == .upcoming ? item.recruitment.from : item.recruitment.to)?.day
+      let day = dayOf(item)
       if let index = indexByDay[day] {
         groups[index].items.append(item)
       } else {
@@ -102,6 +113,37 @@ nonisolated enum ActivityLabels {
       }
     }
     return groups
+  }
+
+  // MARK: 지난 활동 묶음
+
+  /// 지난 활동의 기준일(서버 activity.md "지난 활동 묶음"): 기본 활동 기간의 끝, 없으면 시작, 그다음 모집 마감, 모집 시작의 날짜.
+  /// `isActivityEnd`는 그 날짜가 활동 기간의 끝일 때만 true다
+  static func pastBasis(_ activity: ActivitySummary) -> (day: CalendarDay, isActivityEnd: Bool)? {
+    if let day = activity.period.to?.day { return (day, true) }
+    if let day = activity.period.from?.day ?? activity.recruitment.to?.day
+      ?? activity.recruitment.from?.day
+    {
+      return (day, false)
+    }
+    return nil
+  }
+
+  /// 지난 활동 행의 `활동 종료` 줄. 기준일이 활동 기간의 끝이고 이미 지났을 때만 쓴다
+  /// (서버 묶음에는 모집만 끝난 진행 중인 기수도 있어, 그런 활동에 종료라고 쓰지 않는다)
+  static func pastEndLine(_ activity: ActivitySummary, today: CalendarDay) -> String? {
+    guard let basis = pastBasis(activity), basis.isActivityEnd, basis.day.days(until: today) > 0
+    else { return nil }
+    return "활동 종료"
+  }
+
+  /// 지난 활동 행을 화면 읽기로 읽는 글: 제목 → 활동 종료 → 조직 · 프로그램 → 종류
+  static func pastRowSpoken(_ activity: ActivitySummary, today: CalendarDay) -> String {
+    var parts = [activity.name]
+    if let end = pastEndLine(activity, today: today) { parts.append(end) }
+    parts.append(hostLine(activity.program))
+    if let kind = ProgramKind.label(for: activity.program.kind) { parts.append(kind) }
+    return parts.joined(separator: ", ")
   }
 
   // MARK: 상세 머리

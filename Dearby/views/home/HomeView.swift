@@ -20,10 +20,7 @@ struct HomeView: View {
         .background(Color(.screenBackground))
         .navigationTitle("홈")
         .navigationBarTitleDisplayMode(.large)
-        .navigationDestination(for: ActivityDestination.self) { destination in
-          ActivityDetailView(destination: destination)
-            .navigationTransition(.zoom(sourceID: destination.id, in: zoomSource))
-        }
+        .dearbyDetailDestinations(zoomSource: zoomSource)
         .dearbyToast($toast)
     }
     .task { await loadIfNeeded() }
@@ -90,29 +87,28 @@ struct HomeView: View {
       // 안내할 동작이 없는 빈 묶음은 그리지 않는다
       EmptyView()
     case .loaded:
-      sectionTitleRow(title, sub: sub)
-      ForEach(ActivityLabels.groupByDay(items, status: store.recruitmentStatus)) { group in
+      DearbySectionTitleRow(title: title, sub: sub)
+      ForEach(ActivityLabels.groupByDay(items, status: store.recruitmentStatus ?? .open)) { group in
         Section {
           ForEach(group.items) { activity in
             row(activity, isLast: activity.id == items.last?.id, in: store)
           }
         } header: {
-          if let day = group.day {
-            Text(day.text(.full, today: today))
-              .font(.dearby(.headline))
-              .foregroundStyle(Color(.textPrimary))
-              .textCase(nil)
-          }
+          if let day = group.day { DearbyDayHeader(day: day, today: today) }
         }
       }
-      moreFooter(store)
+      DearbyMoreFooter(state: store.moreState) {
+        Task { await store.retryLoadMore(using: session) }
+      }
     case .failed:
-      sectionTitleRow(title, sub: sub)
+      DearbySectionTitleRow(title: title, sub: sub)
       Section {
-        failureRow(store.failureMessage ?? "") { Task { await store.refresh(using: session) } }
+        DearbyFailureRow(message: store.failureMessage ?? "") {
+          Task { await store.refresh(using: session) }
+        }
       }
     case .idle, .loading:
-      sectionTitleRow(title, sub: sub)
+      DearbySectionTitleRow(title: title, sub: sub)
       Section {
         ForEach(0..<3, id: \.self) { index in
           ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
@@ -124,7 +120,7 @@ struct HomeView: View {
   private func row(_ activity: ActivitySummary, isLast: Bool, in store: ActivityFeedStore)
     -> some View
   {
-    NavigationLink(value: ActivityDestination(activity)) {
+    NavigationLink(value: ActivityDestination(activity, zooms: true)) {
       ActivityRow(activity: activity)
         .matchedTransitionSource(id: activity.id, in: zoomSource)
     }
@@ -133,58 +129,6 @@ struct HomeView: View {
       if isLast {
         Task { await store.loadMore(using: session) }
       }
-    }
-  }
-
-  @ViewBuilder
-  private func moreFooter(_ store: ActivityFeedStore) -> some View {
-    switch store.moreState {
-    case .idle:
-      EmptyView()
-    case .loading:
-      Section {
-        ProgressView()
-          .frame(maxWidth: .infinity)
-          .listRowSeparator(.hidden)
-          .accessibilityLabel("더 불러오는 중")
-      }
-    case .failed:
-      Section {
-        failureRow("더 불러오지 못했어요") { Task { await store.retryLoadMore(using: session) } }
-      }
-    }
-  }
-
-  private func failureRow(_ message: String, retry: @escaping () -> Void) -> some View {
-    VStack(alignment: .leading, spacing: 10) {
-      Text(message)
-        .font(.dearby(.body))
-        .foregroundStyle(Color(.textSecondary))
-      Button("다시 시도", action: retry)
-        .buttonStyle(.bordered)
-    }
-    .listRowInsets(.dearbyRow)
-    .listRowSeparator(.hidden)
-  }
-
-  /// 큰 섹션 제목(시안 `h2`, 22/700). 날짜 머리가 고정되어도 이 제목이 함께 따라오지 않도록 머리 없는 묶음의 한 줄로 둔다
-  private func sectionTitleRow(_ title: String, sub: String) -> some View {
-    Section {
-      VStack(alignment: .leading, spacing: 2) {
-        Text(title)
-          .font(.dearby(.section))
-          .foregroundStyle(Color(.textPrimary))
-          .accessibilityAddTraits(.isHeader)
-        Text(sub)
-          .font(.dearby(.caption))
-          .foregroundStyle(Color(.textSecondary))
-      }
-      .listRowInsets(
-        EdgeInsets(
-          top: 16, leading: DearbyMetrics.screenHorizontal, bottom: 0,
-          trailing: DearbyMetrics.screenHorizontal)
-      )
-      .listRowSeparator(.hidden)
     }
   }
 

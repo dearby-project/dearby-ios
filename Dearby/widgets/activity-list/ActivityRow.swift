@@ -5,15 +5,19 @@ import SwiftUI
 /// 누르는 동작은 부르는 쪽이 `NavigationLink`로 감싼다. 화면 읽기에는 한 덩어리로 읽는다(제목 → 모집 → 장소 → 구분 → 조직 → 종류).
 /// 내 활동 상태 라벨(서버 #104)이 생기면 왼쪽 열 썸네일 아래에 더한다
 struct ActivityRow: View {
+  /// 지난 활동 묶음의 행은 모집 줄 · 장소 줄 · 구분 줄 없이 `활동 종료` 줄만 둔다(시안 ⑥)
+  enum Style {
+    case recruiting
+    case past(today: CalendarDay)
+  }
+
   let activity: ActivitySummary
+  var style = Style.recruiting
 
   var body: some View {
     HStack(alignment: .top, spacing: 12) {
       VStack(spacing: 6) {
-        if let kind = ProgramKind.label(for: activity.program.kind) {
-          Label(kind, systemImage: ProgramKind.symbol(for: activity.program.kind))
-            .labelStyle(KindLabelStyle())
-        }
+        ProgramKindLabel(kind: activity.program.kind)
         ProgramThumbnail(program: activity.program, size: 64)
       }
       .frame(width: 64)
@@ -27,32 +31,36 @@ struct ActivityRow: View {
           .foregroundStyle(Color(.textPrimary))
           .lineLimit(2)
           .padding(.bottom, 2)
-        if let recruitment = ActivityLabels.rowRecruitment(activity) {
-          DearbyMetaLine(systemImage: "calendar", value: recruitment)
-        }
-        if let place = ActivityLabels.rowPlace(activity) {
-          DearbyMetaLine(systemImage: "mappin", label: "장소", value: place)
-        }
-        ForEach(ActivityLabels.rowTrackLines(activity)) { line in
-          DearbyMetaLine(systemImage: line.symbol, label: line.name, value: line.values)
+        switch style {
+        case .recruiting:
+          if let recruitment = ActivityLabels.rowRecruitment(activity) {
+            DearbyMetaLine(systemImage: "calendar", value: recruitment)
+          }
+          if let place = ActivityLabels.rowPlace(activity) {
+            DearbyMetaLine(systemImage: "mappin", label: "장소", value: place)
+          }
+          ForEach(ActivityLabels.rowTrackLines(activity)) { line in
+            DearbyMetaLine(systemImage: line.symbol, label: line.name, value: line.values)
+          }
+        case .past(let today):
+          if let end = ActivityLabels.pastEndLine(activity, today: today) {
+            DearbyMetaLine(systemImage: "calendar", value: end)
+          }
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(ActivityLabels.rowSpoken(activity))
+    .accessibilityLabel(spoken)
   }
 }
 
-/// 종류 라벨: 아이콘과 이름을 작게(시안 `kd`, 11pt 보조색)
-private struct KindLabelStyle: LabelStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    HStack(spacing: 3) {
-      configuration.icon.font(.caption2)
-      configuration.title.font(.dearby(.micro)).lineLimit(1).minimumScaleFactor(0.8)
+extension ActivityRow {
+  fileprivate var spoken: String {
+    switch style {
+    case .recruiting: ActivityLabels.rowSpoken(activity)
+    case .past(let today): ActivityLabels.pastRowSpoken(activity, today: today)
     }
-    .foregroundStyle(Color(.textSecondary))
-    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 
