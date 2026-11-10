@@ -1,0 +1,8 @@
+// Debug 기본 서버 주소: 운영이 아니라 이 Mac의 로컬 서버(dearby-server `./gradlew bootRun` 8080, dearby-web `npm run dev` 3000).
+// 값 안의 `//`는 xcconfig에서 주석이 되므로 `/$()/`로 적는다.
+// 실기기에서 Mac의 서버를 쓰려면 이 파일을 고치지 말고 Config/Local.xcconfig(Git 제외)에 같은 이름으로 덮어 적는다.
+DEARBY_API_ORIGIN = http:/$()/localhost:8080
+DEARBY_WEB_ORIGIN = http:/$()/localhost:3000
+INFOPLIST_KEY_NSLocalNetworkUsageDescription = 개발 중인 로컬 서버에 연결하려면 로컬 네트워크 접근이 필요합니다
+
+#include? "Local.xcconfig"
