@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// 설정(시안 ㉗-h, 내 프로필 탭 우상단 톱니로 push): 계정 설정 → 환경설정(권한 · 화면 모드) → 리소스(스토어 리뷰 · 지원팀 문의하기)
+/// 설정(시안 ㉗-h, 내 프로필 탭 우상단 톱니로 push): 사진 · 이름 카드 → 계정 설정 → 환경설정(권한 · 화면 모드) → 리소스(스토어 리뷰 · 지원팀 문의하기)
 /// → 로그아웃 → 바닥 줄(버전 · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스).
-/// 사진 · 이름 카드(프로필 수정)와 알림은 각 이슈가 더한다. 프로필이 없어도 열린다
+/// 맨 위 사진 · 이름 카드는 프로필 수정으로 간다. 알림은 이슈가 더한다. 프로필이 없어도 열린다
 struct SettingsView: View {
   @Environment(SessionStore.self) private var session
+  @Environment(MyProfileStore.self) private var profile
   @Environment(\.openURL) private var openURL
   @Environment(\.dismiss) private var dismiss
   @AppStorage(ThemeMode.storageKey) private var themeMode = ThemeMode.system
@@ -16,6 +17,8 @@ struct SettingsView: View {
 
   var body: some View {
     List {
+      profileCard
+
       Section {
         NavigationLink {
           AccountSettingsView()
@@ -92,6 +95,31 @@ struct SettingsView: View {
       Button("로그아웃") { session.signOut() }
     } message: {
       Text("이 기기에서 로그아웃해요")
+    }
+  }
+
+  /// 사진 · 이름 카드(시안 ㉗-h): 누르면 프로필 수정. 프로필을 불러온 뒤에만 보인다
+  @ViewBuilder private var profileCard: some View {
+    if case .loaded(let me) = profile.status {
+      Section {
+        NavigationLink {
+          ProfileEditView()
+        } label: {
+          HStack(spacing: 16) {
+            DearbyAvatar(name: me.name, diameter: 56, style: .section)
+            VStack(alignment: .leading, spacing: 2) {
+              Text(me.name)
+                .font(.dearby(.headline))
+                .foregroundStyle(Color(.textPrimary))
+              Text("프로필 수정")
+                .font(.dearby(.caption))
+                .foregroundStyle(Color(.textSecondary))
+            }
+          }
+          .accessibilityElement(children: .combine)
+        }
+      }
+      .dearbyRowSurface()
     }
   }
 

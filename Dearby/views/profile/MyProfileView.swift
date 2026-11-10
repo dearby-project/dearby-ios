@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// 내 프로필 탭의 루트(시안 ㉗-a): 프로필 머리(이름 · 핸들 · 직업 · 소개 · 가입 시기 · 연락처 · SNS 로고 줄) → 이메일 · 전화 →
-/// 프로젝트. 우상단 톱니는 설정(로그아웃 포함)으로 간다. 로그아웃 상태면 로그인, 프로필이 아직 없으면 프로필 만들기, 불러오지 못했으면 다시 불러오기를 보인다.
-/// 아래로 당겨 프로필과 프로젝트를 다시 불러온다. 활동 · 팔로우 분할 전환(서버 API 없음)과 프로필 수정 버튼은 뒤 이슈가 더한다.
+/// 프로젝트. 우상단 `수정`은 프로필 수정, 톱니는 설정(로그아웃 포함)으로 간다. 로그아웃 상태면 로그인, 프로필이 아직 없으면 프로필 만들기, 불러오지 못했으면 다시 불러오기를 보인다.
+/// 아래로 당겨 프로필과 프로젝트를 다시 불러온다. 활동 · 팔로우 분할 전환(서버 API 없음)은 뒤 이슈가 더한다.
 struct MyProfileView: View {
   @Environment(SessionStore.self) private var session
   @Environment(MyProfileStore.self) private var profile
@@ -30,6 +30,17 @@ struct MyProfileView: View {
       .dearbyToast($toast)
       .toolbar {
         if session.userID != nil {
+          // 화면 액션(수정)은 늘 같은 자리인 설정 왼쪽에 따로 묶는다(시안 ㉗-a)
+          if profile.status.isLoaded {
+            ToolbarItem(placement: .topBarTrailing) {
+              NavigationLink {
+                ProfileEditView()
+              } label: {
+                Text("수정")
+              }
+            }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+          }
           ToolbarItem(placement: .topBarTrailing) {
             NavigationLink {
               SettingsView()
