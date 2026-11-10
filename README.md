@@ -1,6 +1,6 @@
 # dearby-ios
 
-Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기가 있고 탭 안의 화면은 아직 없습니다.
+Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 다른 사람 프로필(교환 전)이 있고 나머지 탭 안의 화면은 아직 없습니다.
 
 ## 실행
 
@@ -87,18 +87,23 @@ Config/             서버 주소 · 로그인 client id(Debug·Release xcconfig
 Dearby.xcodeproj/   프로젝트. Dearby 폴더를 통째로 앱 타깃에 연결한다(폴더 동기화)
 Dearby/
   app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink)
-  views/            탭 루트 화면 네 개(home·discover·cards·profile). 내 프로필 탭에 로그인 상태만 보이고 나머지는 빈 자리
+  views/            탭 루트 화면 네 개(home·discover·cards·profile). 홈 · 발견 · 명함은 빈 자리이고 profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다
+  widgets/
+    profile-header/ 프로필 머리(ProfileHeaderSection: 이름 · 소개 · 로고 줄)와 이메일 · 전화 묶음(ProfileContactSection). 내 프로필과 다른 사람 프로필이 함께 쓴다
+    projects/       프로젝트 묶음(ProjectListSection)과 읽기 전용 상세(ProjectDetailView)
   features/
     auth/           로그인 시트(LoginSheet)·제공자 버튼·OAuth 인가 요청(OAuthAuthorization)·Google · 디스코드 흐름(WebSignIn)·client id(SignInProviderConfig)
     create-profile/ 처음 프로필 만들기 시트(CreateProfileSheet)
   entities/
     session/        세션(SessionStore)·토큰(SessionTokens)·키체인(SessionKeychain)·제공자 증표(SignInCredential)
-    profile/        내 프로필 상태(MyProfileStore)·핸들 규칙(HandleRule)
+    profile/        내 프로필 상태(MyProfileStore)·다른 사람 프로필(PublicProfileStore)·모델(ProfileModels)·아이콘 줄과 주소 만들기(ProfileLinks)·핸들 규칙(HandleRule)
+    project/        내 프로젝트 목록 상태(ProjectsStore)·모델(ProjectModels)·글(ProjectLabels)·관련 앱 아이콘(RelatedAppIcon)
   shared/
     api/            서버 주소(AppConfig)·API 클라이언트(APIClient)·오류(APIError, ProblemDetail)
-    ui/             글자 계층(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·루트 시트 여는 환경 값(PresentAction)
+    lib/            바깥으로 여는 웹 주소 검사(WebURL)
+    ui/             글자 계층(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)
     assets/fonts/   Pretendard 글꼴과 라이선스
-  Assets.xcassets   색 역할(Any·Dark)·강조 색·앱 아이콘·로그인 버튼 로고(GoogleG·DiscordSymbol)
+  Assets.xcassets   색 역할(Any·Dark)·강조 색·앱 아이콘·로그인 버튼 로고(GoogleG·DiscordSymbol)·서비스 로고(Logo…)
 ```
 
 * `Dearby/` 아래에 넣은 파일은 종류에 따라 바로 타깃에 들어갑니다(Swift는 컴파일, 나머지는 앱 리소스). 파일을 더해도 프로젝트 파일은 바뀌지 않고, 앱에 넣지 않을 문서·설정은 `Dearby/` 밖에 둡니다. 리소스는 폴더 구조와 상관없이 앱 번들 맨 위에 평평하게 복사되므로(`UIAppFonts`의 파일 이름이 그대로 맞습니다) 리소스 파일 이름도 겹치지 않게 합니다.
@@ -182,11 +187,12 @@ let profile: MyProfile = try await session.send(APIRequest(method: .get, path: "
 * 시각은 ISO 8601로 읽고 보냅니다. `2026-11-10T09:07:24.584065+09:00` · `…25.1033+09:00` · `…28Z`(서버 문서 예시의 세 모양)가 모두 읽히는 것을 확인했습니다. 연 · 월(`2025-03`)이나 날짜만(`yyyy-MM-dd`) 있는 칸은 `Date`로 받을 수 없으니 그 모델은 `String`이나 별도 타입으로 둡니다.
 * 토큰 보관, 401일 때 refresh 한 번, 동시 요청의 refresh 합치기는 세션(`SessionStore`)이 이 위에 얹습니다([로그인](#로그인)). 로그인·refresh·nonce 요청에는 `accessToken`을 주지 않습니다.
 * 로그인이 필요한 호출은 `SessionStore.send`를 거치고, 화면(뷰)에서 `APIClient`를 직접 부르지 않습니다(401 refresh를 한 곳에서 하려고).
+* 로그인 없이 부르는 공개 경로(`GET /v1/profiles/{handle}` 같은 것)는 `SessionStore.sendPublic`으로 부릅니다. 로그인한 상태여도 토큰을 붙이지 않습니다: 서버는 공개 경로에서도 잘못됐거나 만료된 Bearer를 401로 거절하고, access token은 1분이면 만료되기 때문입니다.
 * `shared/api`의 모델과 클라이언트는 모두 `nonisolated`입니다(중첩 타입도). 이 프로젝트는 기본 격리가 MainActor라 서버 모델이 MainActor에 묶이지 않게 `nonisolated struct … Sendable`로 적습니다.
 
 ## 로그인
 
-Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/auth.md)). 로그인 시트와 프로필 만들기 시트는 루트(`RootView`)에 하나씩 있고, 아래 화면은 환경 값 `openLogin()` · `openCreateProfile()`로 엽니다. 지금은 내 프로필 탭이 로그아웃 상태면 `로그인`, 로그인 상태면 이름 · 핸들(없으면 `프로필 만들기`)과 `로그아웃`을 보입니다.
+Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/auth.md)). 로그인 시트와 프로필 만들기 시트는 루트(`RootView`)에 하나씩 있고, 아래 화면은 환경 값 `openLogin()` · `openCreateProfile()`로 엽니다. 내 프로필 탭은 로그아웃 상태면 `로그인`을 보이고, 로그인 상태면 프로필과 `로그아웃`을 보입니다([프로필](#프로필)).
 
 | 제공자 | 흐름 | 필요한 설정 |
 | --- | --- | --- |
@@ -214,3 +220,33 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 * 로그인 직후(로그아웃 → 로그인)에 `GET /v1/profiles/me`가 404 `PROFILE_NOT_FOUND`면 로그인 시트가 닫힌 뒤(`onDismiss`) 만들기 시트를 엽니다. 저장된 세션으로 앱을 시작했을 때는 띄우지 않고 내 프로필 탭의 `프로필 만들기`로 엽니다(웹과 같음).
 * 핸들과 이름만 받습니다. 핸들은 소문자로 바꿔 20자까지 받고, 형식(`HandleRule`, 서버 profile.md "핸들")을 먼저 본 뒤 맞으면 입력이 0.3초 멈추면 `GET /v1/profiles/handle/{handle}`로 묻습니다. 쓸 수 있으면 초록 체크, 아니면 칸 아래 안내가 빨강으로 바뀝니다. 이름은 연결된 로그인의 이름(`GET /v1/identities/me`의 `displayName`)으로 미리 채우고 30자(code point)까지 받습니다.
 * `나중에`나 아래로 쓸어 닫습니다. 409 `PROFILE_ALREADY_EXISTS`면 다시 불러와 닫습니다.
+
+## 프로필
+
+서버 [프로필 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md) · [프로젝트 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/project.md)를 씁니다. 배치와 규칙은 시안 ㉗-a · ㉗-aK · ㉗-i와 웹(`entities/profile/lib/link.ts`)을 따르고 표현은 iOS 기본 컴포넌트(`List` · `Section` · `Link` · `AsyncImage` · SF Symbols)입니다. 수정은 다른 이슈입니다(프로필 수정, 설정).
+
+| 화면 | 보이는 것 | 부르는 API |
+| --- | --- | --- |
+| 내 프로필 탭(`MyProfileView`) | 머리(이니셜 원 · 이름 · @핸들 · 직업 · 소개 3줄 · 가입 시기) → "연락처" · "SNS" 로고 버튼 줄 → 이메일 · 전화 → 프로젝트 → 로그아웃. 로그아웃 상태 · 프로필 없음 · 불러오기 실패는 각각 `로그인` · `프로필 만들기` · `다시 불러오기`. 아래로 당겨 새로 고침 | `GET /v1/profiles/me`, `GET /v1/projects/me` |
+| 프로젝트 상세(`ProjectDetailView`, 읽기 전용) | 이름 · 기간 → 관련 앱(바깥 링크) → GitHub 저장소(역할 · 확인됨 · 내 커밋 · PR · 이슈 수와 센 날) | 목록 응답에 이미 있어 따로 부르지 않음 |
+| 다른 사람 프로필(`PublicProfileView`) | 머리(가입 시기 없음) → 로고 줄 → 이메일 · 전화. 주인이 공개로 켠 항목만 오고 비로그인도 본다 | `GET /v1/profiles/{handle}`(토큰 없이) |
+
+* 다른 사람 프로필 열기: `AppRouter.openProfile(handle:)`이 루트의 시트(`PublicProfileSheet`, 좁은 화면은 쓸어 닫고 넓은 화면에만 닫기 버튼)로 띄우고, 한 탭 안에서 들어가는 화면(참여자 목록 같은 것)은 `NavigationStack`에 `PublicProfileView(handle:)`를 push합니다. `dearby://` 경로는 계약에 아직 없어 `DeepLink` case를 만들지 않았습니다. 형식이 틀린 핸들(`HandleRule`)은 요청 없이 "찾을 수 없는 프로필"입니다.
+* 아이콘 줄: 연락처 묶음(디스코드 · LINE · WhatsApp) 다음 SNS 묶음(GitHub · LinkedIn · Behance · Pinterest · Threads · TikTok · Facebook · X · Instagram · Notion, 끝에 사용자가 넣은 링크는 링크 기호)입니다. 메신저 · 통화가 주류면 연락처, 피드에 콘텐츠를 공유하면 SNS이고(2026-11-10 사용자 결정) Instagram은 API에서는 연락처지만 화면에서는 SNS입니다. 항목이 없는 묶음은 라벨도 그리지 않습니다. 분류와 순서는 `ProfileService`(`entities/profile/ProfileLinks.swift`) 한 곳에 있고 종류가 늘면 case 하나를 더합니다.
+* 주소는 서버가 아니라 앱이 붙입니다(`ProfileLinks`): 사용자 이름은 `encodeURIComponent`와 같은 규칙으로 인코딩하고 Threads · TikTok은 `@`가 붙습니다. LINE은 `https://line.me/R/ti/p/~{ID}`, WhatsApp은 `https://wa.me/{숫자}`, 디스코드는 사용자 이름 주소가 없어 `externalId`로 `https://discord.com/users/{id}`(id가 없으면 아이콘을 그리지 않음), 이메일은 `mailto:`, 전화는 숫자와 `+`만 남긴 `tel:`입니다. 바깥 링크는 `Link`(시스템 `openURL`)로 열고 Notion과 사용자 링크는 http · https만 엽니다(`URL.web`). 서버 문서대로 이메일 · 전화 · 입력 종류는 본인 확인을 하지 않으니 확인 표시를 붙이지 않습니다.
+* 이메일 · 전화 줄은 값을 누르면 복사하고 앱 안 토스트(`dearbyToast`, 2초)로 "복사했어요"를 알리며, 오른쪽 ↗가 메일 쓰기 · 전화 걸기입니다. 목록 줄 안의 버튼은 `.buttonStyle(.borderless)`로 자기만 눌리게 합니다.
+* 내 프로필은 주인이라 직업 · 소개를 공개 여부와 상관없이 모두 보입니다(공개 여부 스위치는 프로필 수정 이슈). 모델은 `type`을 문자열로 받아 앱이 모르는 소셜 링크 · 연락처 종류가 와도 프로필 전체가 깨지지 않고 그 항목만 빠집니다.
+* 프로젝트 목록은 프로필과 따로 불러옵니다(`ProjectsStore`, 내 프로필 화면이 `@State`로 가지고 `.task(id:)`로 불러와 로그아웃 · 계정 전환 때 이전 요청이 취소됩니다): 목록이 실패해도 프로필은 보이고 `프로젝트를 다시 불러오기`가 나옵니다. 프로젝트가 없으면 묶음 자체를 그리지 않습니다(추가 버튼이 없는 화면이라 빈 상태 글을 두지 않음). 행은 이름 · 기간 · 관련 앱 아이콘 3개까지 · 저장소 수(시안 ㉙-u0)이고 누르면 읽기 전용 상세입니다. 역할 · 확인됨 · 기여 수는 시안의 행에 없어 상세에 둡니다. 시안의 활동 | 팔로우 | 프로젝트 분할 전환은 서버 API(활동 · 팔로우)가 생기면 더해서 지금은 프로젝트만 제목을 달아 둡니다(웹과 같음).
+* 로그아웃 버튼은 설정 화면이 생기기 전까지 내 프로필 맨 아래에 둡니다.
+
+### 서비스 로고
+
+로고 12개(`Logo…` asset)는 디자인 시스템 저장소 `src/icons.ts`의 SVG 경로를 그대로 가져왔고(경로와 viewBox 값은 바꾸지 않음) 웹과 같은 24 격자 안 위치(`x · y · 크기`)를 `<g transform>`으로 옮겼습니다. 단색 템플릿으로 라이트 검정 · 다크 흰색(`.primary`)으로 그립니다(각 회사 지침이 흑백만 허용). 디스코드는 로그인 버튼의 `DiscordSymbol`을 같이 씁니다. 출처와 조건은 디자인 시스템 README "서비스 로고"를 따릅니다.
+
+| 로고 | 원천 |
+| --- | --- |
+| GitHub · Discord · LinkedIn · Pinterest · X | 각 회사가 공개한 공식 자료(디자인 시스템 README의 절별 원천) |
+| Instagram · Threads · Facebook · TikTok · Notion · Behance | simple-icons 16.37.0(CC0-1.0)의 경로, 사용자 결정(2026-11-10) |
+| LINE · WhatsApp | Bootstrap Icons v1.13.2(MIT)의 경로, 사용자 지시(2026-11-10). 상표 사용 조건은 확인하지 않았습니다 |
+
+LINE · WhatsApp이 요구하는 MIT 고지는 `Dearby/shared/assets/BootstrapIcons-LICENSE.txt`로 앱에 함께 들어갑니다. 상표권은 각 회사에 있고, 회사가 요청하면 그 로고를 내립니다. 로고는 그 서비스의 프로필로 잇는 버튼에만 씁니다.
