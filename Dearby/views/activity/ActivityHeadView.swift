@@ -22,6 +22,7 @@ struct ActivityHeadView: View {
           HStack(spacing: 4) {
             Text(ActivityLabels.hostLine(head.program))
             Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
+              .accessibilityHidden(true)
           }
           .font(.dearby(.caption))
           .foregroundStyle(Color(.textSecondary))

@@ -1,7 +1,7 @@
 import Foundation
 
-/// 조직 · 프로그램 화면을 불러오지 못했을 때 사용자에게 보이는 문구. 공개 경로라 401은 오지 않는다.
-/// 활동 쪽과 달리 어느 대상을 못 불러왔는지(`subject`)를 말한다
+/// 활동 · 프로그램 · 조직을 불러오지 못했을 때 사용자에게 보이는 문구. 공개 경로라 401은 오지 않는다.
+/// 어느 대상을 못 불러왔는지(`subject`)를 말한다
 nonisolated enum LoadFailure {
   static func message(for error: Error, subject: String) -> String {
     switch error {

@@ -10,7 +10,7 @@ struct ProgramDetailView: View {
   @Environment(SessionStore.self) private var session
   @State private var detail: PublicDetailStore<Program>
   @State private var activities: ActivityFeedStore
-  @State private var organization: OrganizationDestination?
+  @State private var organization: PushedOrganization?
   private let id: String
   private let summary: Program?
 
@@ -53,9 +53,11 @@ struct ProgramDetailView: View {
     return List {
       if let program {
         Section {
-          ProgramHeadView(program: program) { organization = OrganizationDestination($0) }
-            .listRowInsets(.dearbyRow)
-            .listRowSeparator(.hidden)
+          ProgramHeadView(program: program) {
+            organization = PushedOrganization(destination: OrganizationDestination($0))
+          }
+          .listRowInsets(.dearbyRow)
+          .listRowSeparator(.hidden)
         }
       }
       if !detail.isNotFound {
@@ -80,7 +82,9 @@ struct ProgramDetailView: View {
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
-    .navigationDestination(item: $organization) { OrganizationDetailView(destination: $0) }
+    .navigationDestination(item: $organization) {
+      OrganizationDetailView(destination: $0.destination)
+    }
     .refreshable { await load() }
   }
 
@@ -116,7 +120,7 @@ struct ProgramDetailView: View {
       let open = items.filter { $0.recruitmentStatus == .open }
       let upcoming = items.filter { $0.recruitmentStatus == .upcoming }
       let past = items.filter { $0.recruitmentStatus != .open && $0.recruitmentStatus != .upcoming }
-      let lastID = (past.last ?? upcoming.last ?? open.last)?.id
+      let lastID = items.last?.id
       group("모집 중", ActivityLabels.groupByDay(open, status: .open), .recruiting, lastID, today)
       group(
         "모집 예정", ActivityLabels.groupByDay(upcoming, status: .upcoming), .recruiting, lastID, today)

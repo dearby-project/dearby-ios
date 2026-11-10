@@ -69,6 +69,7 @@ struct ProgramHeadView: View {
       } label: {
         organizationLabel(chevron: "chevron.down")
       }
+      .buttonStyle(.borderless)
       .accessibilityLabel(organization.name)
       .accessibilityHint("상위 조직 보기")
     }

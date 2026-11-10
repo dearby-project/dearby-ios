@@ -40,12 +40,12 @@ final class ActivityDetailStore {
     case .success(let activity):
       status = .loaded(activity)
     case .failure(let error):
-      if ActivityFailure.isNotFound(error) {
+      if LoadFailure.isNotFound(error) {
         status = .notFound
       } else if case .loaded = status {
         // 보이던 활동을 둔다
       } else {
-        status = .failed(ActivityFailure.message(for: error))
+        status = .failed(LoadFailure.message(for: error, subject: "활동"))
       }
     }
   }

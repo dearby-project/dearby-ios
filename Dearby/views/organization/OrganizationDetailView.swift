@@ -9,7 +9,7 @@ struct OrganizationDetailView: View {
   @State private var detail: PublicDetailStore<Organization>
   @State private var programs: OrganizationProgramsStore
   @State private var children: OrganizationChildrenStore
-  @State private var ancestor: OrganizationDestination?
+  @State private var ancestor: PushedOrganization?
   private let id: String
   private let summary: OrganizationSummary?
 
@@ -54,7 +54,7 @@ struct OrganizationDetailView: View {
         Section {
           OrganizationHeadView(
             summary: head, ancestors: detail.value?.ancestors, counts: counts
-          ) { ancestor = OrganizationDestination($0) }
+          ) { ancestor = PushedOrganization(destination: OrganizationDestination($0)) }
           .listRowInsets(.dearbyRow)
           .listRowSeparator(.hidden)
         }
@@ -82,7 +82,9 @@ struct OrganizationDetailView: View {
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
-    .navigationDestination(item: $ancestor) { OrganizationDetailView(destination: $0) }
+    .navigationDestination(item: $ancestor) {
+      OrganizationDetailView(destination: $0.destination)
+    }
     .refreshable { await load() }
   }
 

@@ -83,7 +83,7 @@ final class ActivityFeedStore {
     case .failure(let error):
       if items.isEmpty {
         status = .failed
-        failureMessage = ActivityFailure.message(for: error)
+        failureMessage = LoadFailure.message(for: error, subject: "활동")
       }
       return false
     }

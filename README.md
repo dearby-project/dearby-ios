@@ -90,7 +90,7 @@ Dearby/
   app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink)
   views/            탭 루트 화면 네 개(home·discover·cards·profile). 발견 · 명함은 빈 자리이고 home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), program에 프로그램 화면(ProgramDetailView · 머리 ProgramHeadView)과 상세 도착지 셋을 한 번에 다는 `dearbyDetailDestinations`(DetailDestinations), organization에 조직 화면(OrganizationDetailView · 머리 OrganizationHeadView · 프로그램 행과 하위 조직 행 OrganizationRows), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), settings에 설정 화면들
   widgets/
-    activity-list/  활동 목록 행(ActivityRow, 모집 줄을 쓰는 모양과 지난 활동 모양)과 불러오는 중 자리 표시 행(ActivityRowPlaceholder). 홈 · 프로그램 화면 · 조직 화면이 함께 쓴다
+    activity-list/  활동 목록 행(ActivityRow, 모집 줄을 쓰는 모양과 지난 활동 모양)과 불러오는 중 자리 표시 행(ActivityRowPlaceholder). 홈 · 프로그램 화면이 행을, 조직 화면이 자리 표시 행을 쓴다
     profile-header/ 프로필 머리(ProfileHeaderSection: 이름 · 소개 · 로고 줄)와 이메일 · 전화 묶음(ProfileContactSection). 내 프로필과 다른 사람 프로필이 함께 쓴다
     projects/       프로젝트 묶음(ProjectListSection · 줄 ProjectRow)과 읽기 전용 상세(ProjectDetailView)
   features/
@@ -102,7 +102,7 @@ Dearby/
     inquiry/        지원팀 문의 시트(InquirySheet)
     theme-mode/     화면 모드 값(ThemeMode)
   entities/
-    activity/       공개 활동 목록 상태(ActivityFeedStore: 홈은 모집 상태별, 프로그램 화면은 `programId`로 100개씩)·상세 상태(ActivityDetailStore)·응답 모델(ActivityModels)·행 · 머리 글과 날짜 묶기 · 남은 시간(ActivityLabels)·상세로 가는 값(ActivityDestination)·머리 값(ActivityHead)·실패 문구(ActivityFailure)
+    activity/       공개 활동 목록 상태(ActivityFeedStore: 홈은 모집 상태별, 프로그램 화면은 `programId`로 100개씩)·상세 상태(ActivityDetailStore)·응답 모델(ActivityModels)·행 · 머리 글과 날짜 묶기 · 남은 시간(ActivityLabels)·상세로 가는 값(ActivityDestination)·머리 값(ActivityHead)
     organization/   조직 응답 모델(OrganizationModels: 조직 · 요약 · 쪽)·조직 화면으로 가는 값(OrganizationDestination)·하위 조직 상태(OrganizationChildrenStore)·썸네일(OrganizationThumbnail). 프로그램이 조직을 참조하고 조직은 프로그램을 모른다
     program/        프로그램 응답 모델(ProgramModels)·종류 글과 아이콘(ProgramKind · 라벨 ProgramKindLabel)·썸네일(ProgramThumbnail)·커버(ProgramCover)·화면으로 가는 값(ProgramDestination)·개수 줄 · 최근 활동 · 공유 주소 글(ProgramLabels)·조직의 프로그램 목록 상태(OrganizationProgramsStore)
     session/        세션(SessionStore)·토큰 없이 한 건 읽기(PublicDetailStore: 프로그램 · 조직 조회)·토큰(SessionTokens)·키체인(SessionKeychain)·제공자 증표(SignInCredential)
@@ -160,8 +160,8 @@ Dearby/
 
 시안 ⑤ ⑥. `GET /v1/programs/{id}`(머리)와 `GET /v1/activities?programId={id}&size=100`(활동)을 로그인 없이 병렬로 받습니다. 활동을 열면 쓰던 요약의 프로그램(`ProgramDestination.summary`)으로 머리를 먼저 그립니다.
 
-* 머리: 배너(345:170, 커버를 가운데 기준으로 자름, 없으면 브랜드 색만) → 배너에 걸친 76 로고 → 이름 → 조직 줄 → 종류 줄 → 태그 칩 → 개수 줄(`1 모집 중 0 모집 예정 0 지난 활동`, 서버 `activityCounts`). 마지막에 공식 사이트 줄(`websiteUrl`).
-* 조직 줄: 상위 조직이 없으면 `›`이고 누르면 조직 화면, 있으면 `⌄`이고 `Menu`에 이 조직부터 위로의 사슬(최대 5단계, 시안의 규칙이고 서버는 자르지 않는다)이 나와 고른 조직 화면으로 갑니다. 메뉴 항목은 `Button`으로 만들어 `navigationDestination(item:)`으로 같은 스택에 push합니다.
+* 머리: 배너(345:170: 시안 틀 폭 353에서 화면 여백을 뺀 비율, 커버를 가운데 기준으로 자름, 없으면 브랜드 색만) → 배너에 걸친 76 로고 → 이름 → 조직 줄 → 종류 줄 → 태그 칩 → 개수 줄(`1 모집 중 0 모집 예정 0 지난 활동`, 서버 `activityCounts`). 마지막에 공식 사이트 줄(`websiteUrl`).
+* 조직 줄: 상위 조직이 없으면 `›`이고 누르면 조직 화면, 있으면 `⌄`이고 `Menu`에 이 조직부터 위로의 사슬(최대 5단계, 시안의 규칙이고 서버는 자르지 않는다)이 나와 고른 조직 화면으로 갑니다. 메뉴 항목은 `Button`으로 만들어 `navigationDestination(item:)`으로 같은 스택에 push하는데, 루트의 `for:` 등록과 같은 타입이 겹치면 안쪽 선언이 무시되므로 `PushedProgram` · `PushedOrganization`으로 감싼 값을 씁니다.
 * 활동 묶음: 서버가 모집 중 → 모집 예정 → 지난 활동 순으로 한 목록에 이어 주므로 항목의 `recruitmentStatus`로 나눕니다. 모르는 값(`UNKNOWN`)은 지난 활동에 둬서 개수 줄과 어긋나 사라지는 활동이 없게 합니다. 묶음마다 서울 날짜 소제목으로 묶고(모집 중은 마감일, 모집 예정은 시작일, 지난 활동은 서버가 정한 기준일: 활동 끝 → 활동 시작 → 모집 마감 → 모집 시작) 서버 순서를 지킵니다. 비는 묶음은 그리지 않습니다.
 * 지난 활동은 서버가 모집이 끝난 활동을 모두(진행 중인 기수 포함, 미래 날짜 소제목이 맨 위에 올 수 있음) 주는 묶음입니다. 가르는 규칙은 서버 결정을 기다리므로 앱이 짓지 않습니다. 행은 모집 줄 · 장소 줄 · 구분 줄 없이 `활동 종료` 줄만 두는데(시안 ⑥), 기준일이 활동 기간의 끝이고 이미 지났을 때만 그립니다(진행 중인 기수에 `종료`라고 쓰지 않으려고).
 * 100개를 넘으면(서버 최대) 마지막 행이 나타날 때 다음 쪽을 이어 받습니다. 더 있는지는 받은 쪽이 꽉 찼는지로 정합니다.
