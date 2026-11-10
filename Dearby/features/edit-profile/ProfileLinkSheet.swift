@@ -6,7 +6,8 @@ struct ProfileLinkSheet: View {
   @Environment(MyProfileStore.self) private var profile
   @Environment(\.dismiss) private var dismiss
 
-  /// 연 때의 링크. 고치기 · 지우기는 보내는 순간 이 주소로 다시 찾는다
+  /// 연 때의 링크. 고치기 · 지우기는 보내는 순간 이 주소로 다시 찾는다.
+  /// `@State`라 저장으로 프로필이 바뀌어 다시 그려져도 고치기 모드가 유지된다
   @State private var original: ProfileLink?
   @State private var saved: LinkEntry
   @State private var url: String
@@ -45,9 +46,8 @@ struct ProfileLinkSheet: View {
       canSave: !current.url.isEmpty && (hasChanges || !isEditing),
       isBusy: isWorking || profile.isUpdating,
       errorMessage: errorMessage,
-      deleteTitle: isEditing ? "링크 지우기" : nil,
-      onSave: { await save(current) },
-      onDelete: isEditing ? { await save(nil) } : nil
+      delete: isEditing ? EntryDeletion(title: "링크 지우기") { await save(nil) } : nil,
+      onSave: { await save(current) }
     ) {
       Section {
         TextField("example.com", text: $url)

@@ -37,9 +37,8 @@ struct ProfileEntrySheet: View {
       canSave: !trimmed.isEmpty && (hasChanges || !isEditing),
       isBusy: isWorking || profile.isUpdating,
       errorMessage: errorMessage,
-      deleteTitle: isEditing ? "\(kind.label) 지우기" : nil,
-      onSave: { await save(current) },
-      onDelete: isEditing ? { await save(nil) } : nil
+      delete: isEditing ? EntryDeletion(title: "\(kind.label) 지우기") { await save(nil) } : nil,
+      onSave: { await save(current) }
     ) {
       Section {
         HStack(spacing: 0) {
@@ -53,6 +52,7 @@ struct ProfileEntrySheet: View {
       } header: {
         Text(kind.label)
       }
+      // WhatsApp 값은 전화번호라 공개로 켜면 번호가 그대로 드러난다. 켜기 전에 알린다(서버 profile.md "LINE · WhatsApp 주소")
       PublicToggleSection(
         isPublic: $isPublic,
         note: kind == .service(.whatsapp) ? "공개로 켜면 번호가 그대로 보여요" : nil)

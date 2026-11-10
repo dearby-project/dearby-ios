@@ -100,7 +100,9 @@ final class MyProfileStore {
     switch service {
     case .github: path = "/v1/social-links/github"
     case .discord: path = "/v1/contacts/discord"
-    default: return
+    default:
+      assertionFailure("공개 여부를 따로 바꾸는 것은 GitHub · 디스코드뿐이다")
+      return
     }
     guard !isUpdating else { throw ProfileUpdateError.busy }
     isUpdating = true

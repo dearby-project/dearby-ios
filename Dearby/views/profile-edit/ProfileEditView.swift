@@ -7,24 +7,34 @@ import SwiftUI
 /// * 편집 화면이라 뒤로 가기 대신 `취소 | 완료`를 둔다. 초안이 바뀌었으면 취소가 한 번 묻는다
 struct ProfileEditView: View {
   @Environment(MyProfileStore.self) private var profile
+  @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     Group {
-      if case .loaded(let me) = profile.status {
+      switch profile.status {
+      case .loaded(let me):
         // 초안은 이 안의 @State라 프로필이 새로 와도(시트 저장) 같은 자리에서 이어진다
         ProfileEditForm(profile: me)
-      } else {
+      case .failed:
         ContentUnavailableView {
           Label("프로필을 불러오지 못했어요", systemImage: "person.crop.circle")
         } actions: {
           Button("다시 불러오기") { Task { await profile.load() } }
             .buttonStyle(.borderedProminent)
         }
+      case .missing:
+        ContentUnavailableView("프로필이 없어요", systemImage: "person.crop.circle")
+      case .unknown, .loading:
+        ProgressView()
       }
     }
     .navigationTitle("프로필 수정")
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
+    // 프로필이 사라졌다(항목 저장 중 404 등): 고칠 것이 없으니 닫는다
+    .onChange(of: profile.status) { _, status in
+      if status == .missing { dismiss() }
+    }
   }
 }
 
@@ -128,7 +138,7 @@ private struct ProfileEditForm: View {
           .contentShape(.rect)
         }
         .accessibilityLabel("핸들 @\(profile.handle)")
-        .accessibilityHint("바꿔요")
+        .accessibilityHint("핸들 바꾸기 시트를 열어요")
       }
       .dearbyRowSurface()
 
@@ -150,11 +160,16 @@ private struct ProfileEditForm: View {
         .disabled(isBusy)
       }
       ToolbarItem(placement: .confirmationAction) {
-        Button("완료") { Task { await save() } }
-          .disabled(!canSave)
+        Button("완료") {
+          isSaving = true
+          Task { await save() }
+        }
+        .disabled(!canSave)
       }
     }
-    .confirmationDialog("수정한 내용을 저장하지 않고 닫을까요?", isPresented: $isConfirmingCancel) {
+    .confirmationDialog(
+      "수정한 내용을 저장하지 않고 닫을까요?", isPresented: $isConfirmingCancel, titleVisibility: .visible
+    ) {
       Button("저장하지 않고 닫기", role: .destructive) { dismiss() }
     }
     .alert("저장하지 못했어요", isPresented: failureBinding, presenting: failure) { _ in
@@ -245,11 +260,11 @@ private struct ProfileEditForm: View {
     Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
   }
 
+  /// 부르기 전에 `isSaving`을 켜 둔다(Task가 돌기 전 또 눌리지 않게)
   private func save() async {
+    defer { isSaving = false }
     guard isDirty else { return dismiss() }
     let next = draft.normalized
-    isSaving = true
-    defer { isSaving = false }
     do {
       try await store.update { _ in
         ProfilePatch(
@@ -266,8 +281,8 @@ private struct ProfileEditForm: View {
 
   /// 줄을 밀어서 지운다. 밀어 나온 빨간 버튼을 누르는 것이 확인이다
   private func delete(_ change: ProfileEntryDeletion) {
+    isSaving = true
     Task {
-      isSaving = true
       defer { isSaving = false }
       do {
         try await store.update { latest in
@@ -309,7 +324,9 @@ private struct ProfileEditForm: View {
         ConnectedEntrySheet(service: service, item: item)
       }
     case .link(let url):
-      ProfileLinkSheet(original: profile.links.first { $0.url == url })
+      if let link = profile.links.first(where: { $0.url == url }) {
+        ProfileLinkSheet(original: link)
+      }
     case .newLink:
       ProfileLinkSheet(original: nil)
     }

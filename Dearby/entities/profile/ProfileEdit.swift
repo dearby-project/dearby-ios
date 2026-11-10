@@ -54,7 +54,6 @@ nonisolated struct ContactInput: Encodable, Equatable, Sendable {
 /// `PATCH /v1/profiles/me` 본문. 값이 `nil`인 칸은 보내지 않는다(= 그대로). 직업 · 소개를 비울 때는 빈 문자열을 보낸다.
 /// `jobPublic` · `bioPublic`을 빼면 그대로이고, 값이 없는 직업 · 소개의 공개 여부는 서버가 늘 꺼 둔다
 nonisolated struct ProfilePatch: Encodable, Equatable, Sendable {
-  var handle: String?
   var name: String?
   var job: String?
   var jobPublic: Bool?
@@ -107,7 +106,7 @@ nonisolated enum ProfileInput {
   /// 종류의 입력 칸 정리. 주소 앞부분이 있는 종류는 프로필 주소를 통째로 붙여 넣으면 사용자 이름만 남긴다
   static func entry(_ text: String, for kind: ProfileEntryKind) -> String {
     let cleaned = line(text, max: Int.max)
-    let value = kind.urlPrefix.map { _ in username(from: cleaned, for: kind) } ?? cleaned
+    let value = kind.urlPrefix == nil ? cleaned : username(from: cleaned, for: kind)
     return value.clamped(toScalars: kind.maxInput)
   }
 
@@ -159,7 +158,7 @@ nonisolated enum ProfileInput {
 /// 줄로 보이는 항목 한 개
 nonisolated struct ProfileEntryItem: Identifiable, Equatable, Sendable {
   let kind: ProfileEntryKind
-  /// 줄에 보이는 값: 사용자 이름 · 번호 · 주소(스킴 없이)
+  /// 서버에 저장된 값: 사용자 이름 · 번호 · Notion은 페이지 주소(스킴 포함). 줄에서 스킴을 떼는 것은 그리는 쪽이 한다
   let value: String
   let isPublic: Bool
 
@@ -179,8 +178,7 @@ nonisolated enum ProfileEditing {
       guard let link = profile.socialLinks.first(where: { $0.type == kind.apiType }),
         let value = kind.isPageURL ? link.url : link.username, !value.isEmpty
       else { return nil }
-      let shown = kind.isPageURL ? value.replacing(/(?i)^https?:\/\//, with: "") : value
-      return ProfileEntryItem(kind: kind, value: shown, isPublic: link.isPublic ?? false)
+      return ProfileEntryItem(kind: kind, value: value, isPublic: link.isPublic ?? false)
     }
   }
 
@@ -202,12 +200,15 @@ nonisolated enum ProfileEditing {
     -> ProfilePatch
   {
     let value = entry?.value.trimmingCharacters(in: .whitespacesAndNewlines)
-    let changed = entry.flatMap { entry in value.flatMap { $0.isEmpty ? nil : ($0, entry.isPublic) }
+    // Notion은 페이지 주소라 링크처럼 스킴이 없으면 `https://`를 붙인다
+    var changed: (value: String, isPublic: Bool)?
+    if let entry, let value, !value.isEmpty {
+      changed = (kind.isPageURL ? ProfileInput.withScheme(value) : value, entry.isPublic)
     }
     switch kind.slot {
     case .contact:
       var contacts = profile.contacts
-        .filter { $0.type != "discord" && $0.type != kind.apiType }
+        .filter { $0.type != ProfileService.discord.rawValue && $0.type != kind.apiType }
         .map { ContactInput(type: $0.type, value: $0.value, isPublic: $0.isPublic ?? false) }
       if let (value, isPublic) = changed {
         contacts.append(ContactInput(type: kind.apiType, value: value, isPublic: isPublic))
@@ -215,7 +216,7 @@ nonisolated enum ProfileEditing {
       return ProfilePatch(contacts: contacts)
     case .socialLink:
       var links = profile.socialLinks
-        .filter { $0.type != "github" && $0.type != kind.apiType }
+        .filter { $0.type != ProfileService.github.rawValue && $0.type != kind.apiType }
         .map {
           SocialLinkInput(
             type: $0.type, username: $0.username, url: $0.url, isPublic: $0.isPublic ?? false)
@@ -261,16 +262,21 @@ extension MyProfile {
   nonisolated func settingPublic(_ isPublic: Bool, for service: ProfileService) -> MyProfile {
     MyProfile(
       handle: handle, name: name, job: job, jobPublic: jobPublic, bio: bio, bioPublic: bioPublic,
-      socialLinks: socialLinks.map {
-        $0.type == service.rawValue && service == .github
-          ? SocialLink(type: $0.type, username: $0.username, url: $0.url, isPublic: isPublic) : $0
-      },
+      socialLinks: service == .github
+        ? socialLinks.map {
+          $0.type == service.rawValue
+            ? SocialLink(type: $0.type, username: $0.username, url: $0.url, isPublic: isPublic)
+            : $0
+        } : socialLinks,
       links: links,
-      contacts: contacts.map {
-        $0.type == service.rawValue && service == .discord
-          ? Contact(type: $0.type, value: $0.value, externalId: $0.externalId, isPublic: isPublic)
-          : $0
-      }, joinedAt: joinedAt)
+      contacts: service == .discord
+        ? contacts.map {
+          $0.type == service.rawValue
+            ? Contact(
+              type: $0.type, value: $0.value, externalId: $0.externalId, isPublic: isPublic)
+            : $0
+        } : contacts,
+      joinedAt: joinedAt)
   }
 }
 
@@ -288,7 +294,6 @@ nonisolated enum ProfileSaveFailure {
       switch (error.status, error.code) {
       case (400, _): return error.detail ?? "입력한 내용을 확인해 주세요"
       case (401, _): return "로그인이 만료됐어요. 다시 로그인해 주세요"
-      case (404, "PROFILE_NOT_FOUND"): return "프로필을 찾을 수 없어요"
       case (409, _): return error.detail ?? fallback
       case (429, _): return "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요"
       default: return fallback
@@ -297,7 +302,7 @@ nonisolated enum ProfileSaveFailure {
     }
   }
 
-  /// 프로필이 사라졌다(탈퇴 등): 다시 불러와 상태를 맞추고 화면을 닫는다
+  /// 고치려던 대상이 없다(프로필이 사라졌거나 GitHub · 디스코드 연결이 끊김): 다시 불러와 상태를 맞추고 화면을 닫는다
   static func isProfileGone(_ error: Error) -> Bool {
     if case let error as APIError = error { return error.status == 404 }
     return false

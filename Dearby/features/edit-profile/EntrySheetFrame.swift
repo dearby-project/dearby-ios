@@ -1,5 +1,11 @@
 import SwiftUI
 
+/// 시트 맨 아래 지우기 줄의 제목과 동작
+struct EntryDeletion {
+  let title: String
+  let action: () async -> Void
+}
+
 /// 프로필 항목 시트의 틀(연락처 · SNS · 링크 · 연결 항목이 함께 쓴다): 제목, 취소, 아래 CTA, 저장 오류, 지우기 줄.
 /// 입력이 바뀌었으면 아래로 쓸어 닫지 못하고 "취소"가 한 번 묻는다(설정의 문의 시트와 같다). 지우기는 한 번 더 묻는다.
 /// 저장 · 지우기는 부르는 쪽이 하고(성공하면 `dismiss()`), 이 틀은 모양과 막기만 맡는다
@@ -11,15 +17,16 @@ struct EntrySheetFrame<Content: View>: View {
   let canSave: Bool
   let isBusy: Bool
   let errorMessage: String?
-  /// 있으면 폼 맨 아래에 빨간 지우기 줄을 둔다(고치기에서만)
-  var deleteTitle: String?
+  /// 있으면 폼 맨 아래에 빨간 지우기 줄(제목과 지우는 동작)을 둔다. 고치기에서만 넘긴다
+  var delete: EntryDeletion?
   let onSave: () async -> Void
-  var onDelete: (() async -> Void)?
   @ViewBuilder let content: Content
 
   @Environment(\.dismiss) private var dismiss
   @State private var isConfirmingClose = false
   @State private var isConfirmingDelete = false
+  /// 누른 뒤 부르는 쪽이 바쁨을 켜기 전의 한 틈에 또 눌리지 않게 한다
+  @State private var isStarting = false
 
   var body: some View {
     NavigationStack {
@@ -28,12 +35,12 @@ struct EntrySheetFrame<Content: View>: View {
         if let errorMessage {
           Section { Text(errorMessage).foregroundStyle(Color(.danger)) }
         }
-        if let deleteTitle, onDelete != nil {
+        if let delete {
           Section {
             Button(role: .destructive) {
               isConfirmingDelete = true
             } label: {
-              Text(deleteTitle).frame(maxWidth: .infinity)
+              Text(delete.title).frame(maxWidth: .infinity)
             }
             .disabled(isBusy)
           }
@@ -50,17 +57,23 @@ struct EntrySheetFrame<Content: View>: View {
           .disabled(isBusy)
         }
       }
-      .dearbyBottomCTA(saveTitle, isEnabled: canSave && !isBusy) {
-        Task { await onSave() }
+      .dearbyBottomCTA(saveTitle, isEnabled: canSave && !isBusy && !isStarting) {
+        isStarting = true
+        Task {
+          await onSave()
+          isStarting = false
+        }
       }
-      .confirmationDialog("저장하지 않고 닫을까요?", isPresented: $isConfirmingClose) {
+      .confirmationDialog(
+        "저장하지 않고 닫을까요?", isPresented: $isConfirmingClose, titleVisibility: .visible
+      ) {
         Button("저장하지 않고 닫기", role: .destructive) { dismiss() }
       }
       .confirmationDialog(
-        deleteTitle ?? "", isPresented: $isConfirmingDelete, titleVisibility: .visible
+        delete?.title ?? "", isPresented: $isConfirmingDelete, titleVisibility: .visible
       ) {
         Button("지우기", role: .destructive) {
-          Task { await onDelete?() }
+          Task { await delete?.action() }
         }
       } message: {
         Text("프로필에서 빠져요. 다시 넣을 수 있어요")

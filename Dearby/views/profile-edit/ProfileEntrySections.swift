@@ -13,24 +13,26 @@ struct ProfileEntrySections: View {
   let profile: MyProfile
   @Binding var sheet: ProfileEditSheet?
   let onSwipeDelete: (ProfileEntryDeletion) -> Void
+  /// 아이콘 칸(로고 · 기호)은 글자와 함께 커진다
+  @ScaledMetric private var iconSize: CGFloat = 20
 
   var body: some View {
-    group(.contact, title: "연락처")
-    group(.sns, title: "SNS")
+    group(.contact)
+    group(.sns)
     linkSection
   }
 
-  private func group(_ group: ProfileService.Group, title: String) -> some View {
+  private func group(_ group: ProfileService.Group) -> some View {
     Section {
       ForEach(ProfileEditing.items(in: group, of: profile)) { item in
         Button {
           sheet = item.kind.isConnected ? connected(item.kind) : .entry(item.kind)
         } label: {
-          row(icon: item.kind.icon, title: item.value, isPublic: item.isPublic)
+          row(icon: item.kind.icon, title: shown(item), isPublic: item.isPublic)
         }
-        .accessibilityLabel("\(item.kind.label) \(item.value)")
-        .accessibilityValue(item.isPublic ? "" : "비공개")
-        .accessibilityHint("고쳐요")
+        .accessibilityLabel("\(item.kind.label) \(shown(item))")
+        .accessibilityValue(item.isPublic ? "공개" : "비공개")
+        .accessibilityHint("\(item.kind.label) 고치기 시트를 열어요")
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
           if !item.kind.isConnected {
             Button(role: .destructive) {
@@ -41,11 +43,17 @@ struct ProfileEntrySections: View {
           }
         }
       }
-      addRow(addable: ProfileEditing.addable(in: group, of: profile), title: "\(title) 추가")
+      addRow(
+        addable: ProfileEditing.addable(in: group, of: profile), title: "\(group.label) 추가")
     } header: {
-      Text(title)
+      Text(group.label)
     }
     .dearbyRowSurface()
+  }
+
+  /// 줄에 보이는 값. Notion은 페이지 주소에서 스킴을 뗀다
+  private func shown(_ item: ProfileEntryItem) -> String {
+    item.kind.isPageURL ? Self.display(item.value) : item.value
   }
 
   private func connected(_ kind: ProfileEntryKind) -> ProfileEditSheet {
@@ -115,8 +123,8 @@ struct ProfileEntrySections: View {
           .contentShape(.rect)
         }
         .accessibilityLabel("링크 \(link.title ?? Self.display(link.url))")
-        .accessibilityValue(link.isPublic == true ? "" : "비공개")
-        .accessibilityHint("고쳐요")
+        .accessibilityValue(link.isPublic == true ? "공개" : "비공개")
+        .accessibilityHint("링크 고치기 시트를 열어요")
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
           Button(role: .destructive) {
             onSwipeDelete(.link(link.url))
@@ -149,9 +157,9 @@ struct ProfileEntrySections: View {
       icon
         .resizable()
         .scaledToFit()
-        .frame(width: 20, height: 20)
+        .frame(width: iconSize, height: iconSize)
         .foregroundStyle(.primary)
-        .frame(width: 22)
+        .frame(width: iconSize + 2)
         .accessibilityHidden(true)
       Text(title)
         .foregroundStyle(Color(.textPrimary))
