@@ -1,9 +1,8 @@
 import SwiftUI
 
 /// 내 프로필 탭의 루트(시안 ㉗-a): 프로필 머리(이름 · 핸들 · 직업 · 소개 · 가입 시기 · 연락처 · SNS 로고 줄) → 이메일 · 전화 →
-/// 프로젝트 → 로그아웃. 로그아웃 상태면 로그인, 프로필이 아직 없으면 프로필 만들기, 불러오지 못했으면 다시 불러오기를 보인다.
-/// 아래로 당겨 프로필과 프로젝트를 다시 불러온다. 활동 · 팔로우 분할 전환(서버 API 없음)과 프로필 수정 · 설정 버튼은 뒤 이슈가 더한다.
-/// 로그아웃은 설정 화면이 생기면 그리로 옮긴다
+/// 프로젝트. 우상단 톱니는 설정(로그아웃 포함)으로 간다. 로그아웃 상태면 로그인, 프로필이 아직 없으면 프로필 만들기, 불러오지 못했으면 다시 불러오기를 보인다.
+/// 아래로 당겨 프로필과 프로젝트를 다시 불러온다. 활동 · 팔로우 분할 전환(서버 API 없음)과 프로필 수정 버튼은 뒤 이슈가 더한다.
 struct MyProfileView: View {
   @Environment(SessionStore.self) private var session
   @Environment(MyProfileStore.self) private var profile
@@ -29,6 +28,18 @@ struct MyProfileView: View {
       .navigationTitle("내 프로필")
       .navigationBarTitleDisplayMode(.inline)
       .dearbyToast($toast)
+      .toolbar {
+        if session.userID != nil {
+          ToolbarItem(placement: .topBarTrailing) {
+            NavigationLink {
+              SettingsView()
+            } label: {
+              Image(systemName: "gearshape")
+            }
+            .accessibilityLabel("설정")
+          }
+        }
+      }
       // 로그아웃하면 `load`가 목록을 비운다. 상세에서 돌아올 때도 다시 불러오지만 보이던 목록은 그대로 둔다
       .task(id: session.userID) { await projects.load(using: session) }
     }
@@ -62,9 +73,6 @@ struct MyProfileView: View {
           ProgressView()
             .frame(maxWidth: .infinity)
         }
-      }
-      Section {
-        Button("로그아웃") { session.signOut() }
       }
     }
     .listStyle(.plain)

@@ -1,6 +1,6 @@
 # dearby-ios
 
-Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 다른 사람 프로필(교환 전)이 있고 나머지 탭 안의 화면은 아직 없습니다.
+Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 설정 · 다른 사람 프로필(교환 전)이 있고 나머지 탭 안의 화면은 아직 없습니다.
 
 ## 실행
 
@@ -44,6 +44,7 @@ open Dearby.xcodeproj
 | URL 스킴 | `dearby` | [딥 링크](#딥-링크) |
 | Sign in with Apple | `Config/Dearby.entitlements`(`CODE_SIGN_ENTITLEMENTS`) | [로그인](#로그인) |
 | 로그인 client id | `DEARBY_GOOGLE_CLIENT_ID` · `DEARBY_DISCORD_CLIENT_ID`(xcconfig) | [로그인](#로그인) |
+| App Store 앱 id | `DEARBY_APP_STORE_ID`(xcconfig, 지금 비어 있음) | [설정 화면](#설정-화면) |
 
 ## 서버 주소
 
@@ -94,6 +95,9 @@ Dearby/
   features/
     auth/           로그인 시트(LoginSheet)·제공자 버튼·OAuth 인가 요청(OAuthAuthorization)·Google · 디스코드 흐름(WebSignIn)·client id(SignInProviderConfig)
     create-profile/ 처음 프로필 만들기 시트(CreateProfileSheet)
+    change-handle/  핸들 바꾸기 시트(ChangeHandleSheet)
+    inquiry/        지원팀 문의 시트(InquirySheet)
+    theme-mode/     화면 모드 값(ThemeMode)
   entities/
     session/        세션(SessionStore)·토큰(SessionTokens)·키체인(SessionKeychain)·제공자 증표(SignInCredential)
     profile/        내 프로필 상태(MyProfileStore)·다른 사람 프로필(PublicProfileStore)·모델(ProfileModels)·아이콘 줄과 주소 만들기(ProfileLinks)·핸들 규칙(HandleRule)
@@ -118,7 +122,7 @@ Dearby/
 
 ## 색 역할
 
-`Assets.xcassets`의 색 asset이 라이트(Any)와 다크(Dark)를 함께 가집니다. 다크는 시스템 설정을 따르고 앱 안 설정은 없습니다. 값은 시안 `main`의 "다크 모드" 설명(역할 표)에서 읽었습니다. 코드에서는 `Color(.screenBackground)`처럼 asset 이름으로 씁니다.
+`Assets.xcassets`의 색 asset이 라이트(Any)와 다크(Dark)를 함께 가집니다. 다크는 기본으로 시스템 설정을 따르고, 설정 › 화면 모드에서 라이트 · 다크로 고정할 수 있습니다([설정 화면](#설정-화면)). 값은 시안 `main`의 "다크 모드" 설명(역할 표)에서 읽었습니다. 코드에서는 `Color(.screenBackground)`처럼 asset 이름으로 씁니다.
 
 | asset | 라이트 | 다크 | 시안 역할 이름·쓰임 |
 | --- | --- | --- | --- |
@@ -221,13 +225,35 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 * 핸들과 이름만 받습니다. 핸들은 소문자로 바꿔 20자까지 받고, 형식(`HandleRule`, 서버 profile.md "핸들")을 먼저 본 뒤 맞으면 입력이 0.3초 멈추면 `GET /v1/profiles/handle/{handle}`로 묻습니다. 쓸 수 있으면 초록 체크, 아니면 칸 아래 안내가 빨강으로 바뀝니다. 이름은 연결된 로그인의 이름(`GET /v1/identities/me`의 `displayName`)으로 미리 채우고 30자(code point)까지 받습니다.
 * `나중에`나 아래로 쓸어 닫습니다. 409 `PROFILE_ALREADY_EXISTS`면 다시 불러와 닫습니다.
 
+## 설정 화면
+
+내 프로필 탭 우상단 톱니(`gearshape`, 로그인했을 때)에서 push합니다(시안 ㉗-h · ㉗-hK · ㉗-c · ㉗-c2 · ㉗-e · ㉗-f). 프로필이 없어도 열립니다. 목록은 `insetGrouped` `List`에 줄 면만 Surface 색이고(`dearbyInsetList()` · `dearbyRowSurface()`), 눌림 표시는 목록 기본입니다. 안쪽 화면은 탭 막대를 숨깁니다.
+
+| 화면 | 줄 | API |
+| --- | --- | --- |
+| 설정(`views/settings/SettingsView`) | 계정 설정 → 환경설정(권한 · 화면 모드 값) → 리소스(스토어 리뷰하러 가기 · 지원팀 문의하기) → 로그아웃(확인 대화상자) → 바닥 줄 버전 · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스 | `POST /v1/inquiries`(문의 시트) |
+| 계정(`AccountSettingsView`) | 핸들(시트) → 연결된 로그인(연결 · 해제) → 계정 삭제(확인 대화상자) · 가입일 | `PATCH /v1/profiles/me`, `GET /v1/identities/me`, `POST · DELETE /v1/identities/{provider}`, `DELETE /v1/users/me` |
+| 권한(`PermissionsView`) | 캘린더 접근: 지금 상태, 누르면 시스템 설정 | 없음(`EKEventStore.authorizationStatus`로 읽기만) |
+| 화면 모드(`ThemeModeView`) | 시스템 · 라이트 · 다크 체크 목록 | 없음 |
+
+* 연결 추가는 로그인 시트와 같은 증표 받기(`features/auth/CredentialSource`)를 쓰고 `IdentityStore.link`가 `/v1/identities/{provider}`로 보냅니다. Apple은 로그인 시트에서는 시스템 버튼이고, 연결 줄에서는 누를 때 nonce를 받아 `@Environment(\.authorizationController)`로 시스템 창을 엽니다. client id가 비어 숨기는 제공자는 연결 줄도 숨기고, 누른 뒤 503 `PROVIDER_DISABLED`면 이 화면 동안 숨깁니다. 연결 · 해제가 끝나면 목록과 프로필(디스코드 연락처)을 다시 불러옵니다.
+* 해제는 연결이 둘 이상일 때만 보이고 확인 대화상자를 거칩니다. 서버 409 `LAST_SIGN_IN_METHOD`는 알림창, 404(이미 끊김)는 목록을 다시 불러옵니다. 이 세션을 연 제공자를 해제해도 세션은 유지됩니다(서버 auth.md).
+* 탈퇴(`SessionStore.deleteAccount`)는 복구 없음 · 모든 로그인 수단 끊김 · 30일 뒤 파기 · 핸들 2년 못 씀을 알리는 확인(파괴적 역할)을 받은 뒤 `DELETE /v1/users/me`, 204면 `signOut()`입니다. 이미 탈퇴해 refresh가 거절되면(`signedOut`) 성공으로 봅니다. 네트워크 · 서버 오류면 로그인을 유지하고 알림창으로 알립니다.
+* 핸들 바꾸기(`features/change-handle`)는 프로필 만들기와 같은 입력 묶음(`entities/profile/HandleFieldSection`)을 쓰고 `MyProfileStore.changeHandle`로 저장합니다. 지금 핸들과 같으면 변경 버튼이 꺼집니다.
+* 화면 모드는 `@AppStorage("dearby-theme-mode")`(UserDefaults, 이 기기에만. 토큰이 아님)에 `system` · `light` · `dark`로 두고 `RootView`가 `preferredColorScheme`으로 적용합니다.
+* 권한 줄은 허용됨 · 추가만 허용됨 · 허용 안 됨 · 제한됨이면 시스템 설정으로 보냅니다. 앱이 아직 묻지 않았으면(`notDetermined`) 설정 앱에 이 앱의 캘린더 항목이 없어 누를 수 없는 줄입니다. 권한 요청은 캘린더를 쓰는 기능(겹침 확인)이 한다.
+* 스토어 리뷰는 `https://apps.apple.com/app/id{DEARBY_APP_STORE_ID}?action=write-review`입니다. 앱 id가 비어 있으면 줄을 숨깁니다(저장소에서 앱 id를 알 수 없었음).
+* 바닥 줄 약관 링크는 `DEARBY_WEB_ORIGIN` 기준 `/terms` · `/privacy` · `/licenses`를 브라우저로 엽니다(웹 페이지는 웹 #40).
+* 지원팀 문의는 이메일(프로필 이메일 연락처로 미리 채움)과 내용(2000자)을 보냅니다. 입력이 있으면 아래로 쓸어 닫지 못하고 취소가 한 번 묻습니다. 429는 "지금은 문의를 받지 못해요" 안내입니다.
+* 아직 없는 것: 사진 · 이름 카드(프로필 수정 이슈), 알림, 사용 통계 · 광고 데이터 공유(Q13), 차단한 사람(서버 S17 뒤).
+
 ## 프로필
 
 서버 [프로필 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md) · [프로젝트 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/project.md)를 씁니다. 배치와 규칙은 시안 ㉗-a · ㉗-aK · ㉗-i와 웹(`entities/profile/lib/link.ts`)을 따르고 표현은 iOS 기본 컴포넌트(`List` · `Section` · `Link` · `AsyncImage` · SF Symbols)입니다. 수정은 다른 이슈입니다(프로필 수정, 설정).
 
 | 화면 | 보이는 것 | 부르는 API |
 | --- | --- | --- |
-| 내 프로필 탭(`MyProfileView`) | 머리(이니셜 원 · 이름 · @핸들 · 직업 · 소개 3줄 · 가입 시기) → "연락처" · "SNS" 로고 버튼 줄 → 이메일 · 전화 → 프로젝트 → 로그아웃. 로그아웃 상태 · 프로필 없음 · 불러오기 실패는 각각 `로그인` · `프로필 만들기` · `다시 불러오기`. 아래로 당겨 새로 고침 | `GET /v1/profiles/me`, `GET /v1/projects/me` |
+| 내 프로필 탭(`MyProfileView`) | 머리(이니셜 원 · 이름 · @핸들 · 직업 · 소개 3줄 · 가입 시기) → "연락처" · "SNS" 로고 버튼 줄 → 이메일 · 전화 → 프로젝트. 우상단 톱니는 설정. 로그아웃 상태 · 프로필 없음 · 불러오기 실패는 각각 `로그인` · `프로필 만들기` · `다시 불러오기`. 아래로 당겨 새로 고침 | `GET /v1/profiles/me`, `GET /v1/projects/me` |
 | 프로젝트 상세(`ProjectDetailView`, 읽기 전용) | 이름 · 기간 → 관련 앱(바깥 링크) → GitHub 저장소(역할 · 확인됨 · 내 커밋 · PR · 이슈 수와 센 날) | 목록 응답에 이미 있어 따로 부르지 않음 |
 | 다른 사람 프로필(`PublicProfileView`) | 머리(가입 시기 없음) → 로고 줄 → 이메일 · 전화. 주인이 공개로 켠 항목만 오고 비로그인도 본다 | `GET /v1/profiles/{handle}`(토큰 없이) |
 
@@ -237,7 +263,7 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 * 이메일 · 전화 줄은 값을 누르면 복사하고 앱 안 토스트(`dearbyToast`, 2초)로 "복사했어요"를 알리며, 오른쪽 ↗가 메일 쓰기 · 전화 걸기입니다. 목록 줄 안의 버튼은 `.buttonStyle(.borderless)`로 자기만 눌리게 합니다.
 * 내 프로필은 주인이라 직업 · 소개를 공개 여부와 상관없이 모두 보입니다(공개 여부 스위치는 프로필 수정 이슈). 모델은 `type`을 문자열로 받아 앱이 모르는 소셜 링크 · 연락처 종류가 와도 프로필 전체가 깨지지 않고 그 항목만 빠집니다.
 * 프로젝트 목록은 프로필과 따로 불러옵니다(`ProjectsStore`, 내 프로필 화면이 `@State`로 가지고 `.task(id:)`로 불러와 로그아웃 · 계정 전환 때 이전 요청이 취소됩니다): 목록이 실패해도 프로필은 보이고 `프로젝트를 다시 불러오기`가 나옵니다. 프로젝트가 없으면 묶음 자체를 그리지 않습니다(추가 버튼이 없는 화면이라 빈 상태 글을 두지 않음). 행은 이름 · 기간 · 관련 앱 아이콘 3개까지 · 저장소 수(시안 ㉙-u0)이고 누르면 읽기 전용 상세입니다. 역할 · 확인됨 · 기여 수는 시안의 행에 없어 상세에 둡니다. 시안의 활동 | 팔로우 | 프로젝트 분할 전환은 서버 API(활동 · 팔로우)가 생기면 더해서 지금은 프로젝트만 제목을 달아 둡니다(웹과 같음).
-* 로그아웃 버튼은 설정 화면이 생기기 전까지 내 프로필 맨 아래에 둡니다.
+* 로그아웃은 설정 화면에 있습니다(내 프로필 탭 우상단 톱니).
 
 ### 서비스 로고
 

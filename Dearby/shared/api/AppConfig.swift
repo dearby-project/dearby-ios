@@ -8,12 +8,17 @@ nonisolated struct AppConfig: Sendable {
   let apiOrigin: URL
   /// 웹(공유·교환 링크를 만들 때)
   let webOrigin: URL
+  /// App Store의 앱 id(숫자). 비어 있으면 스토어 리뷰 줄을 숨긴다
+  let appStoreID: String?
 
   static let current = AppConfig(infoDictionary: Bundle.main.infoDictionary ?? [:])
 
   init(infoDictionary: [String: Any]) {
     apiOrigin = Self.origin(for: "DearbyAPIOrigin", in: infoDictionary)
     webOrigin = Self.origin(for: "DearbyWebOrigin", in: infoDictionary)
+    appStoreID = (infoDictionary["DearbyAppStoreID"] as? String).flatMap {
+      !$0.isEmpty && $0.allSatisfy({ $0.isASCII && $0.isNumber }) ? $0 : nil
+    }
   }
 
   private static func origin(for key: String, in infoDictionary: [String: Any]) -> URL {

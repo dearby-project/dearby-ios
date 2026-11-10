@@ -15,6 +15,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>DearbyAppStoreID</key>
+	<string>$(DEARBY_APP_STORE_ID)</string>
 	<key>DearbyAPIOrigin</key>
 	<string>$(DEARBY_API_ORIGIN)</string>
 	<key>DearbyDiscordClientID</key>

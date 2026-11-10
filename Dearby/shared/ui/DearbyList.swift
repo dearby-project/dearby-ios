@@ -1,0 +1,37 @@
+import SwiftUI
+
+extension View {
+  /// 설정류 목록의 틀(시안 ㉗-h): inset 묶음, 바탕은 화면 바탕. 묶음 안 줄의 면은 `dearbyRowSurface()`를 각 `Section`에 붙인다
+  func dearbyInsetList() -> some View {
+    self
+      .listStyle(.insetGrouped)
+      .scrollContentBackground(.hidden)
+      .background(Color(.screenBackground))
+      .font(.dearby(.body))
+  }
+
+  /// 묶음 안 줄의 면(시안 `--fill`, 다크 `#1A1D1F`인 Surface). 줄 누름 표시는 목록의 기본을 그대로 쓴다
+  func dearbyRowSurface() -> some View {
+    listRowBackground(Color(.surface))
+  }
+
+  /// 시트 아래에 붙는 청록 캡슐 CTA 한 개
+  func dearbyBottomCTA(_ title: String, isEnabled: Bool, action: @escaping () -> Void)
+    -> some View
+  {
+    safeAreaInset(edge: .bottom) {
+      Button(action: action) {
+        Text(title)
+          .font(.dearby(.headline))
+          .frame(maxWidth: .infinity, minHeight: 34)
+      }
+      .buttonStyle(.borderedProminent)
+      .buttonBorderShape(.capsule)
+      .controlSize(.large)
+      .tint(Color(.tealFill))
+      .disabled(!isEnabled)
+      .padding(.horizontal, DearbyMetrics.screenHorizontal)
+      .padding(.bottom, 8)
+    }
+  }
+}

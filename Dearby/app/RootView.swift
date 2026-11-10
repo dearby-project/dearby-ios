@@ -7,6 +7,7 @@ struct RootView: View {
   @Environment(AppRouter.self) private var router
   @Environment(SessionStore.self) private var session
   @Environment(MyProfileStore.self) private var profile
+  @AppStorage(ThemeMode.storageKey) private var themeMode = ThemeMode.system
   /// 로그인 시트가 화면에 있는 동안(닫히는 중 포함). 두 시트가 겹쳐 뜨지 않게 한다
   @State private var isLoginSheetOnScreen = false
   /// 로그인 직후 프로필이 없다고 나왔을 때 로그인 시트가 닫히면 만들기 시트를 연다
@@ -21,6 +22,7 @@ struct RootView: View {
       Tab("내 프로필", systemImage: "person.crop.circle", value: .profile) { MyProfileView() }
     }
     .tabBarMinimizeBehavior(.onScrollDown)
+    .preferredColorScheme(themeMode.colorScheme)
     .sheet(isPresented: $router.isLoginSheetPresented, onDismiss: loginSheetDismissed) {
       LoginSheet()
     }
