@@ -30,7 +30,7 @@ open Dearby.xcodeproj
 
 ## 설정 값
 
-빌드 설정은 `Dearby.xcodeproj`에 있고, Info.plist는 따로 두지 않고 빌드 설정으로 만듭니다(`GENERATE_INFOPLIST_FILE`).
+빌드 설정은 `Dearby.xcodeproj`에 있습니다. Info.plist는 빌드 설정으로 만들고(`GENERATE_INFOPLIST_FILE`) 배열이라 빌드 설정으로 못 적는 항목(URL 스킴 · 글꼴 · 서버 주소 치환 · 로컬 네트워크)만 `Config/Info.plist`를 합칩니다(`INFOPLIST_FILE`).
 
 | 항목 | 값 | 이유 |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ open Dearby.xcodeproj
 * 한 번만 바꿀 때는 명령줄 인자로 줍니다: `xcodebuild … DEARBY_API_ORIGIN=http://192.168.0.5:8080 build`(앞에 `VAR=값`으로 붙이는 환경 변수는 먹히지 않습니다). Xcode의 Build Settings에서 고치면 프로젝트 파일에 남아 커밋될 수 있으니 쓰지 않습니다.
 * 값이 없거나 주소 모양이 아니면 앱이 시작하자마자 멈추고, Release는 `https`가 아니면 멈춥니다(`shared/api/AppConfig.swift`). 값은 스킴과 호스트(와 포트)까지만 적고, 요청 경로는 코드에서 서버 문서대로 `/v1/...`을 적습니다.
 * 확인: `xcodebuild -project Dearby.xcodeproj -scheme Dearby -configuration Debug -showBuildSettings | grep DEARBY_`
-* Info.plist의 `NSAllowsLocalNetworking`은 로컬 개발 서버(`http`)를 위한 것이고 그 밖의 `http` 통신은 여전히 막힙니다.
+* Info.plist의 `NSAllowsLocalNetworking`은 로컬 개발 서버(`http`)를 위한 것이고 그 밖의 `http` 통신은 여전히 막힙니다. 이 키가 LAN IP의 `http`를 실제로 열어 주는지는 실기기에서 확인 전입니다. 이 키와 `Config/Info.plist`는 Release에도 들어갑니다(Debug만 따로 두려면 plist를 둘로 나눠야 해서 하나로 둡니다).
 
 ## 비밀 파일
 
@@ -100,12 +100,12 @@ Dearby/
 
 * 루트는 `TabView`(홈 · 발견 · 명함 · 내 프로필)이고 `tabBarMinimizeBehavior(.onScrollDown)`로 루트에서 아래로 스크롤하면 탭 막대가 줄어듭니다(시안 ①-s). 탭마다 자기 `NavigationStack`을 가집니다.
 * 탭 막대는 탭 루트에서만 보입니다. 상세·안쪽 화면은 그 화면에서 `.toolbarVisibility(.hidden, for: .tabBar)`로 숨기고, 맞춤 대기열처럼 전체 화면 모달은 `fullScreenCover`로 띄웁니다.
-* 전환 애니메이션은 모두 0.3초 안으로 합니다(시스템 기본 전환은 그대로 둡니다).
-* 탭 막대 라벨·내비게이션 제목·상태 표시줄은 시스템 글꼴입니다.
+* 전환 애니메이션은 모두 0.3초 안으로 합니다(사용자 지시 2026-11-10. 시스템 기본 전환은 그대로 둡니다).
+* 탭 막대 라벨과 상태 표시줄은 시안대로 시스템 글꼴입니다. 내비게이션 제목도 지금은 시스템 글꼴로 두었습니다(시안이 따로 정하지 않았고 네이티브 쪽을 따른 선택).
 
 ## 색 역할
 
-`Assets.xcassets`의 색 asset이 라이트(Any)와 다크(Dark)를 함께 가집니다. 다크는 시스템 설정을 따르고 앱 안 설정은 없습니다. 값은 시안 `main`의 "다크 모드" 설명(역할 표)에서 읽었습니다. 코드에서는 `Color(.background)`처럼 asset 이름으로 씁니다.
+`Assets.xcassets`의 색 asset이 라이트(Any)와 다크(Dark)를 함께 가집니다. 다크는 시스템 설정을 따르고 앱 안 설정은 없습니다. 값은 시안 `main`의 "다크 모드" 설명(역할 표)에서 읽었습니다. 코드에서는 `Color(.screenBackground)`처럼 asset 이름으로 씁니다.
 
 | asset | 라이트 | 다크 | 시안 역할 이름·쓰임 |
 | --- | --- | --- | --- |
@@ -147,7 +147,7 @@ Dearby/
 
 * 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard) 1.3.9 정적 세 굵기(Regular 400·SemiBold 600·Bold 700)입니다. 가변 글꼴 대신 정적 파일을 쓴 까닭은 SwiftUI `Font.custom`에서 굵기를 고르기 쉽고 설치 크기가 작기 때문입니다(옛 모노레포가 같은 파일로 측정: 정적 3굵기 설치 +4.7MB, 가변 +6.7MB).
 * 출처: 옛 모노레포 `shared/assets/fonts/pretendard`의 복사본(npm `pretendard` 1.3.9에서 온 것, SHA-256은 그 폴더 README의 값과 같음). 라이선스 전문은 디자인 시스템 저장소 `static/fonts/pretendard/LICENSE.txt`(SIL OFL 1.1, 예약 글꼴 이름과 Adobe·Inter·M+ 저작권 줄 포함)를 `Dearby/shared/assets/fonts/pretendard/Pretendard-LICENSE.txt`로 그대로 복사했고 앱에도 함께 들어갑니다. 글꼴 파일은 바꾸지 않습니다(OFL은 예약 글꼴 이름 `Pretendard`를 바꾼 파일에 쓰지 못하게 합니다).
-* 한국어 줄바꿈은 어절 단위가 맞습니다. SwiftUI `Text`에는 `lineBreakStrategy` API가 없고 기본 동작이 어절 단위로 보입니다(macOS SwiftUI에서 확인, iOS 실기기는 확인 전).
+* 한국어 줄바꿈(시안은 iOS `hangulWordPriority`로 어절 단위): SwiftUI `Text`에는 `lineBreakStrategy` API가 없어 뼈대에는 아무것도 넣지 않았습니다. macOS SwiftUI에서는 기본으로 어절 단위로 끊기는 것을 확인했지만 iOS는 확인 전입니다. 긴 글이 많은 첫 화면(홈 · 활동 상세)을 실기기로 볼 때 음절 단위로 끊기면 그 문단만 UIKit 래퍼 등으로 해결합니다.
 
 ## 딥 링크
 
@@ -170,7 +170,7 @@ let me: MeResponse = try await client.send(APIRequest(method: .get, path: "/v1/u
 ```
 
 * 오류는 `APIError`입니다. `http(status:problem:)`은 서버 ProblemDetail(`status`·`detail`·`code`)을 담고, 앱은 상태 코드와 `code`로 나눕니다. 네트워크 오류는 `transport`, 본문이 기대와 다르면 `decoding`입니다. 작업이 취소되면 `CancellationError`입니다.
-* 시각은 ISO 8601(소수 초가 있어도 없어도)로 읽습니다.
+* 시각은 ISO 8601로 읽고 보냅니다. `2026-11-10T09:07:24.584065+09:00` · `…25.1033+09:00` · `…28Z`(서버 문서 예시의 세 모양)가 모두 읽히는 것을 확인했습니다. 연 · 월(`2025-03`)이나 날짜만(`yyyy-MM-dd`) 있는 칸은 `Date`로 받을 수 없으니 그 모델은 `String`이나 별도 타입으로 둡니다.
 * 토큰 보관, 401일 때 refresh 한 번, 동시 요청의 refresh 합치기는 로그인(#10)이 이 위에 얹습니다([서버 auth.md](https://github.com/fixabley/dearby-server/blob/main/docs/api/auth.md) "앱 동작"). 로그인·refresh·nonce 요청에는 `accessToken`을 주지 않습니다.
 * 로그인이 필요한 호출은 #10이 만드는 세션 객체를 거치게 하고, 화면(뷰)에서 `APIClient`를 직접 부르지 않습니다(401 refresh를 한 곳에서 하려고).
 * `shared/api`의 모델과 클라이언트는 모두 `nonisolated`입니다(중첩 타입도). 이 프로젝트는 기본 격리가 MainActor라 서버 모델이 MainActor에 묶이지 않게 `nonisolated struct … Sendable`로 적습니다.
