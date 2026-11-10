@@ -37,6 +37,7 @@ nonisolated enum ProjectFailure {
     case APIError.transport: return offline
     case let error as APIError where error.status == 400:
       return error.detail ?? "앱 링크로 읽을 수 없는 주소예요"
+    case let error as APIError where error.status == 429: return tooOften
     default: return "앱 정보를 불러오지 못했어요"
     }
   }

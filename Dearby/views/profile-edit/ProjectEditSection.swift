@@ -19,6 +19,7 @@ struct ProjectEditSection: View {
           } label: {
             ProjectRow(project: project)
           }
+          .foregroundStyle(Color(.textPrimary))
           .accessibilityHint("프로젝트 고치기 시트를 열어요")
           .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {

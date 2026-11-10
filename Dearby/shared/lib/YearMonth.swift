@@ -17,7 +17,10 @@ nonisolated struct YearMonth: Hashable, Comparable, Sendable {
     self.init(year: parts[0], month: parts[1])
   }
 
-  static func current(calendar: Calendar = .current, now: Date = .now) -> YearMonth {
+  /// 연은 서양력이다(서버가 `2025-03`을 그대로 받으므로 사용자 달력이 불교력 · 일본력이어도 같은 연을 쓴다)
+  static func current(
+    calendar: Calendar = Calendar(identifier: .gregorian), now: Date = .now
+  ) -> YearMonth {
     let parts = calendar.dateComponents([.year, .month], from: now)
     return YearMonth(year: parts.year ?? 2000, month: parts.month ?? 1)
   }

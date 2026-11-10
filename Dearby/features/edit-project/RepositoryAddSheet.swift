@@ -63,7 +63,8 @@ struct RepositoryAddSheet: View {
       errorMessage: nil,
       detents: [.large],
       onSave: {
-        onAdd(activeMode == .pick ? chosen : [trimmedManual])
+        // 고르기에서 체크한 뒤 직접 입력으로 바꿔 넣어도 체크한 것을 버리지 않는다
+        onAdd(activeMode == .pick ? chosen : chosen + [trimmedManual])
         dismiss()
       }
     ) {
@@ -85,7 +86,7 @@ struct RepositoryAddSheet: View {
     .task(id: loadKey) {
       if activeMode == .pick, connected { await loadFirstPage() }
     }
-    .task(id: SearchProgress(catalog: catalog, searching: !query.isEmpty)) {
+    .task(id: SearchProgress(pages: catalog.pagesLoaded, searching: !query.isEmpty)) {
       await loadMoreWhileSearching()
     }
     .onChange(of: manualName) { _, text in
@@ -179,7 +180,13 @@ struct RepositoryAddSheet: View {
         } header: {
           Text("넣을 저장소를 골라 주세요(\(remaining)개까지)")
         } footer: {
-          if let status = searchStatus { Text(status) }
+          VStack(alignment: .leading, spacing: 4) {
+            if let status = searchStatus { Text(status) }
+            if let error = catalog.firstError {
+              Text(ProjectFailure.githubMessage(for: error, step: .list)).foregroundStyle(
+                Color(.danger))
+            }
+          }
         }
       } else {
         Section { Text("가져올 공개 저장소가 없어요") }
@@ -376,16 +383,8 @@ struct RepositoryAddSheet: View {
 }
 
 /// 검색 중 이어 받기를 다시 돌릴 때를 가르는 값
+/// 읽어 온 쪽 수와 검색 여부만 담는다(로딩 · 오류 상태를 넣으면 이어 받기를 시작하는 순간 값이 바뀌어 작업이 스스로 취소된다)
 private struct SearchProgress: Hashable {
   let pages: Int
-  let isLoadingMore: Bool
-  let hasMoreError: Bool
   let searching: Bool
-
-  init(catalog: GitHubRepositoryCatalog, searching: Bool) {
-    pages = catalog.pagesLoaded
-    isLoadingMore = catalog.isLoadingMore
-    hasMoreError = catalog.moreError != nil
-    self.searching = searching
-  }
 }

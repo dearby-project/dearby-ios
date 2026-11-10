@@ -81,6 +81,15 @@ final class ContributionCounter {
     while let task = running { await task.value }
   }
 
+  /// `settled()`와 같지만 `limit`까지만 기다린다. 넘으면 그냥 돌아온다(센 숫자는 서버가 7일 기록하므로 다음 저장에 붙는다)
+  func settled(upTo limit: Duration) async {
+    flush()
+    let deadline = ContinuousClock.now.advanced(by: limit)
+    while running != nil, ContinuousClock.now < deadline {
+      try? await Task.sleep(for: .milliseconds(100))
+    }
+  }
+
   /// 시트가 닫힐 때: 아직 보내지 않은 것은 버리고 가는 중인 요청은 취소한다
   func cancel() {
     collecting?.cancel()

@@ -12,6 +12,8 @@ struct AppAddSheet: View {
   @State private var link = ""
   @State private var name = ""
   @State private var preview: Preview = .idle
+  /// 다시 시도를 누른 횟수(작업 id에 넣어 입력이 바뀔 때와 같이 앞의 요청을 취소하고 새로 건다)
+  @State private var retries = 0
   @FocusState private var isLinkFocused: Bool
 
   enum Preview {
@@ -68,7 +70,7 @@ struct AppAddSheet: View {
       let fixed = ProfileInput.line(text, max: ProjectLimits.appName)
       if fixed != text { name = fixed }
     }
-    .task(id: trimmedLink) { await loadPreview() }
+    .task(id: PreviewKey(link: trimmedLink, retries: retries)) { await loadPreview() }
     .onAppear { isLinkFocused = true }
   }
 
@@ -94,7 +96,6 @@ struct AppAddSheet: View {
         Section {
           TextField("앱 이름", text: $name)
             .accessibilityLabel("앱 이름")
-            .accessibilityHint(nameNote(found))
         } header: {
           Text("앱 이름")
         } footer: {
@@ -105,7 +106,7 @@ struct AppAddSheet: View {
       Section {
         Text(ProjectFailure.previewMessage(for: error)).foregroundStyle(Color(.danger))
         if ProjectFailure.canRetryPreview(error) {
-          Button("다시 시도") { Task { await loadPreview() } }
+          Button("다시 시도") { retries += 1 }
         }
       }
     }
@@ -143,4 +144,9 @@ struct AppAddSheet: View {
       preview = .failed(error)
     }
   }
+}
+
+private struct PreviewKey: Hashable {
+  let link: String
+  let retries: Int
 }

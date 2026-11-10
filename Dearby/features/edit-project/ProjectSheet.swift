@@ -22,6 +22,8 @@ struct ProjectSheet: View {
   @State private var adding: Adding?
   @State private var isWorking = false
   @State private var errorMessage: String?
+  /// 시트가 닫히는 중(닫히며 세기를 취소해도 안내를 읽지 않는다)
+  @State private var isClosing = false
   @FocusState private var isNameFocused: Bool
 
   enum PeriodField {
@@ -87,13 +89,20 @@ struct ProjectSheet: View {
       errorMessage = nil
     }
     .onChange(of: counter.pending.isEmpty) { _, isEmpty in
-      guard isEmpty else { return }
+      guard isEmpty, !isClosing else { return }
+      let gotAny = repositoryNames.contains { name in
+        counter.isCounted(name) && counter.shown(GitHubRepository(fullName: name)).hasAnyCount
+      }
       let message =
-        counter.failure.map { ProjectFailure.githubMessage(for: $0, step: .count) } ?? "기여 수를 셌어요"
+        counter.failure.map { ProjectFailure.githubMessage(for: $0, step: .count) }
+        ?? (gotAny ? "기여 수를 셌어요" : "기여 수를 얻지 못한 저장소가 있어요")
       AccessibilityNotification.Announcement(message).post()
     }
     .onAppear { if !isEditing { isNameFocused = true } }
-    .onDisappear { counter.cancel() }
+    .onDisappear {
+      isClosing = true
+      counter.cancel()
+    }
     // 로그아웃 · 탈퇴로 세션이 끝났다
     .onChange(of: session.userID) { _, userID in
       if userID == nil { dismiss() }
@@ -187,11 +196,11 @@ struct ProjectSheet: View {
 
   private var appsSection: some View {
     Section {
-      ForEach(Array(draft.relatedApps.enumerated()), id: \.offset) { index, app in
+      ForEach(draft.relatedApps, id: \.url) { app in
         RelatedAppLabel(app: app, iconSize: 34)
           .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
-              draft.relatedApps.remove(at: index)
+              draft.relatedApps.removeAll { $0.url == app.url }
             } label: {
               Label("빼기", systemImage: "minus.circle")
             }
@@ -280,7 +289,7 @@ struct ProjectSheet: View {
     errorMessage = nil
     defer { isWorking = false }
     // 세는 중이면 끝나기를 기다린다: 서버가 센 기록이 있어야 저장할 때 숫자가 붙는다(실패해도 저장한다)
-    await counter.settled()
+    await counter.settled(upTo: .seconds(8))
     do {
       try await projects.save(draft, replacing: original?.id)
       dismiss()
