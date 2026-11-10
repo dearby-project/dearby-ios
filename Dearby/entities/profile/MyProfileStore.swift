@@ -1,12 +1,6 @@
 import Foundation
 import Observation
 
-/// 내 프로필(`GET /v1/profiles/me`). 지금은 로그인 상태를 보이는 데 쓰는 핸들 · 이름만 읽는다(나머지 칸은 프로필 화면 이슈가 더한다)
-nonisolated struct MyProfile: Decodable, Equatable, Sendable {
-  let handle: String
-  let name: String
-}
-
 /// 핸들 사용 가능 확인(`GET /v1/profiles/handle/{handle}`)의 답
 nonisolated struct HandleAvailability: Decodable, Sendable {
   let available: Bool
