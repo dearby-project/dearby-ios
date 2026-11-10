@@ -7,6 +7,7 @@ import SwiftUI
 /// * 편집 화면이라 뒤로 가기 대신 `취소 | 완료`를 둔다. 초안이 바뀌었으면 취소가 한 번 묻는다
 struct ProfileEditView: View {
   @Environment(MyProfileStore.self) private var profile
+  @Environment(ProjectsStore.self) private var projects
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -31,6 +32,10 @@ struct ProfileEditView: View {
     .navigationTitle("프로필 수정")
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
+    // 설정에서 바로 들어왔거나 내 프로필 탭의 요청이 취소됐으면 프로젝트 목록을 아직 못 받았을 수 있다
+    .task {
+      if case .loaded = projects.status {} else { await projects.load() }
+    }
     // 프로필이 사라졌다(항목 저장 중 404 등): 고칠 것이 없으니 닫는다
     .onChange(of: profile.status) { _, status in
       if status == .missing { dismiss() }
@@ -46,6 +51,9 @@ enum ProfileEditSheet: Identifiable {
   /// 직접 넣은 링크를 고친다(주소로 찾는다)
   case link(String)
   case newLink
+  /// 프로젝트를 고친다(연 때의 프로젝트를 들고 있어 다른 곳에서 지워져도 시트가 비지 않는다)
+  case project(Project)
+  case newProject
 
   var id: String {
     switch self {
@@ -54,6 +62,8 @@ enum ProfileEditSheet: Identifiable {
     case .connected(let service): "connected-\(service.rawValue)"
     case .link(let url): "link-\(url)"
     case .newLink: "new-link"
+    case .project(let project): "project-\(project.id)"
+    case .newProject: "new-project"
     }
   }
 }
@@ -90,6 +100,7 @@ private struct ProfileEditForm: View {
   let profile: MyProfile
   @Environment(SessionStore.self) private var session
   @Environment(MyProfileStore.self) private var store
+  @Environment(ProjectsStore.self) private var projects
   @Environment(\.dismiss) private var dismiss
 
   @State private var draft: Draft
@@ -98,6 +109,7 @@ private struct ProfileEditForm: View {
   @State private var isSaving = false
   @State private var isConfirmingCancel = false
   @State private var failure: String?
+  @State private var deletingProject: Project?
 
   init(profile: MyProfile) {
     self.profile = profile
@@ -106,7 +118,7 @@ private struct ProfileEditForm: View {
     _baseline = State(initialValue: start)
   }
 
-  private var isBusy: Bool { isSaving || store.isUpdating }
+  private var isBusy: Bool { isSaving || store.isUpdating || projects.isUpdating }
   private var isDirty: Bool { draft.normalized != baseline }
   private var canSave: Bool { !draft.normalized.name.isEmpty && !isBusy }
 
@@ -145,6 +157,10 @@ private struct ProfileEditForm: View {
       basicSection
 
       ProfileEntrySections(profile: profile, sheet: $sheet, onSwipeDelete: delete)
+
+      ProjectEditSection(
+        status: projects.status, sheet: $sheet, onSwipeDelete: { deletingProject = $0 },
+        reload: { Task { await projects.load() } })
     }
     .dearbyInsetList()
     .disabled(isBusy)
@@ -171,6 +187,14 @@ private struct ProfileEditForm: View {
       "수정한 내용을 저장하지 않고 닫을까요?", isPresented: $isConfirmingCancel, titleVisibility: .visible
     ) {
       Button("저장하지 않고 닫기", role: .destructive) { dismiss() }
+    }
+    .confirmationDialog(
+      "프로젝트를 지울까요?", isPresented: deletingBinding, titleVisibility: .visible,
+      presenting: deletingProject
+    ) { project in
+      Button("지우기", role: .destructive) { deleteProject(project) }
+    } message: { project in
+      Text("\(project.name)\n지운 프로젝트는 되돌릴 수 없어요")
     }
     .alert("저장하지 못했어요", isPresented: failureBinding, presenting: failure) { _ in
       Button("확인") {}
@@ -299,6 +323,29 @@ private struct ProfileEditForm: View {
     }
   }
 
+  private var deletingBinding: Binding<Bool> {
+    Binding(get: { deletingProject != nil }, set: { if !$0 { deletingProject = nil } })
+  }
+
+  /// 프로젝트를 지운다. 이미 없으면(404) 지운 것으로 보고, 내 것이 아니면(403) 목록을 다시 받아 맞춘다
+  private func deleteProject(_ project: Project) {
+    isSaving = true
+    Task {
+      defer { isSaving = false }
+      do {
+        try await projects.delete(id: project.id)
+      } catch SessionError.signedOut {
+        dismiss()
+      } catch {
+        if ProjectFailure.isProjectGone(error) {
+          await projects.load()
+        } else {
+          failure = ProjectFailure.saveMessage(for: error)
+        }
+      }
+    }
+  }
+
   private func fail(_ error: Error) {
     if ProfileSaveFailure.isProfileGone(error) {
       Task {
@@ -329,6 +376,10 @@ private struct ProfileEditForm: View {
       }
     case .newLink:
       ProfileLinkSheet(original: nil)
+    case .project(let project):
+      ProjectSheet(original: project, session: session)
+    case .newProject:
+      ProjectSheet(original: nil, session: session)
     }
   }
 }

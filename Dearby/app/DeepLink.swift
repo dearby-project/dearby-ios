@@ -10,6 +10,8 @@ enum DeepLink: Equatable {
   /// `dearby` 스킴이 아니면 nil
   init?(url: URL) {
     guard url.scheme?.lowercased() == "dearby" else { return nil }
+    // GitHub 인가 콜백(`social-links/github?code=…`)은 인증 브라우저 세션이 직접 받는다. 1회용 code를 담은 주소가 라우터에 남지 않게 버린다
+    if url.host()?.lowercased() == "social-links" { return nil }
     let isRoot = url.path().isEmpty || url.path() == "/"
     if isRoot, url.query() == nil, let tab = Self.tabs[url.host()?.lowercased() ?? ""] {
       self = .tab(tab)

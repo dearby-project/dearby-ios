@@ -10,6 +10,12 @@ nonisolated struct AppConfig: Sendable {
   let webOrigin: URL
   /// App Store의 앱 id(숫자). 비어 있으면 스토어 리뷰 줄을 숨긴다
   let appStoreID: String?
+  /// GitHub 연결용 OAuth 앱의 Client ID(공개 값). 비어 있으면 "GitHub 연결하고 가져오기"를 숨긴다
+  let githubClientID: String?
+  /// 비공개 · 조직 저장소 가져오기용 GitHub App의 Client ID. 비어 있으면 그 버튼을 숨긴다
+  let githubAppClientID: String?
+  /// GitHub App의 이름(설치 주소 `github.com/apps/<이름>`). 비어 있으면 설치 화면 열기를 숨긴다
+  let githubAppName: String?
 
   static let current = AppConfig(infoDictionary: Bundle.main.infoDictionary ?? [:])
 
@@ -19,6 +25,21 @@ nonisolated struct AppConfig: Sendable {
     appStoreID = (infoDictionary["DearbyAppStoreID"] as? String).flatMap {
       !$0.isEmpty && $0.allSatisfy({ $0.isASCII && $0.isNumber }) ? $0 : nil
     }
+    githubClientID = Self.slug(for: "DearbyGitHubClientID", in: infoDictionary, extra: "._")
+    githubAppClientID = Self.slug(for: "DearbyGitHubAppClientID", in: infoDictionary, extra: "._")
+    githubAppName = Self.slug(for: "DearbyGitHubAppName", in: infoDictionary, extra: "")
+  }
+
+  /// 영문 · 숫자 · `-`(와 `extra`의 글자)로만 된 비어 있지 않은 값. 모양이 틀리면 없는 것으로 본다
+  private static func slug(for key: String, in infoDictionary: [String: Any], extra: String)
+    -> String?
+  {
+    guard let value = infoDictionary[key] as? String, !value.isEmpty,
+      value.allSatisfy({
+        $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || extra.contains($0))
+      })
+    else { return nil }
+    return value
   }
 
   private static func origin(for key: String, in infoDictionary: [String: Any]) -> URL {

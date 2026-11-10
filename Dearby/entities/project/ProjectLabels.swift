@@ -73,4 +73,18 @@ nonisolated enum ProjectLabels {
   static func initial(of name: String) -> String {
     name.first.map(String.init) ?? ""
   }
+
+  /// 관련 앱 줄을 화면 읽기가 읽는 말: `모아 가계부, iOS · App Store, 출시, 직접 입력`
+  static func accessibilityName(of app: RelatedApp) -> String {
+    var parts = [app.name, appKind(app)]
+    if app.released == true { parts.append("출시") }
+    if app.appSource == "LINK" { parts.append("직접 입력") }
+    return parts.joined(separator: ", ")
+  }
+
+  /// 저장소 줄을 화면 읽기가 읽는 말: `doyun/moa-ios, 소유자 · 확인됨, 내 커밋 128 · PR 12`
+  static func accessibilityName(of repository: GitHubRepository) -> String {
+    [repository.fullName, role(of: repository), contribution(of: repository)]
+      .compactMap { $0 }.joined(separator: ", ")
+  }
 }

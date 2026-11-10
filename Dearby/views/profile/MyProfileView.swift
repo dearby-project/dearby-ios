@@ -6,7 +6,7 @@ import SwiftUI
 struct MyProfileView: View {
   @Environment(SessionStore.self) private var session
   @Environment(MyProfileStore.self) private var profile
-  @State private var projects = ProjectsStore()
+  @Environment(ProjectsStore.self) private var projects
   @Environment(\.openLogin) private var openLogin
   @Environment(\.openCreateProfile) private var openCreateProfile
   @State private var toast: ToastMessage?
@@ -52,7 +52,7 @@ struct MyProfileView: View {
         }
       }
       // 로그아웃하면 `load`가 목록을 비운다. 상세에서 돌아올 때도 다시 불러오지만 보이던 목록은 그대로 둔다
-      .task(id: session.userID) { await projects.load(using: session) }
+      .task(id: session.userID) { await projects.load() }
     }
   }
 
@@ -62,7 +62,7 @@ struct MyProfileView: View {
       case .loaded(let me):
         ProfileHeaderSection(profile: me, joinedAt: me.joinedAt)
         ProfileContactSection(rows: ProfileLinks.contactRows(me.contacts), toast: $toast)
-        ProjectListSection(status: projects.status) { Task { await projects.load(using: session) } }
+        ProjectListSection(status: projects.status) { Task { await projects.load() } }
       case .missing:
         Section {
           VStack(alignment: .leading, spacing: 12) {
@@ -91,7 +91,7 @@ struct MyProfileView: View {
     .background(Color(.screenBackground))
     .refreshable {
       await profile.load()
-      await projects.load(using: session)
+      await projects.load()
     }
   }
 }
@@ -101,4 +101,5 @@ struct MyProfileView: View {
   MyProfileView()
     .environment(session)
     .environment(MyProfileStore(session: session))
+    .environment(ProjectsStore(session: session))
 }

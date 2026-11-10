@@ -7,6 +7,7 @@ struct RootView: View {
   @Environment(AppRouter.self) private var router
   @Environment(SessionStore.self) private var session
   @Environment(MyProfileStore.self) private var profile
+  @Environment(ProjectsStore.self) private var projects
   @AppStorage(ThemeMode.storageKey) private var themeMode = ThemeMode.system
   /// 로그인 시트가 화면에 있는 동안(닫히는 중 포함). 두 시트가 겹쳐 뜨지 않게 한다
   @State private var isLoginSheetOnScreen = false
@@ -52,6 +53,7 @@ struct RootView: View {
 
   private func sessionChanged(from previous: String?, to current: String?) async {
     profile.reset()
+    projects.reset()
     guard current != nil else {
       router.isCreateProfileSheetPresented = false
       createProfileAfterLogin = false
@@ -83,6 +85,7 @@ struct RootView: View {
     .environment(AppRouter())
     .environment(session)
     .environment(MyProfileStore(session: session))
+    .environment(ProjectsStore(session: session))
 }
 
 #Preview("다크") {
@@ -91,5 +94,6 @@ struct RootView: View {
     .environment(AppRouter())
     .environment(session)
     .environment(MyProfileStore(session: session))
+    .environment(ProjectsStore(session: session))
     .preferredColorScheme(.dark)
 }
