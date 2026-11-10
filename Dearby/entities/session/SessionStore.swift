@@ -125,7 +125,7 @@ final class SessionStore {
 
   /// 새 토큰을 키체인에 쓰고 메모리에도 둔다. 키체인 쓰기가 실패해도 이번 실행 동안은 메모리 토큰으로 이어 간다
   private func adopt(_ new: SessionTokens) {
-    try? keychain.save(new)
+    keychain.save(new)
     tokens = new
     if userID != new.userID { userID = new.userID }
   }

@@ -37,7 +37,6 @@ struct CreateProfileSheet: View {
           HStack(spacing: 4) {
             Text("@").foregroundStyle(Color(.textSecondary))
             TextField("핸들", text: $handle)
-              .textContentType(.username)
               .textInputAutocapitalization(.never)
               .autocorrectionDisabled()
               .keyboardType(.asciiCapable)
@@ -70,7 +69,7 @@ struct CreateProfileSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("나중에") { dismiss() }
+          Button("나중에") { dismiss() }.disabled(isCreating)
         }
       }
       .safeAreaInset(edge: .bottom) {

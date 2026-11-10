@@ -20,19 +20,16 @@ nonisolated struct SessionKeychain: Sendable {
     return try? JSONDecoder().decode(SessionTokens.self, from: data)
   }
 
-  func save(_ tokens: SessionTokens) throws(KeychainError) {
-    guard let data = try? JSONEncoder().encode(tokens) else {
-      throw KeychainError(status: errSecParam)
-    }
+  /// 쓰기에 실패해도 부르는 쪽은 이번 실행 동안 메모리 토큰으로 이어 가므로 결과를 돌려주지 않는다
+  func save(_ tokens: SessionTokens) {
+    guard let data = try? JSONEncoder().encode(tokens) else { return }
     let attributes: [CFString: Any] = [
       kSecValueData: data,
       kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
     ]
-    var status = SecItemUpdate(baseQuery as CFDictionary, attributes as CFDictionary)
-    if status == errSecItemNotFound {
-      status = SecItemAdd(baseQuery.merging(attributes) { $1 } as CFDictionary, nil)
+    if SecItemUpdate(baseQuery as CFDictionary, attributes as CFDictionary) == errSecItemNotFound {
+      _ = SecItemAdd(baseQuery.merging(attributes) { $1 } as CFDictionary, nil)
     }
-    guard status == errSecSuccess else { throw KeychainError(status: status) }
   }
 
   func delete() {
@@ -47,9 +44,4 @@ nonisolated struct SessionKeychain: Sendable {
       kSecUseDataProtectionKeychain: true,
     ]
   }
-}
-
-/// 키체인 호출이 실패했다(`OSStatus`)
-nonisolated struct KeychainError: Error, Sendable {
-  let status: OSStatus
 }

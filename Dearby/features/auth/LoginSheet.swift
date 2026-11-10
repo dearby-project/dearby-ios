@@ -23,6 +23,8 @@ struct LoginSheet: View {
   @State private var errorMessage: String?
   /// Apple 버튼의 요청은 동기로 만들어져 nonce를 미리 받아 둔다(10분, 한 번만)
   @State private var appleNonce: String?
+  /// 진행 중인 Apple 요청에 넣은 nonce
+  @State private var requestedAppleNonce: String?
   /// 바뀌면 Apple nonce를 새로 받는다(한 번 썼을 때, 9분이 지났을 때)
   @State private var appleNonceRound = 0
 
@@ -68,7 +70,7 @@ struct LoginSheet: View {
         // 좁은 화면은 아래로 쓸어 닫고, 넓은 화면(가운데 시트)에만 닫기를 둔다
         if horizontalSizeClass == .regular {
           ToolbarItem(placement: .cancellationAction) {
-            Button(role: .close) { dismiss() }
+            Button(role: .close) { dismiss() }.disabled(isBusy)
           }
         }
       }
@@ -88,8 +90,11 @@ struct LoginSheet: View {
       request.requestedScopes = [.fullName, .email]
       // 서버 문서대로 해시하지 않고 그대로 넣는다
       request.nonce = appleNonce
+      requestedAppleNonce = appleNonce
     } onCompletion: { result in
-      let nonce = appleNonce
+      // 그사이 9분이 지나 새 nonce를 받았어도 요청에 넣은 값을 보낸다
+      let nonce = requestedAppleNonce
+      requestedAppleNonce = nil
       appleNonceRound += 1
       finishApple(result, nonce: nonce)
     }
@@ -99,15 +104,22 @@ struct LoginSheet: View {
     .disabled(appleNonce == nil)
   }
 
+  /// nonce를 받고 9분 뒤 다시 받는다. 받지 못하면 안내를 두고 10초 뒤 다시 해 본다(서버가 꺼 두었으면 버튼을 숨기고 멈춘다)
   private func prepareAppleNonce() async {
     appleNonce = nil
+    let wait: Duration
     do {
       appleNonce = try await session.nonce(for: .apple)
+      if errorMessage == Self.appleNotReady { errorMessage = nil }
+      wait = .seconds(9 * 60)
+    } catch let error as APIError where error.code == "PROVIDER_DISABLED" {
+      return handle(error, provider: .apple)
     } catch {
-      if !Task.isCancelled { handle(error, provider: .apple) }
-      return
+      if Task.isCancelled { return }
+      errorMessage = Self.appleNotReady
+      wait = .seconds(10)
     }
-    try? await Task.sleep(for: .seconds(9 * 60))
+    try? await Task.sleep(for: wait)
     if !Task.isCancelled { appleNonceRound += 1 }
   }
 
@@ -192,7 +204,12 @@ struct LoginSheet: View {
       break
     case let error as APIError where error.code == "PROVIDER_DISABLED":
       disabled.insert(provider)
-      if !hasProvider { errorMessage = "지금은 로그인할 수 없어요" }
+      if !hasProvider {
+        errorMessage = "지금은 로그인할 수 없어요"
+      } else if provider != .apple {
+        // 누른 뒤에야 알게 된 경우라 버튼이 사라진 까닭을 알린다
+        errorMessage = error.detail ?? "지금은 이 방법으로 로그인할 수 없어요"
+      }
     case let error as APIError:
       errorMessage = error.detail ?? Self.failure
     default:
@@ -212,4 +229,5 @@ struct LoginSheet: View {
   }
 
   private static let failure = "로그인하지 못했어요. 다시 시도해 주세요"
+  private static let appleNotReady = "Apple 로그인을 준비하지 못했어요"
 }

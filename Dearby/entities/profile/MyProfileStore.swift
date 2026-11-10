@@ -36,7 +36,8 @@ final class MyProfileStore {
   /// 다시 묻는다. 묻는 사이 로그아웃하거나 다른 계정이 되면 답을 버린다
   func load() async {
     guard let userID = session.userID else { return reset() }
-    status = .loading
+    // 이미 보이는 프로필은 다시 묻는 동안에도 그대로 둔다
+    if case .loaded = status {} else { status = .loading }
     let next: Status
     do {
       next = .loaded(try await session.send(APIRequest(method: .get, path: "/v1/profiles/me")))
@@ -50,11 +51,12 @@ final class MyProfileStore {
 
   /// 핸들과 이름으로 만든다(`POST /v1/profiles`). 이미 있으면(409 `PROFILE_ALREADY_EXISTS`) 다시 불러온다
   func create(handle: String, name: String) async throws {
+    let userID = session.userID
     do {
-      status = .loaded(
-        try await session.send(
-          APIRequest(
-            method: .post, path: "/v1/profiles", body: CreateBody(handle: handle, name: name))))
+      let created: MyProfile = try await session.send(
+        APIRequest(
+          method: .post, path: "/v1/profiles", body: CreateBody(handle: handle, name: name)))
+      if session.userID == userID { status = .loaded(created) }
     } catch let error as APIError where error.code == "PROFILE_ALREADY_EXISTS" {
       await load()
     }
