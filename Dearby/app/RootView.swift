@@ -2,8 +2,15 @@ import SwiftUI
 
 /// 앱의 루트: 탭 네 개. 탭 막대는 탭 루트에서만 보이고 상세·안쪽 화면·전체 화면 모달에서는 숨긴다(시안 ①-s).
 /// 루트에서 아래로 스크롤하면 탭 막대가 줄어들고 맨 위로 오면 원래대로 돌아온다.
+/// 로그인 시트와 프로필 만들기 시트는 여기에 하나씩 있다. 로그인 직후 프로필이 없으면 로그인 시트가 닫힌 뒤 만들기 시트를 연다.
 struct RootView: View {
   @Environment(AppRouter.self) private var router
+  @Environment(SessionStore.self) private var session
+  @Environment(MyProfileStore.self) private var profile
+  /// 로그인 시트가 화면에 있는 동안(닫히는 중 포함). 두 시트가 겹쳐 뜨지 않게 한다
+  @State private var isLoginSheetOnScreen = false
+  /// 로그인 직후 프로필이 없다고 나왔을 때 로그인 시트가 닫히면 만들기 시트를 연다
+  @State private var createProfileAfterLogin = false
 
   var body: some View {
     @Bindable var router = router
@@ -14,13 +21,72 @@ struct RootView: View {
       Tab("내 프로필", systemImage: "person.crop.circle", value: .profile) { MyProfileView() }
     }
     .tabBarMinimizeBehavior(.onScrollDown)
+    .sheet(isPresented: $router.isLoginSheetPresented, onDismiss: loginSheetDismissed) {
+      LoginSheet()
+    }
+    .sheet(isPresented: $router.isCreateProfileSheetPresented) { CreateProfileSheet() }
+    .environment(\.openLogin, openLogin)
+    .environment(\.openCreateProfile, openCreateProfile)
+    .onChange(of: router.isLoginSheetPresented) { _, presented in
+      if presented { isLoginSheetOnScreen = true }
+    }
+    .onChange(of: session.userID) { previous, current in
+      Task { await sessionChanged(from: previous, to: current) }
+    }
+    // 저장된 세션으로 시작했으면 프로필을 물어 둔다(만들기 시트는 띄우지 않는다)
+    .task { await profile.load() }
+  }
+
+  private var openLogin: PresentAction {
+    let router = router
+    return PresentAction { router.isLoginSheetPresented = true }
+  }
+
+  private var openCreateProfile: PresentAction {
+    let router = router
+    return PresentAction { router.isCreateProfileSheetPresented = true }
+  }
+
+  private func sessionChanged(from previous: String?, to current: String?) async {
+    profile.reset()
+    guard current != nil else {
+      router.isCreateProfileSheetPresented = false
+      createProfileAfterLogin = false
+      return
+    }
+    await profile.load()
+    // 로그인 직후(로그아웃 → 로그인)에만 띄운다. 앱을 다시 열어 이어진 세션은 내 프로필 탭의 버튼으로 연다
+    guard previous == nil, session.userID == current, profile.status == .missing else { return }
+    if isLoginSheetOnScreen {
+      createProfileAfterLogin = true
+    } else {
+      router.isCreateProfileSheetPresented = true
+    }
+  }
+
+  private func loginSheetDismissed() {
+    isLoginSheetOnScreen = false
+    guard createProfileAfterLogin else { return }
+    createProfileAfterLogin = false
+    if session.userID != nil, profile.status == .missing {
+      router.isCreateProfileSheetPresented = true
+    }
   }
 }
 
 #Preview("라이트") {
-  RootView().environment(AppRouter())
+  let session = SessionStore()
+  RootView()
+    .environment(AppRouter())
+    .environment(session)
+    .environment(MyProfileStore(session: session))
 }
 
 #Preview("다크") {
-  RootView().environment(AppRouter()).preferredColorScheme(.dark)
+  let session = SessionStore()
+  RootView()
+    .environment(AppRouter())
+    .environment(session)
+    .environment(MyProfileStore(session: session))
+    .preferredColorScheme(.dark)
 }

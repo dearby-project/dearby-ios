@@ -17,6 +17,10 @@
 	</array>
 	<key>DearbyAPIOrigin</key>
 	<string>$(DEARBY_API_ORIGIN)</string>
+	<key>DearbyDiscordClientID</key>
+	<string>$(DEARBY_DISCORD_CLIENT_ID)</string>
+	<key>DearbyGoogleClientID</key>
+	<string>$(DEARBY_GOOGLE_CLIENT_ID)</string>
 	<key>DearbyWebOrigin</key>
 	<string>$(DEARBY_WEB_ORIGIN)</string>
 	<key>NSAppTransportSecurity</key>
