@@ -4,53 +4,33 @@ import SwiftUI
 /// 이름 · 아이콘 · 개발자 · 출시 여부를 보이고 추가한다. 찾지 못한 앱(Google Play · 웹, App Store에서 못 찾음)은 이름을 받는다.
 /// `added`는 이미 넣은 앱의 주소(서버가 바꾼 모양)이고 같은 앱이면 넣지 않는다. App Store Connect · Play Console에서 가져오기는 웹에만 있다
 struct AppAddSheet: View {
-  let added: [String]
   let onAdd: (RelatedApp) -> Void
 
   @Environment(SessionStore.self) private var session
   @Environment(\.dismiss) private var dismiss
-  @State private var link = ""
-  @State private var name = ""
-  @State private var preview: Preview = .idle
-  /// 다시 시도를 누른 횟수(작업 id에 넣어 입력이 바뀔 때와 같이 앞의 요청을 취소하고 새로 건다)
-  @State private var retries = 0
+  @State private var model: AppAddModel
   @FocusState private var isLinkFocused: Bool
 
-  enum Preview {
-    case idle
-    case loading
-    case loaded(RelatedAppPreview)
-    case failed(Error)
+  init(added: [String], onAdd: @escaping (RelatedApp) -> Void) {
+    self.onAdd = onAdd
+    _model = State(initialValue: AppAddModel(added: added))
   }
-
-  private var trimmedLink: String { link.trimmingCharacters(in: .whitespacesAndNewlines) }
-  private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-  private var loaded: RelatedAppPreview? {
-    if case .loaded(let preview) = preview { preview } else { nil }
-  }
-
-  private var isDuplicate: Bool {
-    loaded.map { ProjectInput.isAppAdded($0.url, in: added) } ?? false
-  }
-
-  private var resolvedName: String { loaded?.name ?? trimmedName }
 
   var body: some View {
     EntrySheetFrame(
       title: "앱 추가",
       saveTitle: "추가",
-      hasChanges: !trimmedLink.isEmpty,
-      canSave: loaded != nil && !isDuplicate && !resolvedName.isEmpty,
+      hasChanges: !model.trimmedLink.isEmpty,
+      canSave: model.canSave,
       isBusy: false,
       errorMessage: nil,
       onSave: {
-        if let loaded { onAdd(loaded.app(typedName: trimmedName)) }
+        if let loaded = model.loaded { onAdd(loaded.app(typedName: model.trimmedName)) }
         dismiss()
       }
     ) {
       Section {
-        TextField("App Store · Google Play · 서비스 주소", text: $link)
+        TextField("App Store · Google Play · 서비스 주소", text: $model.link)
           .focused($isLinkFocused)
           .keyboardType(.URL)
           .textContentType(.URL)
@@ -60,23 +40,19 @@ struct AppAddSheet: View {
       } header: {
         Text("링크")
       }
-      if !trimmedLink.isEmpty { previewSection }
+      if !model.trimmedLink.isEmpty { previewSection }
     }
-    .onChange(of: link) { _, text in
-      let fixed = ProfileInput.line(text, max: ProjectLimits.appURL)
-      if fixed != text { link = fixed }
+    .onChange(of: model.link) { model.fixLink() }
+    .onChange(of: model.name) { model.fixName() }
+    .task(id: PreviewKey(link: model.trimmedLink, retries: model.retries)) {
+      await model.loadPreview(using: session)
     }
-    .onChange(of: name) { _, text in
-      let fixed = ProfileInput.line(text, max: ProjectLimits.appName)
-      if fixed != text { name = fixed }
-    }
-    .task(id: PreviewKey(link: trimmedLink, retries: retries)) { await loadPreview() }
     .onAppear { isLinkFocused = true }
   }
 
   @ViewBuilder
   private var previewSection: some View {
-    switch preview {
+    switch model.preview {
     case .idle, .loading:
       Section {
         ProgressView()
@@ -86,15 +62,16 @@ struct AppAddSheet: View {
     case .loaded(let found):
       Section {
         RelatedAppLabel(
-          app: found.app(typedName: resolvedName.isEmpty ? shortURL(found) : resolvedName))
+          app: found.app(
+            typedName: model.resolvedName.isEmpty ? shortURL(found) : model.resolvedName))
       } footer: {
-        if isDuplicate {
+        if model.isDuplicate {
           Text("이미 넣은 앱이에요").foregroundStyle(Color(.danger))
         }
       }
-      if found.name == nil, !isDuplicate {
+      if found.name == nil, !model.isDuplicate {
         Section {
-          TextField("앱 이름", text: $name)
+          TextField("앱 이름", text: $model.name)
             .accessibilityLabel("앱 이름")
         } header: {
           Text("앱 이름")
@@ -106,7 +83,7 @@ struct AppAddSheet: View {
       Section {
         Text(ProjectFailure.previewMessage(for: error)).foregroundStyle(Color(.danger))
         if ProjectFailure.canRetryPreview(error) {
-          Button("다시 시도") { retries += 1 }
+          Button("다시 시도") { model.retry() }
         }
       }
     }
@@ -121,27 +98,6 @@ struct AppAddSheet: View {
     case "APP_STORE": "App Store에서 찾지 못했어요. 출시 전이거나 다른 나라 앱이면 이름을 넣어 주세요"
     case "GOOGLE_PLAY": "Google Play 앱은 이름을 넣어 주세요"
     default: "서비스는 이름을 넣어 주세요"
-    }
-  }
-
-  /// 입력이 0.4초 멈추면 묻는다. 입력이 바뀌면 이 작업이 취소돼 앞의 답은 버려진다
-  private func loadPreview() async {
-    guard !trimmedLink.isEmpty else {
-      preview = .idle
-      return
-    }
-    let url = trimmedLink
-    preview = .loading
-    do {
-      try await Task.sleep(for: .milliseconds(400))
-      let found = try await ProjectLookups.preview(of: url, using: session)
-      guard !Task.isCancelled else { return }
-      preview = .loaded(found)
-    } catch is CancellationError {
-      return
-    } catch {
-      guard !Task.isCancelled else { return }
-      preview = .failed(error)
     }
   }
 }
