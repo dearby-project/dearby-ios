@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 로그인 버튼 높이. Apple 버튼과 같은 줄 맞춤으로 셋 모두 같은 높이의 캡슐이다
-let signInButtonHeight: CGFloat = 50
+let signInButtonHeight: CGFloat = 56
 
 /// Google 로그인 버튼(Google 브랜드 지침): 공식 "G"(asset `GoogleG`, 출처는 README "로그인")와 행동 문구.
 /// 바탕은 지침의 라이트 #FFFFFF · 다크 #131314만 쓴다(잘라 낸 G 그림의 모서리에 그 바탕색이 들어 있다).

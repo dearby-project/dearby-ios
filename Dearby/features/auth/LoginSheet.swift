@@ -28,6 +28,9 @@ struct LoginSheet: View {
   @State private var requestedAppleNonce: String?
   /// 바뀌면 Apple nonce를 새로 받는다(한 번 썼을 때, 9분이 지났을 때)
   @State private var appleNonceRound = 0
+  /// 버튼 묶음의 높이와 시트 위아래 안전 영역(제목 줄 포함). 시트를 내용 높이에 맞춘다
+  @State private var contentHeight: CGFloat = 0
+  @State private var safeAreaHeight: CGFloat = 0
 
   var body: some View {
     NavigationStack {
@@ -65,8 +68,18 @@ struct LoginSheet: View {
         if isBusy { ProgressView() }
       }
       .padding(.horizontal, DearbyMetrics.screenHorizontal)
-      .padding(.top, 8)
+      .padding(.vertical, 8)
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.height
+      } action: {
+        contentHeight = $0
+      }
       .frame(maxHeight: .infinity, alignment: .top)
+      .onGeometryChange(for: CGFloat.self) {
+        $0.safeAreaInsets.top + $0.safeAreaInsets.bottom
+      } action: {
+        safeAreaHeight = $0
+      }
       .navigationTitle("로그인")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -78,7 +91,10 @@ struct LoginSheet: View {
         }
       }
     }
-    .presentationDetents([.medium])
+    // 높이를 재기 전에는 중간 높이로 연다
+    .presentationDetents(
+      contentHeight > 0 ? [.height(contentHeight + safeAreaHeight)] : [.medium]
+    )
     .interactiveDismissDisabled(isBusy)
     .task(id: appleNonceRound) { await prepareAppleNonce() }
     .onChange(of: errorMessage) { _, message in
