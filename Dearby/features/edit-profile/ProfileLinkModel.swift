@@ -27,7 +27,7 @@ final class ProfileLinkModel {
 
   var isEditing: Bool { original != nil }
 
-  var current: LinkEntry {
+  private var current: LinkEntry {
     let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
     return LinkEntry(
       url: url.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -53,8 +53,16 @@ final class ProfileLinkModel {
 
   // MARK: 저장
 
+  func save(using profile: MyProfileStore, dismiss: () -> Void) async {
+    await send(current, using: profile, dismiss: dismiss)
+  }
+
+  func remove(using profile: MyProfileStore, dismiss: () -> Void) async {
+    await send(nil, using: profile, dismiss: dismiss)
+  }
+
   /// `link`가 `nil`이면 지운다
-  func save(_ link: LinkEntry?, using profile: MyProfileStore, dismiss: () -> Void) async {
+  private func send(_ link: LinkEntry?, using profile: MyProfileStore, dismiss: () -> Void) async {
     isWorking = true
     errorMessage = nil
     defer { isWorking = false }

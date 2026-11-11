@@ -22,9 +22,9 @@ struct ProfileLinkSheet: View {
       isBusy: model.isWorking || profile.isUpdating,
       errorMessage: model.errorMessage,
       delete: model.isEditing
-        ? EntryDeletion(title: "링크 지우기") { await model.save(nil, using: profile) { dismiss() } }
+        ? EntryDeletion(title: "링크 지우기") { await model.remove(using: profile) { dismiss() } }
         : nil,
-      onSave: { await model.save(model.current, using: profile) { dismiss() } }
+      onSave: { await model.save(using: profile) { dismiss() } }
     ) {
       Section {
         TextField("example.com", text: $model.url)
