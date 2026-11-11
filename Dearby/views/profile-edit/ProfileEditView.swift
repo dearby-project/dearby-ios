@@ -68,34 +68,6 @@ enum ProfileEditSheet: Identifiable {
   }
 }
 
-/// 이름 · 직업 · 소개와 공개 둘의 초안
-private struct Draft: Equatable {
-  var name: String
-  var job: String
-  var jobPublic: Bool
-  var bio: String
-  var bioPublic: Bool
-
-  init(_ profile: MyProfile) {
-    name = profile.name
-    job = profile.job ?? ""
-    jobPublic = profile.jobPublic
-    bio = profile.bio ?? ""
-    bioPublic = profile.bioPublic
-  }
-
-  /// 앞뒤 공백을 지우고 값이 없는 직업 · 소개의 공개는 끈다(서버 규칙과 같다). 바뀐 것을 가를 때와 보낼 때 쓴다
-  var normalized: Draft {
-    var copy = self
-    copy.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    copy.job = job.trimmingCharacters(in: .whitespacesAndNewlines)
-    copy.bio = bio.trimmingCharacters(in: .whitespacesAndNewlines)
-    if copy.job.isEmpty { copy.jobPublic = false }
-    if copy.bio.isEmpty { copy.bioPublic = false }
-    return copy
-  }
-}
-
 private struct ProfileEditForm: View {
   let profile: MyProfile
   @Environment(SessionStore.self) private var session
@@ -103,29 +75,23 @@ private struct ProfileEditForm: View {
   @Environment(ProjectsStore.self) private var projects
   @Environment(\.dismiss) private var dismiss
 
-  @State private var draft: Draft
-  @State private var baseline: Draft
+  @State private var model: ProfileEditModel
   @State private var sheet: ProfileEditSheet?
-  @State private var isSaving = false
   @State private var isConfirmingCancel = false
-  @State private var failure: String?
   @State private var deletingProject: Project?
 
   init(profile: MyProfile) {
     self.profile = profile
-    let start = Draft(profile).normalized
-    _draft = State(initialValue: start)
-    _baseline = State(initialValue: start)
+    _model = State(initialValue: ProfileEditModel(profile: profile))
   }
 
-  private var isBusy: Bool { isSaving || store.isUpdating || projects.isUpdating }
-  private var isDirty: Bool { draft.normalized != baseline }
-  private var canSave: Bool { !draft.normalized.name.isEmpty && !isBusy }
+  private var isBusy: Bool { model.isSaving || store.isUpdating || projects.isUpdating }
+  private var canSave: Bool { model.hasName && !isBusy }
 
   var body: some View {
     List {
       Section {
-        DearbyAvatar(name: draft.name, diameter: 96, style: .section)
+        DearbyAvatar(name: model.draft.name, diameter: 96, style: .section)
           .frame(maxWidth: .infinity)
       }
       .listRowBackground(Color.clear)
@@ -156,7 +122,9 @@ private struct ProfileEditForm: View {
 
       basicSection
 
-      ProfileEntrySections(profile: profile, sheet: $sheet, onSwipeDelete: delete)
+      ProfileEntrySections(
+        profile: profile, sheet: $sheet,
+        onSwipeDelete: { model.delete($0, using: store) { dismiss() } })
 
       ProjectEditSection(
         status: projects.status, sheet: $sheet, onSwipeDelete: { deletingProject = $0 },
@@ -171,14 +139,13 @@ private struct ProfileEditForm: View {
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
         Button("취소") {
-          if isDirty { isConfirmingCancel = true } else { dismiss() }
+          if model.isDirty { isConfirmingCancel = true } else { dismiss() }
         }
         .disabled(isBusy)
       }
       ToolbarItem(placement: .confirmationAction) {
         Button("완료") {
-          isSaving = true
-          Task { await save() }
+          model.save(using: store) { dismiss() }
         }
         .disabled(!canSave)
       }
@@ -192,11 +159,13 @@ private struct ProfileEditForm: View {
       "프로젝트를 지울까요?", isPresented: deletingBinding, titleVisibility: .visible,
       presenting: deletingProject
     ) { project in
-      Button("지우기", role: .destructive) { deleteProject(project) }
+      Button("지우기", role: .destructive) {
+        model.deleteProject(project, using: projects) { dismiss() }
+      }
     } message: { project in
       Text("\(project.name)\n지운 프로젝트는 되돌릴 수 없어요")
     }
-    .alert("저장하지 못했어요", isPresented: failureBinding, presenting: failure) { _ in
+    .alert("저장하지 못했어요", isPresented: failureBinding, presenting: model.failure) { _ in
       Button("확인") {}
     } message: {
       Text($0)
@@ -213,15 +182,17 @@ private struct ProfileEditForm: View {
   private var basicSection: some View {
     Section {
       fieldRow("이름 *", accessibility: "이름, 필수") {
-        TextField("이름", text: $draft.name)
+        TextField("이름", text: $model.draft.name)
       }
-      fieldRow("직업", accessibility: "직업", isPublic: $draft.jobPublic, isEmpty: draftIsEmpty(\.job))
-      {
-        TextField("선택", text: $draft.job)
+      fieldRow(
+        "직업", accessibility: "직업", isPublic: $model.draft.jobPublic, isEmpty: model.isEmpty(\.job)
+      ) {
+        TextField("선택", text: $model.draft.job)
       }
-      fieldRow("소개", accessibility: "소개", isPublic: $draft.bioPublic, isEmpty: draftIsEmpty(\.bio))
-      {
-        TextField("3줄까지", text: $draft.bio, axis: .vertical)
+      fieldRow(
+        "소개", accessibility: "소개", isPublic: $model.draft.bioPublic, isEmpty: model.isEmpty(\.bio)
+      ) {
+        TextField("3줄까지", text: $model.draft.bio, axis: .vertical)
           .lineLimit(1...3)
       }
     } header: {
@@ -234,25 +205,9 @@ private struct ProfileEditForm: View {
       }
     }
     .dearbyRowSurface()
-    .onChange(of: draft.name) { _, text in
-      let fixed = ProfileInput.line(text, max: ProfileLimits.name)
-      if fixed != text { draft.name = fixed }
-    }
-    .onChange(of: draft.job) { _, text in
-      let fixed = ProfileInput.line(text, max: ProfileLimits.job)
-      if fixed != text { draft.job = fixed }
-      // 값을 비우면 공개는 꺼진다(서버 규칙). 다시 넣으면 꺼진 채 시작한다
-      if draftIsEmpty(\.job) { draft.jobPublic = false }
-    }
-    .onChange(of: draft.bio) { _, text in
-      let fixed = ProfileInput.bio(text)
-      if fixed != text { draft.bio = fixed }
-      if draftIsEmpty(\.bio) { draft.bioPublic = false }
-    }
-  }
-
-  private func draftIsEmpty(_ key: KeyPath<Draft, String>) -> Bool {
-    draft[keyPath: key].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    .onChange(of: model.draft.name) { model.fixName() }
+    .onChange(of: model.draft.job) { model.fixJob() }
+    .onChange(of: model.draft.bio) { model.fixBio() }
   }
 
   /// 작은 라벨 위, 값 아래(시안 ㉗-b). 공개 스위치가 있는 줄은 오른쪽 끝에 둔다
@@ -281,80 +236,11 @@ private struct ProfileEditForm: View {
   // MARK: 저장
 
   private var failureBinding: Binding<Bool> {
-    Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
-  }
-
-  /// 부르기 전에 `isSaving`을 켜 둔다(Task가 돌기 전 또 눌리지 않게)
-  private func save() async {
-    defer { isSaving = false }
-    guard isDirty else { return dismiss() }
-    let next = draft.normalized
-    do {
-      try await store.update { _ in
-        ProfilePatch(
-          name: next.name, job: next.job, jobPublic: next.jobPublic, bio: next.bio,
-          bioPublic: next.bioPublic)
-      }
-      dismiss()
-    } catch SessionError.signedOut {
-      dismiss()
-    } catch {
-      fail(error)
-    }
-  }
-
-  /// 줄을 밀어서 지운다. 밀어 나온 빨간 버튼을 누르는 것이 확인이다
-  private func delete(_ change: ProfileEntryDeletion) {
-    isSaving = true
-    Task {
-      defer { isSaving = false }
-      do {
-        try await store.update { latest in
-          switch change {
-          case .entry(let kind): ProfileEditing.setting(nil, for: kind, in: latest)
-          case .link(let url): ProfileEditing.settingLink(nil, replacing: url, in: latest)
-          }
-        }
-      } catch SessionError.signedOut {
-        dismiss()
-      } catch {
-        fail(error)
-      }
-    }
+    Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })
   }
 
   private var deletingBinding: Binding<Bool> {
     Binding(get: { deletingProject != nil }, set: { if !$0 { deletingProject = nil } })
-  }
-
-  /// 프로젝트를 지운다. 이미 없으면(404) 지운 것으로 보고, 내 것이 아니면(403) 목록을 다시 받아 맞춘다
-  private func deleteProject(_ project: Project) {
-    isSaving = true
-    Task {
-      defer { isSaving = false }
-      do {
-        try await projects.delete(id: project.id)
-      } catch SessionError.signedOut {
-        dismiss()
-      } catch {
-        if ProjectFailure.isProjectGone(error) {
-          await projects.load()
-        } else {
-          failure = ProjectFailure.saveMessage(for: error)
-        }
-      }
-    }
-  }
-
-  private func fail(_ error: Error) {
-    if ProfileSaveFailure.isProfileGone(error) {
-      Task {
-        await store.load()
-        dismiss()
-      }
-    } else {
-      failure = ProfileSaveFailure.message(for: error)
-    }
   }
 
   // MARK: 시트
