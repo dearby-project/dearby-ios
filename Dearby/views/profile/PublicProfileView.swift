@@ -41,8 +41,7 @@ struct PublicProfileView: View {
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
     .background(Color(.screenBackground))
-    .navigationTitle("프로필")
-    .navigationBarTitleDisplayMode(.inline)
+    .dearbyLeadingTitle("프로필")
     .toolbarVisibility(.hidden, for: .tabBar)
     .dearbyToast($toast)
     .refreshable { await store.load(using: session) }

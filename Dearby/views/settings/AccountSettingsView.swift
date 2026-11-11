@@ -28,8 +28,7 @@ struct AccountSettingsView: View {
     .overlay {
       if model.isBusy { ProgressView() }
     }
-    .navigationTitle("계정")
-    .navigationBarTitleDisplayMode(.inline)
+    .dearbyLeadingTitle("계정")
     .toolbarVisibility(.hidden, for: .tabBar)
     .task(id: session.userID) { await model.load(using: session) }
     .sheet(isPresented: $isChangingHandle) {

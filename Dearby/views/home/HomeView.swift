@@ -18,8 +18,7 @@ struct HomeView: View {
     NavigationStack {
       content
         .background(Color(.screenBackground))
-        .navigationTitle("홈")
-        .navigationBarTitleDisplayMode(.large)
+        .dearbyLeadingTitle("홈")
         .dearbyDetailDestinations(zoomSource: zoomSource)
         .dearbyToast($toast)
     }
