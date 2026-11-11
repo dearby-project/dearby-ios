@@ -90,6 +90,7 @@ struct ProgramHeadView: View {
       Image(systemName: "building.2")
         .font(.footnote)
         .foregroundStyle(Color(.textSecondary))
+        .accessibilityHidden(true)
       Text(name)
         .font(.dearby(.body))
         .foregroundStyle(Color(.textPrimary))

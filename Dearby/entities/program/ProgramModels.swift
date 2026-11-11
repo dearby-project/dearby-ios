@@ -53,12 +53,13 @@ nonisolated struct Program: Decodable, Hashable, Identifiable, Sendable {
 
 nonisolated extension Program {
   /// 주최 줄에 쓰는 이름: 조직 → 주최자. 둘 다 없으면 nil이고 주최 줄을 숨긴다
-  var hostName: String? { organization?.name ?? host?.name }
+  var hostName: String? {
+    (organization?.name ?? host?.name).flatMap { $0.isEmpty ? nil : $0 }
+  }
 }
 
-/// 프로그램의 주최자(`type`: `ORGANIZATION` · `USER`). 이름만 읽는다
+/// 프로그램의 주최자. 이름만 읽는다(`type`은 `ORGANIZATION` · `USER`이지만 앱은 쓰지 않는다)
 nonisolated struct ProgramHost: Decodable, Hashable, Sendable {
-  let type: String?
   let name: String?
 }
 
