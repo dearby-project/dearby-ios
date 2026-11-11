@@ -36,6 +36,14 @@ struct RootView: View {
     .onChange(of: router.isLoginSheetPresented) { _, presented in
       if presented { isLoginSheetOnScreen = true }
     }
+    // 앱 링크가 탭을 직접 고른 경우에도 같은 규칙을 적용한다
+    .onChange(of: router.selectedTab) { previous, tab in
+      if requiresLogin(tab), session.userID == nil {
+        router.selectedTab = previous
+        tabAfterLogin = tab
+        router.isLoginSheetPresented = true
+      }
+    }
     .onChange(of: session.userID) { previous, current in
       Task { await sessionChanged(from: previous, to: current) }
     }
@@ -48,7 +56,7 @@ struct RootView: View {
     Binding(
       get: { router.selectedTab },
       set: { tab in
-        if tab == .cards || tab == .profile, session.userID == nil {
+        if requiresLogin(tab), session.userID == nil {
           tabAfterLogin = tab
           router.isLoginSheetPresented = true
         } else {
@@ -56,6 +64,8 @@ struct RootView: View {
         }
       })
   }
+
+  private func requiresLogin(_ tab: AppTab) -> Bool { tab == .cards || tab == .profile }
 
   private var openLogin: PresentAction {
     let router = router
