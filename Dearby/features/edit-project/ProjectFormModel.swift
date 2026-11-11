@@ -26,6 +26,7 @@ final class ProjectFormModel {
   var isEditing: Bool { original != nil }
   var repositoryNames: [String] { draft.repositories.map(\.fullName) }
   var hasChanges: Bool { draft != saved || counter.hasNew(in: repositoryNames) }
+  var canSave: Bool { draft.isValid && (hasChanges || !isEditing) }
   var counterIsBusy: Bool { !counter.pending.isEmpty }
   var anyCounted: Bool { repositoryNames.contains { counter.isCounted($0) } }
 
@@ -54,6 +55,11 @@ final class ProjectFormModel {
 
   func setInProgress(_ isOn: Bool) {
     draft.to = isOn ? nil : max(draft.from, .current())
+    errorMessage = nil
+  }
+
+  func clearError() {
+    errorMessage = nil
   }
 
   func addApp(_ app: RelatedApp) {
@@ -99,8 +105,8 @@ final class ProjectFormModel {
 
   // MARK: 저장 · 지우기
 
-  /// 시트를 닫아야 하면 true
-  func save(using projects: ProjectsStore) async -> Bool {
+  /// 닫아야 할 때 `dismiss`를 부른다(작업 중 표시가 꺼지기 전에 닫아 닫히는 동안 다시 눌리지 않게 한다)
+  func save(using projects: ProjectsStore, dismiss: () -> Void) async {
     isWorking = true
     errorMessage = nil
     defer { isWorking = false }
@@ -108,35 +114,35 @@ final class ProjectFormModel {
     await counter.settled(upTo: .seconds(8))
     do {
       try await projects.save(draft, replacing: original?.id)
-      return true
+      dismiss()
     } catch SessionError.signedOut {
-      return true
+      dismiss()
     } catch {
-      return await fail(error, projects: projects)
+      await fail(error, projects: projects, dismiss: dismiss)
     }
   }
 
-  func remove(_ project: Project, using projects: ProjectsStore) async -> Bool {
+  func remove(_ project: Project, using projects: ProjectsStore, dismiss: () -> Void) async {
     isWorking = true
     errorMessage = nil
     defer { isWorking = false }
     do {
       try await projects.delete(id: project.id)
-      return true
+      dismiss()
     } catch SessionError.signedOut {
-      return true
+      dismiss()
     } catch {
-      return await fail(error, projects: projects)
+      await fail(error, projects: projects, dismiss: dismiss)
     }
   }
 
-  private func fail(_ error: Error, projects: ProjectsStore) async -> Bool {
+  private func fail(_ error: Error, projects: ProjectsStore, dismiss: () -> Void) async {
     if isEditing, ProjectFailure.isProjectGone(error) {
       // 이미 지워졌거나 내 것이 아니다: 목록을 다시 받아 맞추고 닫는다
       await projects.load()
-      return true
+      dismiss()
+    } else {
+      errorMessage = ProjectFailure.saveMessage(for: error)
     }
-    errorMessage = ProjectFailure.saveMessage(for: error)
-    return false
   }
 }

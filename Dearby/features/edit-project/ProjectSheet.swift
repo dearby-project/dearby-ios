@@ -39,7 +39,7 @@ struct ProjectSheet: View {
       title: model.isEditing ? "프로젝트 수정" : "프로젝트 추가",
       saveTitle: model.isEditing ? "저장" : "추가",
       hasChanges: model.hasChanges,
-      canSave: model.draft.isValid && (model.hasChanges || !model.isEditing),
+      canSave: model.canSave,
       isBusy: model.isWorking || projects.isUpdating,
       errorMessage: model.errorMessage,
       detents: [.large],
@@ -121,7 +121,6 @@ struct ProjectSheet: View {
           model.setInProgress(isOn)
           if expanded == .to { expanded = nil }
         }
-        model.errorMessage = nil
       })
   }
 
@@ -149,7 +148,7 @@ struct ProjectSheet: View {
     )
     .frame(maxWidth: .infinity)
     .listRowInsets(EdgeInsets())
-    .onChange(of: selection.wrappedValue) { model.errorMessage = nil }
+    .onChange(of: selection.wrappedValue) { model.clearError() }
   }
 
   /// 직접 넣는 전환은 0.25초이고 동작 줄이기를 켠 기기에서는 움직이지 않는다
@@ -227,10 +226,10 @@ struct ProjectSheet: View {
   // MARK: 저장 · 지우기
 
   private func save() async {
-    if await model.save(using: projects) { dismiss() }
+    await model.save(using: projects) { dismiss() }
   }
 
   private func remove(_ project: Project) async {
-    if await model.remove(project, using: projects) { dismiss() }
+    await model.remove(project, using: projects) { dismiss() }
   }
 }
