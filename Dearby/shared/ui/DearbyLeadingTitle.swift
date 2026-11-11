@@ -1,9 +1,20 @@
 import SwiftUI
 
 extension View {
-  /// 화면 · 시트 제목을 왼쪽 위 큰 제목으로 고정한다(시스템 `.large`).
-  /// 스크롤하면 시스템이 가운데 작은 제목으로 줄이는 것은 iOS 기본 동작이라 그대로 둔다
+  /// 화면 · 시트 제목을 툴바 줄 왼쪽에 둔다(모든 화면이 같은 높이 · 같은 왼쪽 자리).
+  /// 시스템 큰 제목처럼 위 공간을 따로 쓰지 않고, 스크롤해도 제자리에 있다.
+  /// `navigationTitle`은 뒤로 가기 이름 · VoiceOver를 위해 남기고 가운데 제목은 비운다
   func dearbyLeadingTitle(_ title: String) -> some View {
-    navigationTitle(title).navigationBarTitleDisplayMode(.large)
+    navigationTitle(title)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .topBarLeading) {
+          Text(title)
+            .font(.dearby(.title))
+            .accessibilityAddTraits(.isHeader)
+        }
+        .sharedBackgroundVisibility(.hidden)
+        ToolbarItem(placement: .principal) { Text("").accessibilityHidden(true) }
+      }
   }
 }
