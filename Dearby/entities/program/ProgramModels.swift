@@ -58,9 +58,14 @@ nonisolated extension Program {
   }
 }
 
-/// 프로그램의 주최자. 이름만 읽는다(`type`은 `ORGANIZATION` · `USER`이지만 앱은 쓰지 않는다)
+/// 프로그램의 주최자(서버 program.md "여는 쪽(host)"). 조직이 열면 그 조직의 요약이고 사용자가 열면 그 사용자다.
+/// `type`(`ORGANIZATION` · `USER`)은 앱이 가르지 않아 읽지 않는다. 사용자의 `logoUrl`은 프로필 이미지다
 nonisolated struct ProgramHost: Decodable, Hashable, Sendable {
   let name: String?
+  let logoUrl: String?
+  let brandColor: String?
+  let initial: String?
+  let handle: String?
 }
 
 /// 커버 · 로고 이미지. 크기는 저해상도 이미지를 가릴 때 쓴다
