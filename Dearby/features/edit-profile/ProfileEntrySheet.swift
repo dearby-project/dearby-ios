@@ -8,37 +8,27 @@ struct ProfileEntrySheet: View {
   @Environment(MyProfileStore.self) private var profile
   @Environment(\.dismiss) private var dismiss
 
-  /// 연 때의 값(바뀐 것을 가르는 기준). 추가면 빈 값에 비공개다
-  @State private var saved: ProfileEntry
-  @State private var value: String
-  @State private var isPublic: Bool
-  @State private var isWorking = false
-  @State private var errorMessage: String?
+  @State private var model: ProfileEntryModel
   @FocusState private var isFocused: Bool
 
   init(kind: ProfileEntryKind, existing: ProfileEntryItem?) {
     self.kind = kind
-    let start = ProfileEntry(value: existing?.value ?? "", isPublic: existing?.isPublic ?? false)
-    _saved = State(initialValue: start)
-    _value = State(initialValue: start.value)
-    _isPublic = State(initialValue: start.isPublic)
+    _model = State(initialValue: ProfileEntryModel(kind: kind, existing: existing))
   }
-
-  private var isEditing: Bool { !saved.value.isEmpty }
-  private var trimmed: String { value.trimmingCharacters(in: .whitespacesAndNewlines) }
-  private var current: ProfileEntry { ProfileEntry(value: trimmed, isPublic: isPublic) }
-  private var hasChanges: Bool { current != saved }
 
   var body: some View {
     EntrySheetFrame(
-      title: "\(kind.label) \(isEditing ? "수정" : "추가")",
-      saveTitle: isEditing ? "저장" : "추가",
-      hasChanges: hasChanges,
-      canSave: !trimmed.isEmpty && (hasChanges || !isEditing),
-      isBusy: isWorking || profile.isUpdating,
-      errorMessage: errorMessage,
-      delete: isEditing ? EntryDeletion(title: "\(kind.label) 지우기") { await save(nil) } : nil,
-      onSave: { await save(current) }
+      title: "\(kind.label) \(model.isEditing ? "수정" : "추가")",
+      saveTitle: model.isEditing ? "저장" : "추가",
+      hasChanges: model.hasChanges,
+      canSave: model.canSave,
+      isBusy: model.isWorking || profile.isUpdating,
+      errorMessage: model.errorMessage,
+      delete: model.isEditing
+        ? EntryDeletion(title: "\(kind.label) 지우기") {
+          await model.remove(using: profile) { dismiss() }
+        } : nil,
+      onSave: { await model.save(using: profile) { dismiss() } }
     ) {
       Section {
         HStack(spacing: 0) {
@@ -54,19 +44,15 @@ struct ProfileEntrySheet: View {
       }
       // WhatsApp 값은 전화번호라 공개로 켜면 번호가 그대로 드러난다. 켜기 전에 알린다(서버 profile.md "LINE · WhatsApp 주소")
       PublicToggleSection(
-        isPublic: $isPublic,
+        isPublic: $model.isPublic,
         note: kind == .service(.whatsapp) ? "공개로 켜면 번호가 그대로 보여요" : nil)
     }
-    .onChange(of: value) { _, text in
-      let fixed = ProfileInput.entry(text, for: kind)
-      if fixed != text { value = fixed }
-      errorMessage = nil
-    }
-    .onAppear { if !isEditing { isFocused = true } }
+    .onChange(of: model.value) { model.fixValue() }
+    .onAppear { if !model.isEditing { isFocused = true } }
   }
 
   private var field: some View {
-    TextField(kind.placeholder, text: $value)
+    TextField(kind.placeholder, text: $model.value)
       .focused($isFocused)
       .keyboardType(keyboard)
       .textContentType(contentType)
@@ -90,26 +76,6 @@ struct ProfileEntrySheet: View {
     case .email: .emailAddress
     case .phone: .telephoneNumber
     default: nil
-    }
-  }
-
-  /// `entry`가 `nil`이면 지운다
-  private func save(_ entry: ProfileEntry?) async {
-    isWorking = true
-    errorMessage = nil
-    defer { isWorking = false }
-    do {
-      try await profile.update { ProfileEditing.setting(entry, for: kind, in: $0) }
-      dismiss()
-    } catch SessionError.signedOut {
-      dismiss()
-    } catch {
-      if ProfileSaveFailure.isProfileGone(error) {
-        await profile.load()
-        dismiss()
-      } else {
-        errorMessage = ProfileSaveFailure.message(for: error)
-      }
     }
   }
 }
