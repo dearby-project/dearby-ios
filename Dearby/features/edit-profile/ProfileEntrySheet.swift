@@ -42,7 +42,7 @@ struct ProfileEntrySheet: View {
     ) {
       Section {
         HStack(spacing: 0) {
-          if let prefix = kind.urlPrefix {
+          if let prefix = kind.urlPrefix, kind != .service(.line) {
             Text(prefix)
               .foregroundStyle(Color(.textSecondary))
               .accessibilityHidden(true)
