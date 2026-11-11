@@ -9,7 +9,6 @@ import SwiftUI
 /// * 내 역할은 고르지 않는다(서버가 저장할 때 GitHub 기록으로 정한다). 남은 자리(10개 상한)까지만 고를 수 있다
 /// GitHub 쪽 진입은 연결돼 있거나 연결할 client id 설정이 있을 때만 보이고, 아니면 직접 입력만 보인다(로그인의 Google · 디스코드 숨김과 같다)
 struct RepositoryAddSheet: View {
-  let added: [String]
   let onAdd: ([String]) -> Void
 
   @Environment(SessionStore.self) private var session
@@ -26,7 +25,6 @@ struct RepositoryAddSheet: View {
   @State private var model: RepositoryAddModel
 
   init(added: [String], onAdd: @escaping ([String]) -> Void) {
-    self.added = added
     self.onAdd = onAdd
     _model = State(initialValue: RepositoryAddModel(added: added))
   }
@@ -142,7 +140,7 @@ struct RepositoryAddSheet: View {
     } else if let error = model.catalog.firstError, model.catalog.items.isEmpty {
       Section {
         Text(ProjectFailure.githubMessage(for: error, step: .list)).foregroundStyle(Color(.danger))
-        Button("다시 시도") { Task { await model.retryFirst(using: session) } }
+        Button("다시 시도") { Task { await model.catalog.retryFirst(using: session) } }
       }
     } else {
       if !model.catalog.items.isEmpty {
@@ -176,7 +174,7 @@ struct RepositoryAddSheet: View {
       if model.catalog.hasNextPage {
         Section {
           Button(model.catalog.isLoadingMore ? "불러오는 중" : "저장소 더 보기") {
-            Task { await model.loadNextPage(using: session) }
+            Task { await model.catalog.loadNextPage(using: session) }
           }
           .disabled(model.catalog.isLoadingMore)
         } footer: {
@@ -190,7 +188,7 @@ struct RepositoryAddSheet: View {
   }
 
   private func pickRow(_ repository: GitHubRepositorySummary) -> some View {
-    let isAdded = ProjectInput.isRepositoryAdded(repository.fullName, in: added)
+    let isAdded = ProjectInput.isRepositoryAdded(repository.fullName, in: model.added)
     let isChosen = model.chosen.contains(repository.fullName)
     let isFull = model.chosen.count >= model.remaining
     return Button {

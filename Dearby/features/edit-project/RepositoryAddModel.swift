@@ -105,14 +105,6 @@ final class RepositoryAddModel {
     await catalog.loadNextPage(using: session)
   }
 
-  func retryFirst(using session: SessionStore) async {
-    await catalog.retryFirst(using: session)
-  }
-
-  func loadNextPage(using session: SessionStore) async {
-    await catalog.loadNextPage(using: session)
-  }
-
   // MARK: 연결 · 가져오기
 
   /// 누른 자리에서 바로 인증 브라우저를 연다(대화상자가 닫히는 중에 열면 실패할 수 있다).
