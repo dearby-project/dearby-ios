@@ -11,7 +11,7 @@ final class ProfileEntryModel {
   var value: String
   var isPublic: Bool
   private(set) var isWorking = false
-  var errorMessage: String?
+  private(set) var errorMessage: String?
 
   init(kind: ProfileEntryKind, existing: ProfileEntryItem?) {
     self.kind = kind

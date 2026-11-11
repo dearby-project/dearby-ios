@@ -4,15 +4,15 @@ import SwiftUI
 /// `existing`이 `nil`이면 추가다. 저장은 그 배열만 바로 보내고(화면의 완료와 따로) 성공하면 닫는다.
 /// 주소 앞부분이 있는 종류(`linkedin.com/in/` 등)는 프로필 주소를 통째로 붙여 넣으면 사용자 이름만 남긴다
 struct ProfileEntrySheet: View {
-  let kind: ProfileEntryKind
   @Environment(MyProfileStore.self) private var profile
   @Environment(\.dismiss) private var dismiss
 
   @State private var model: ProfileEntryModel
   @FocusState private var isFocused: Bool
 
+  private var kind: ProfileEntryKind { model.kind }
+
   init(kind: ProfileEntryKind, existing: ProfileEntryItem?) {
-    self.kind = kind
     _model = State(initialValue: ProfileEntryModel(kind: kind, existing: existing))
   }
 
