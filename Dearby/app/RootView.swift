@@ -43,12 +43,12 @@ struct RootView: View {
     .task { await profile.load() }
   }
 
-  /// 로그인이 필요한 탭(내 프로필)을 로그아웃 상태에서 누르면 탭을 옮기지 않고 그 자리에서 로그인 시트를 올린다
+  /// 로그인이 필요한 탭(명함 · 내 프로필)을 로그아웃 상태에서 누르면 탭을 옮기지 않고 그 자리에서 로그인 시트를 올린다
   private var tabSelection: Binding<AppTab> {
     Binding(
       get: { router.selectedTab },
       set: { tab in
-        if tab == .profile, session.userID == nil {
+        if tab == .cards || tab == .profile, session.userID == nil {
           tabAfterLogin = tab
           router.isLoginSheetPresented = true
         } else {
