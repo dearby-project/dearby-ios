@@ -46,12 +46,22 @@ struct ProgramHeadView: View {
   /// 조직 줄: 상위 조직이 없으면 바로 조직 화면으로, 있으면 이 조직부터 위로의 사슬을 메뉴로 보인다(시안 ⑤⑥)
   @ViewBuilder
   private var organizationLine: some View {
-    let organization = program.organization
+    if let organization = program.organization {
+      organizationButton(organization)
+    } else if let hostName = program.hostName {
+      // 사용자가 연 프로그램: 열 조직 화면이 없어 이름만 보인다
+      organizationLabel(hostName, chevron: nil)
+        .accessibilityElement(children: .combine)
+    }
+  }
+
+  @ViewBuilder
+  private func organizationButton(_ organization: Organization) -> some View {
     if organization.ancestors.isEmpty {
       Button {
         openOrganization(organization.summary)
       } label: {
-        organizationLabel(chevron: "chevron.right")
+        organizationLabel(organization.name, chevron: "chevron.right")
       }
       .buttonStyle(.borderless)
       .accessibilityLabel(organization.name)
@@ -67,7 +77,7 @@ struct ProgramHeadView: View {
           }
         }
       } label: {
-        organizationLabel(chevron: "chevron.down")
+        organizationLabel(organization.name, chevron: "chevron.down")
       }
       .buttonStyle(.borderless)
       .accessibilityLabel(organization.name)
@@ -75,17 +85,19 @@ struct ProgramHeadView: View {
     }
   }
 
-  private func organizationLabel(chevron: String) -> some View {
+  private func organizationLabel(_ name: String, chevron: String?) -> some View {
     HStack(spacing: 8) {
       Image(systemName: "building.2")
         .font(.footnote)
         .foregroundStyle(Color(.textSecondary))
-      Text(program.organization.name)
+      Text(name)
         .font(.dearby(.body))
         .foregroundStyle(Color(.textPrimary))
-      Image(systemName: chevron)
-        .font(.caption2.weight(.semibold))
-        .foregroundStyle(Color(.textSecondary))
+      if let chevron {
+        Image(systemName: chevron)
+          .font(.caption2.weight(.semibold))
+          .foregroundStyle(Color(.textSecondary))
+      }
     }
     .contentShape(.rect)
   }

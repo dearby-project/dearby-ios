@@ -183,9 +183,11 @@ struct ActivityDetailSections: View {
             Text(activity.program.name)
               .font(.dearby(.innerTitle))
               .foregroundStyle(Color(.textPrimary))
-            Text(activity.program.organization.name)
-              .font(.dearby(.caption))
-              .foregroundStyle(Color(.textSecondary))
+            if let hostName = activity.program.hostName {
+              Text(hostName)
+                .font(.dearby(.caption))
+                .foregroundStyle(Color(.textSecondary))
+            }
           }
         }
         .accessibilityElement(children: .combine)

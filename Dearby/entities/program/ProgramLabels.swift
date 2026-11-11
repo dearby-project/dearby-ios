@@ -43,7 +43,7 @@ nonisolated enum ProgramLabels {
       parts.append([latest.label, latest.value].compactMap { $0 }.joined(separator: " "))
     }
     if let open = program.activityCounts?.open, open > 0 { parts.append("모집 중 \(open)개") }
-    parts.append(program.organization.name)
+    if let hostName = program.hostName { parts.append(hostName) }
     if let kind = ProgramKind.label(for: program.kind) { parts.append(kind) }
     return parts.joined(separator: ", ")
   }

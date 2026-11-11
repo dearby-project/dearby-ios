@@ -15,10 +15,12 @@ struct OrganizationProgramRow: View {
       .frame(width: 64)
       VStack(alignment: .leading, spacing: 3) {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-          Text(program.organization.name)
-            .font(.dearby(.caption))
-            .foregroundStyle(Color(.textSecondary))
-            .lineLimit(1)
+          if let hostName = program.hostName {
+            Text(hostName)
+              .font(.dearby(.caption))
+              .foregroundStyle(Color(.textSecondary))
+              .lineLimit(1)
+          }
           Spacer(minLength: 0)
           if let open = program.activityCounts?.open, open > 0 {
             Text("모집 중 \(open)")

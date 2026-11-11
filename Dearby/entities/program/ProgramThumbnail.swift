@@ -9,9 +9,10 @@ struct ProgramThumbnail: View {
 
   var body: some View {
     DearbyLogoTile(
-      logoURL: URL.web(program.logo?.url) ?? URL.web(program.organization.logoUrl),
-      tint: HexColor(program.brandColor) ?? HexColor(program.organization.brandColor),
-      initial: program.organization.initial ?? String(program.organization.name.prefix(1)),
+      logoURL: URL.web(program.logo?.url) ?? URL.web(program.organization?.logoUrl),
+      tint: HexColor(program.brandColor) ?? HexColor(program.organization?.brandColor),
+      initial: program.organization?.initial
+        ?? String((program.hostName ?? program.name).prefix(1)),
       size: size)
   }
 }

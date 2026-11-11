@@ -34,7 +34,7 @@ struct ProgramCover: View {
   }
 
   private var fallback: some View {
-    let tint = HexColor(program.brandColor) ?? HexColor(program.organization.brandColor)
+    let tint = HexColor(program.brandColor) ?? HexColor(program.organization?.brandColor)
     return Text(showsNameWithoutCover ? program.name : "")
       .font(.dearby(.title))
       .foregroundStyle(tint?.isLight == true ? Color.black.opacity(0.85) : Color.white)
