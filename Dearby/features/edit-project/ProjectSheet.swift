@@ -13,17 +13,9 @@ struct ProjectSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// 연 때의 프로젝트(고치기). 저장 · 목록 갱신으로 시트가 다시 그려져도 고치기 모드가 유지되고 다른 곳에서 지워져도 시트가 비지 않는다
-  @State private var original: Project?
-  @State private var draft: ProjectDraft
-  @State private var saved: ProjectDraft
-  @State private var counter: ContributionCounter
+  @State private var model: ProjectFormModel
   @State private var expanded: PeriodField?
   @State private var adding: Adding?
-  @State private var isWorking = false
-  @State private var errorMessage: String?
-  /// 시트가 닫히는 중(닫히며 세기를 취소해도 안내를 읽지 않는다)
-  @State private var isClosing = false
   @FocusState private var isNameFocused: Bool
 
   enum PeriodField {
@@ -37,28 +29,21 @@ struct ProjectSheet: View {
   }
 
   init(original: Project?, session: SessionStore) {
-    _original = State(initialValue: original)
-    let start = original.map(ProjectDraft.init) ?? ProjectDraft()
-    _draft = State(initialValue: start)
-    _saved = State(initialValue: start)
-    _counter = State(initialValue: ContributionCounter(session: session))
+    _model = State(initialValue: ProjectFormModel(original: original, session: session))
   }
 
-  private var isEditing: Bool { original != nil }
-  private var repositoryNames: [String] { draft.repositories.map(\.fullName) }
-  private var hasChanges: Bool { draft != saved || counter.hasNew(in: repositoryNames) }
   private var connected: Bool { profile.status.loadedProfile?.isGitHubConnected == true }
 
   var body: some View {
     EntrySheetFrame(
-      title: isEditing ? "프로젝트 수정" : "프로젝트 추가",
-      saveTitle: isEditing ? "저장" : "추가",
-      hasChanges: hasChanges,
-      canSave: draft.isValid && (hasChanges || !isEditing),
-      isBusy: isWorking || projects.isUpdating,
-      errorMessage: errorMessage,
+      title: model.isEditing ? "프로젝트 수정" : "프로젝트 추가",
+      saveTitle: model.isEditing ? "저장" : "추가",
+      hasChanges: model.hasChanges,
+      canSave: model.draft.isValid && (model.hasChanges || !model.isEditing),
+      isBusy: model.isWorking || projects.isUpdating,
+      errorMessage: model.errorMessage,
       detents: [.large],
-      delete: original.map { project in
+      delete: model.original.map { project in
         EntryDeletion(title: "프로젝트 지우기", message: "지운 프로젝트는 되돌릴 수 없어요") {
           await remove(project)
         }
@@ -73,36 +58,19 @@ struct ProjectSheet: View {
     .sheet(item: $adding) { target in
       switch target {
       case .app:
-        AppAddSheet(added: draft.relatedApps.map(\.url)) { app in
-          draft.relatedApps.append(app)
-          errorMessage = nil
+        AppAddSheet(added: model.draft.relatedApps.map(\.url)) { app in
+          model.addApp(app)
         }
       case .repository:
-        RepositoryAddSheet(added: repositoryNames) { names in
-          addRepositories(names)
+        RepositoryAddSheet(added: model.repositoryNames) { names in
+          model.addRepositories(names, connected: connected)
         }
       }
     }
-    .onChange(of: draft.name) { _, text in
-      let fixed = ProfileInput.line(text, max: ProjectLimits.name)
-      if fixed != text { draft.name = fixed }
-      errorMessage = nil
-    }
-    .onChange(of: counter.pending.isEmpty) { _, isEmpty in
-      guard isEmpty, !isClosing else { return }
-      let gotAny = repositoryNames.contains { name in
-        counter.isCounted(name) && counter.shown(GitHubRepository(fullName: name)).hasAnyCount
-      }
-      let message =
-        counter.failure.map { ProjectFailure.githubMessage(for: $0, step: .count) }
-        ?? (gotAny ? "기여 수를 셌어요" : "기여 수를 얻지 못한 저장소가 있어요")
-      AccessibilityNotification.Announcement(message).post()
-    }
-    .onAppear { if !isEditing { isNameFocused = true } }
-    .onDisappear {
-      isClosing = true
-      counter.cancel()
-    }
+    .onChange(of: model.draft.name) { model.fixName() }
+    .onChange(of: model.counter.pending.isEmpty) { model.announceCountResult() }
+    .onAppear { if !model.isEditing { isNameFocused = true } }
+    .onDisappear { model.close() }
     // 로그아웃 · 탈퇴로 세션이 끝났다
     .onChange(of: session.userID) { _, userID in
       if userID == nil { dismiss() }
@@ -113,7 +81,7 @@ struct ProjectSheet: View {
 
   private var nameSection: some View {
     Section {
-      TextField("프로젝트 이름", text: $draft.name)
+      TextField("프로젝트 이름", text: $model.draft.name)
         .focused($isNameFocused)
         .accessibilityLabel("이름, 필수")
     } header: {
@@ -123,22 +91,23 @@ struct ProjectSheet: View {
 
   private var periodSection: some View {
     Section {
-      periodRow("시작", value: draft.from, field: .from)
+      periodRow("시작", value: model.draft.from, field: .from)
       if expanded == .from {
-        wheel(selection: $draft.from, label: "시작")
+        wheel(selection: $model.draft.from, label: "시작")
       }
       Toggle("진행 중", isOn: inProgress)
-      if let to = draft.to {
+      if let to = model.draft.to {
         periodRow("끝", value: to, field: .to)
         if expanded == .to {
           wheel(
-            selection: Binding(get: { draft.to ?? to }, set: { draft.to = $0 }), label: "끝")
+            selection: Binding(get: { model.draft.to ?? to }, set: { model.draft.to = $0 }),
+            label: "끝")
         }
       }
     } header: {
       Text("작업 기간")
     } footer: {
-      if draft.isBackwards {
+      if model.draft.isBackwards {
         Text("끝은 시작과 같은 달이거나 그 뒤여야 해요").foregroundStyle(Color(.danger))
       }
     }
@@ -146,13 +115,13 @@ struct ProjectSheet: View {
 
   private var inProgress: Binding<Bool> {
     Binding(
-      get: { draft.to == nil },
+      get: { model.draft.to == nil },
       set: { isOn in
         animate {
-          draft.to = isOn ? nil : max(draft.from, .current())
+          model.setInProgress(isOn)
           if expanded == .to { expanded = nil }
         }
-        errorMessage = nil
+        model.errorMessage = nil
       })
   }
 
@@ -180,7 +149,7 @@ struct ProjectSheet: View {
     )
     .frame(maxWidth: .infinity)
     .listRowInsets(EdgeInsets())
-    .onChange(of: selection.wrappedValue) { errorMessage = nil }
+    .onChange(of: selection.wrappedValue) { model.errorMessage = nil }
   }
 
   /// 직접 넣는 전환은 0.25초이고 동작 줄이기를 켠 기기에서는 움직이지 않는다
@@ -196,17 +165,17 @@ struct ProjectSheet: View {
 
   private var appsSection: some View {
     Section {
-      ForEach(draft.relatedApps, id: \.url) { app in
+      ForEach(model.draft.relatedApps, id: \.url) { app in
         RelatedAppLabel(app: app, iconSize: 34)
           .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
-              draft.relatedApps.removeAll { $0.url == app.url }
+              model.removeApp(url: app.url)
             } label: {
               Label("빼기", systemImage: "minus.circle")
             }
           }
       }
-      if draft.relatedApps.count < ProjectLimits.items {
+      if model.draft.relatedApps.count < ProjectLimits.items {
         addRow("앱 추가") { adding = .app }
       }
     } header: {
@@ -216,52 +185,34 @@ struct ProjectSheet: View {
 
   private var repositoriesSection: some View {
     Section {
-      ForEach(draft.repositories, id: \.fullName) { repository in
+      ForEach(model.draft.repositories, id: \.fullName) { repository in
         RepositoryLabel(
-          repository: counter.shown(repository),
-          isCounting: counter.isCounting(repository.fullName),
-          countFailed: counter.isCounted(repository.fullName)
-            && !counter.shown(repository).hasAnyCount
+          repository: model.counter.shown(repository),
+          isCounting: model.counter.isCounting(repository.fullName),
+          countFailed: model.counter.isCounted(repository.fullName)
+            && !model.counter.shown(repository).hasAnyCount
         )
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
           Button(role: .destructive) {
-            draft.repositories.removeAll { $0.fullName == repository.fullName }
+            model.removeRepository(fullName: repository.fullName)
           } label: {
             Label("빼기", systemImage: "minus.circle")
           }
         }
       }
-      if draft.repositories.count < ProjectLimits.items {
+      if model.draft.repositories.count < ProjectLimits.items {
         addRow("저장소 추가") { adding = .repository }
       }
-      if connected, !recountNames.isEmpty, !counterIsBusy {
-        Button(counter.failure != nil || anyCounted ? "기여 수 다시 세기" : "기여 수 세기") {
-          counter.recount(recountNames)
+      if connected, !model.recountNames.isEmpty, !model.counterIsBusy {
+        Button(model.counter.failure != nil || model.anyCounted ? "기여 수 다시 세기" : "기여 수 세기") {
+          model.counter.recount(model.recountNames)
         }
       }
     } header: {
       Text("GitHub 저장소")
     } footer: {
-      if let note = countNote { Text(note) }
+      if let note = model.countNote { Text(note) }
     }
-  }
-
-  private var counterIsBusy: Bool { !counter.pending.isEmpty }
-  private var anyCounted: Bool { repositoryNames.contains { counter.isCounted($0) } }
-
-  /// 얻지 못한 칸이 있는 저장소(다시 세기 대상)
-  private var recountNames: [String] {
-    draft.repositories.filter { counter.isMissing($0) }.map(\.fullName)
-  }
-
-  private var countNote: String? {
-    if let failure = counter.failure {
-      return ProjectFailure.githubMessage(for: failure, step: .count)
-    }
-    if repositoryNames.contains(where: { counter.importRequired($0) }) {
-      return "세지 못한 저장소가 비공개 · 조직 저장소면 저장소 추가에서 다시 가져온 뒤 세어 주세요. 이름이 바뀌었으면 새 이름으로 넣어 주세요"
-    }
-    return nil
   }
 
   private func addRow(_ title: String, action: @escaping () -> Void) -> some View {
@@ -273,54 +224,13 @@ struct ProjectSheet: View {
     }
   }
 
-  private func addRepositories(_ names: [String]) {
-    let fresh = names.filter { !ProjectInput.isRepositoryAdded($0, in: repositoryNames) }
-    let room = max(ProjectLimits.items - draft.repositories.count, 0)
-    let taken = Array(fresh.prefix(room))
-    draft.repositories += taken.map { GitHubRepository(fullName: $0) }
-    errorMessage = nil
-    if connected { counter.count(taken) }
-  }
-
   // MARK: 저장 · 지우기
 
   private func save() async {
-    isWorking = true
-    errorMessage = nil
-    defer { isWorking = false }
-    // 세는 중이면 끝나기를 기다린다: 서버가 센 기록이 있어야 저장할 때 숫자가 붙는다(실패해도 저장한다)
-    await counter.settled(upTo: .seconds(8))
-    do {
-      try await projects.save(draft, replacing: original?.id)
-      dismiss()
-    } catch SessionError.signedOut {
-      dismiss()
-    } catch {
-      await fail(error)
-    }
+    if await model.save(using: projects) { dismiss() }
   }
 
   private func remove(_ project: Project) async {
-    isWorking = true
-    errorMessage = nil
-    defer { isWorking = false }
-    do {
-      try await projects.delete(id: project.id)
-      dismiss()
-    } catch SessionError.signedOut {
-      dismiss()
-    } catch {
-      await fail(error)
-    }
-  }
-
-  private func fail(_ error: Error) async {
-    if isEditing, ProjectFailure.isProjectGone(error) {
-      // 이미 지워졌거나 내 것이 아니다: 목록을 다시 받아 맞추고 닫는다
-      await projects.load()
-      dismiss()
-    } else {
-      errorMessage = ProjectFailure.saveMessage(for: error)
-    }
+    if await model.remove(project, using: projects) { dismiss() }
   }
 }
