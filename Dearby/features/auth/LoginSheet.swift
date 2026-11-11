@@ -90,8 +90,6 @@ struct LoginSheet: View {
     .disabled(model.appleNonce == nil)
   }
 
-  /// nonce를 받고 9분 뒤 다시 받는다. 받지 못하면 안내를 두고 10초 뒤 다시 해 본다(서버가 꺼 두었으면 버튼을 숨기고 멈춘다)
-
   // MARK: 공통
 
   private var credentialSource: CredentialSource {
