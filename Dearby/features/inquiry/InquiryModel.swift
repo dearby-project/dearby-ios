@@ -50,8 +50,8 @@ final class InquiryModel {
   func send(
     prefill: String, using session: SessionStore, dismiss: () -> Void, onSent: () -> Void
   ) async {
-    let email = email(prefill: prefill)
-    guard email.wholeMatch(of: /[^\s@]+@[^\s@]+\.[^\s@]+/) != nil else {
+    let address = email(prefill: prefill)
+    guard address.wholeMatch(of: /[^\s@]+@[^\s@]+\.[^\s@]+/) != nil else {
       errorMessage = "답장 받을 이메일 주소를 확인해 주세요"
       return
     }
@@ -62,7 +62,7 @@ final class InquiryModel {
       try await session.send(
         APIRequest(
           method: .post, path: "/v1/inquiries",
-          body: Payload(email: email, content: trimmedContent)))
+          body: Payload(email: address, content: trimmedContent)))
       dismiss()
       onSent()
     } catch let error as APIError {
