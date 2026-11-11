@@ -10,7 +10,7 @@ final class ConnectedEntryModel {
   private let savedPublic: Bool
   var isPublic: Bool
   private(set) var isWorking = false
-  var errorMessage: String?
+  private(set) var errorMessage: String?
 
   init(service: ProfileService, item: ProfileEntryItem) {
     self.service = service
@@ -20,6 +20,10 @@ final class ConnectedEntryModel {
   }
 
   var hasChanges: Bool { isPublic != savedPublic }
+
+  func clearError() {
+    errorMessage = nil
+  }
 
   func save(using profile: MyProfileStore, dismiss: () -> Void) async {
     isWorking = true

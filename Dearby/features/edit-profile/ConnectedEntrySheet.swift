@@ -39,6 +39,6 @@ struct ConnectedEntrySheet: View {
       }
       PublicToggleSection(isPublic: $model.isPublic)
     }
-    .onChange(of: model.isPublic) { model.errorMessage = nil }
+    .onChange(of: model.isPublic) { model.clearError() }
   }
 }
