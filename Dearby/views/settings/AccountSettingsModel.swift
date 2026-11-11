@@ -10,7 +10,7 @@ final class AccountSettingsModel {
     let message: String
   }
 
-  let identities = IdentityStore()
+  private(set) var identities = IdentityStore()
   /// 이 화면 동안 서버가 꺼 둔 것으로 알게 된 제공자(503 `PROVIDER_DISABLED`)
   private(set) var disabled: Set<SignInProvider> = []
   private(set) var isBusy = false
@@ -18,6 +18,10 @@ final class AccountSettingsModel {
 
   private static let linkFailure = "연결하지 못했어요. 다시 시도해 주세요"
   private static let retry = "잠시 뒤 다시 시도해 주세요"
+
+  func load(using session: SessionStore) async {
+    await identities.load(using: session)
+  }
 
   /// client id가 없는 제공자와 서버가 꺼 둔 제공자는 숨긴다
   func canLink(_ provider: SignInProvider, source: CredentialSource) -> Bool {
@@ -43,7 +47,7 @@ final class AccountSettingsModel {
         show("연결하지 못했어요", error.detail ?? "지금은 이 방법으로 연결할 수 없어요")
       case (409, _):
         // PROVIDER_ALREADY_LINKED는 목록이 낡았다는 뜻이다
-        await identities.load(using: session)
+        await load(using: session)
         show("연결하지 못했어요", error.detail ?? "이미 연결된 로그인이에요")
       default:
         show("연결하지 못했어요", error.detail ?? Self.linkFailure)
@@ -64,11 +68,11 @@ final class AccountSettingsModel {
     } catch let error as APIError {
       switch (error.status, error.code) {
       case (409, "LAST_SIGN_IN_METHOD"):
-        await identities.load(using: session)
+        await load(using: session)
         show("해제하지 못했어요", "유일한 로그인 수단이라 해제할 수 없어요. 다른 로그인 수단을 먼저 연결해 주세요")
       case (404, _):
         // 이미 끊겨 있다
-        await identities.load(using: session)
+        await load(using: session)
       default:
         show("해제하지 못했어요", error.detail ?? Self.retry)
       }

@@ -31,7 +31,7 @@ struct AccountSettingsView: View {
     .navigationTitle("계정")
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
-    .task(id: session.userID) { await model.identities.load(using: session) }
+    .task(id: session.userID) { await model.load(using: session) }
     .sheet(isPresented: $isChangingHandle) {
       if case .loaded(let me) = profile.status { ChangeHandleSheet(current: me.handle) }
     }
@@ -91,7 +91,7 @@ struct AccountSettingsView: View {
         ProgressView().frame(maxWidth: .infinity)
       case .failed:
         Button("연결된 로그인을 불러오지 못했어요. 다시 불러오기") {
-          Task { await model.identities.load(using: session) }
+          Task { await model.load(using: session) }
         }
       case .loaded(let items):
         ForEach(SignInProvider.displayOrder, id: \.rawValue) { provider in
