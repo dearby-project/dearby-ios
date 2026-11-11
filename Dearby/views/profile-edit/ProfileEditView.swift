@@ -124,7 +124,7 @@ private struct ProfileEditForm: View {
 
       ProfileEntrySections(
         profile: profile, sheet: $sheet,
-        onSwipeDelete: { model.delete($0, using: store, dismiss: { dismiss() }) })
+        onSwipeDelete: { model.delete($0, using: store) { dismiss() } })
 
       ProjectEditSection(
         status: projects.status, sheet: $sheet, onSwipeDelete: { deletingProject = $0 },
@@ -145,8 +145,7 @@ private struct ProfileEditForm: View {
       }
       ToolbarItem(placement: .confirmationAction) {
         Button("완료") {
-          model.isSaving = true
-          Task { await model.save(using: store) { dismiss() } }
+          model.save(using: store) { dismiss() }
         }
         .disabled(!canSave)
       }

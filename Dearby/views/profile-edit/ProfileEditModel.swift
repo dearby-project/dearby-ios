@@ -35,8 +35,8 @@ struct ProfileEditDraft: Equatable {
 final class ProfileEditModel {
   var draft: ProfileEditDraft
   private let baseline: ProfileEditDraft
-  /// 누르는 쪽에서 먼저 켜 둔다(Task가 돌기 전 또 눌리지 않게)
-  var isSaving = false
+  /// 작업을 시작하는 함수가 Task를 띄우기 전에 켠다(Task가 돌기 전 또 눌리지 않게)
+  private(set) var isSaving = false
   var failure: String?
 
   init(profile: MyProfile) {
@@ -74,22 +74,24 @@ final class ProfileEditModel {
 
   // MARK: 저장
 
-  /// 부르기 전에 `isSaving`을 켜 둔다
-  func save(using store: MyProfileStore, dismiss: @escaping () -> Void) async {
-    defer { isSaving = false }
-    guard isDirty else { return dismiss() }
-    let next = draft.normalized
-    do {
-      try await store.update { _ in
-        ProfilePatch(
-          name: next.name, job: next.job, jobPublic: next.jobPublic, bio: next.bio,
-          bioPublic: next.bioPublic)
+  func save(using store: MyProfileStore, dismiss: @escaping () -> Void) {
+    isSaving = true
+    Task {
+      defer { isSaving = false }
+      guard isDirty else { return dismiss() }
+      let next = draft.normalized
+      do {
+        try await store.update { _ in
+          ProfilePatch(
+            name: next.name, job: next.job, jobPublic: next.jobPublic, bio: next.bio,
+            bioPublic: next.bioPublic)
+        }
+        dismiss()
+      } catch SessionError.signedOut {
+        dismiss()
+      } catch {
+        fail(error, store: store, dismiss: dismiss)
       }
-      dismiss()
-    } catch SessionError.signedOut {
-      dismiss()
-    } catch {
-      fail(error, store: store, dismiss: dismiss)
     }
   }
 
