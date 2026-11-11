@@ -17,7 +17,10 @@ nonisolated struct Program: Decodable, Hashable, Identifiable, Sendable {
   let logo: ProgramImage?
   let websiteUrl: String?
   let tags: [ProgramTag]
-  let organization: Organization
+  /// 조직이 연 프로그램의 주최 조직. 사용자가 직접 연 프로그램은 없다(nil)
+  let organization: Organization?
+  /// 주최자. 사용자가 연 프로그램에서 주최 줄에 쓴다(없거나 모양이 달라도 프로그램 전체는 읽는다)
+  let host: ProgramHost?
   /// 활동 개수(프로그램 화면의 개수 줄에 쓴다). 응답에 없으면 nil
   let activityCounts: ActivityCounts?
   /// 최근 활동 날짜 `yyyy-MM-dd`. 활동이 없으면 nil
@@ -35,15 +38,29 @@ nonisolated struct Program: Decodable, Hashable, Identifiable, Sendable {
     logo = try container.decodeIfPresent(ProgramImage.self, forKey: .logo)
     websiteUrl = try container.decodeIfPresent(String.self, forKey: .websiteUrl)
     tags = try container.decodeIfPresent([ProgramTag].self, forKey: .tags) ?? []
-    organization = try container.decode(Organization.self, forKey: .organization)
+    organization = try container.decodeIfPresent(Organization.self, forKey: .organization)
+    host = try? container.decodeIfPresent(ProgramHost.self, forKey: .host)
     activityCounts = try container.decodeIfPresent(ActivityCounts.self, forKey: .activityCounts)
     latestActivityDate = try container.decodeIfPresent(String.self, forKey: .latestActivityDate)
   }
 
   private enum CodingKeys: String, CodingKey {
     case id, name, kind, mode, description, brandColor, cover, logo, websiteUrl, tags, organization,
+      host,
       activityCounts, latestActivityDate
   }
+}
+
+nonisolated extension Program {
+  /// 주최 줄에 쓰는 이름: 조직 → 주최자. 둘 다 없으면 nil이고 주최 줄을 숨긴다
+  var hostName: String? {
+    (organization?.name ?? host?.name).flatMap { $0.isEmpty ? nil : $0 }
+  }
+}
+
+/// 프로그램의 주최자. 이름만 읽는다(`type`은 `ORGANIZATION` · `USER`이지만 앱은 쓰지 않는다)
+nonisolated struct ProgramHost: Decodable, Hashable, Sendable {
+  let name: String?
 }
 
 /// 커버 · 로고 이미지. 크기는 저해상도 이미지를 가릴 때 쓴다

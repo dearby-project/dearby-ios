@@ -72,9 +72,9 @@ nonisolated enum ActivityLabels {
     return parts.joined(separator: ", ")
   }
 
-  /// `조직 · 프로그램`
+  /// `조직 · 프로그램`(주최 이름이 없으면 프로그램 이름만)
   static func hostLine(_ program: Program) -> String {
-    "\(program.organization.name) · \(program.name)"
+    program.hostName.map { "\($0) · \(program.name)" } ?? program.name
   }
 
   // MARK: 날짜 소제목으로 묶기
