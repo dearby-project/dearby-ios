@@ -74,7 +74,9 @@ struct AccountSettingsView: View {
       .dearbyRowSurface()
     case .failed:
       Section {
-        Button("프로필을 불러오지 못했어요. 다시 불러오기") { Task { await profile.load() } }
+        DearbyFailureRow(message: "프로필을 불러오지 못했어요", retryTitle: "다시 불러오기") {
+          Task { await profile.load() }
+        }
       }
       .dearbyRowSurface()
     case .missing, .unknown, .loading:
@@ -90,7 +92,7 @@ struct AccountSettingsView: View {
       case .loading:
         ProgressView().frame(maxWidth: .infinity)
       case .failed:
-        Button("연결된 로그인을 불러오지 못했어요. 다시 불러오기") {
+        DearbyFailureRow(message: "연결된 로그인을 불러오지 못했어요", retryTitle: "다시 불러오기") {
           Task { await model.load(using: session) }
         }
       case .loaded(let items):

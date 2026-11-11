@@ -77,14 +77,8 @@ struct ActivityDetailView: View {
         .listRowInsets(.dearbyRow)
       case .failed(let message):
         Section {
-          VStack(alignment: .leading, spacing: 10) {
-            Text(message).font(.dearby(.body)).foregroundStyle(Color(.textSecondary))
-            Button("다시 시도") { Task { await store.load(using: session) } }
-              .buttonStyle(.bordered)
-          }
-          .listRowSeparator(.hidden)
+          DearbyFailureRow(message: message) { Task { await store.load(using: session) } }
         }
-        .listRowInsets(.dearbyRow)
       }
     }
     .listStyle(.plain)
