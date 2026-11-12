@@ -3,23 +3,29 @@ import SwiftUI
 /// 활동 상세(시안 ③ ④): `GET /v1/activities/{id}` 응답으로 서버가 주는 것만 그린다(머리 → 일정 → 자격 → 장소 → 주최 → 구분 → 참여비 · 혜택).
 /// 목록에서 열었으면 이미 가진 요약으로 머리를 먼저 그리고 응답이 오면 나머지를 채운다. 없는 활동(404)은 빈 상태 하나만 둔다.
 /// 구분이 있으면 머리의 구분 줄에서 묶음마다 항목을 고르고, 화면의 값은 고른 항목으로 해석한 것이다(시안 ③-c ~ ③-i).
-/// 고른 항목은 이 화면에만 있다(담기와 함께 저장하는 것은 다음 차례). 고른 뒤 값이 달라진 칸은 아래 토스트로 알린다(③-i).
+/// 머리 아래 행동 줄에서 지원함 · 찜으로 담고 바꾸고 뺀다(`ActivitySaveModel`, 로그아웃 상태면 로그인 시트를 거쳐 이어 담는다).
+/// 담긴 활동이면 고른 구분은 내 기록의 것이고, 담긴 뒤 구분을 바꾸면 기록도 바꾼다. 고른 뒤 값이 달라진 칸은 아래 토스트로 알린다(③-i).
 /// 모집 중이면 아래에 떠 있는 버튼이 신청 링크(없으면 공식 안내)를, 아니면 공식 안내를 연다.
 /// 이 화면은 `NavigationStack` 안에 push한다(탭 막대는 숨긴다). 캘린더 · 겹침 확인 · 지도는 이슈 #19의 다음 차례
 struct ActivityDetailView: View {
   @Environment(SessionStore.self) private var session
   @Environment(\.openURL) private var openURL
+  @Environment(\.openLogin) private var openLogin
   @State private var store: ActivityDetailStore
+  @State private var saving: ActivitySaveModel
   @State private var program: PushedProgram?
-  /// 고른 구분 항목 id(묶음마다 하나까지)
-  @State private var chosen: Set<String> = []
   @State private var toast: ToastMessage?
+  /// 선발 결과를 남긴 지원함을 빼기 전에 묻는다
+  @State private var confirmsRemoval = false
   private let summary: ActivitySummary?
 
   init(destination: ActivityDestination) {
     _store = State(initialValue: ActivityDetailStore(id: destination.id))
+    _saving = State(initialValue: ActivitySaveModel(activityID: destination.id))
     summary = destination.summary
   }
+
+  private var chosen: Set<String> { saving.chosen }
 
   var body: some View {
     ZStack {
@@ -52,6 +58,11 @@ struct ActivityDetailView: View {
     .dearbyLeadingTitle("활동")
     .toolbarVisibility(.hidden, for: .tabBar)
     .task { await store.load(using: session) }
+    // 로그인 · 로그아웃 · 계정 바뀜마다 내 기록을 다시 묻는다
+    .task(id: session.userID) { await saving.load(using: session) }
+    .onChange(of: saving.failure) { _, failure in
+      if let failure { toast = failure }
+    }
   }
 
   private var head: ActivityHead? {
@@ -71,6 +82,7 @@ struct ActivityDetailView: View {
           }
           .listRowInsets(.dearbyRow)
           .listRowSeparator(.hidden)
+          saveRow
         }
       }
       switch store.status {
@@ -106,27 +118,74 @@ struct ActivityDetailView: View {
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
     .navigationDestination(item: $program) { ProgramDetailView(destination: $0.destination) }
-    .refreshable { await store.load(using: session) }
+    .refreshable {
+      async let activity: Void = store.load(using: session)
+      async let mine: Void = saving.load(using: session)
+      _ = await (activity, mine)
+    }
+  }
+
+  // MARK: 담기
+
+  /// 행동 줄(시안 ③ ④). 캘린더 연동 칸은 캘린더 차례에 더한다
+  private var saveRow: some View {
+    ActivitySaveButton(
+      saveType: saving.saveType, isBusy: saving.isBusy, save: save, remove: requestRemoval
+    )
+    .padding(.top, 12)
+    .listRowInsets(.dearbyRow)
+    .listRowSeparator(.hidden)
+    .confirmationDialog("내 활동에서 뺄까요?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+      Button("빼기", role: .destructive) { Task { await saving.remove(using: session) } }
+    } message: {
+      Text("남긴 선발 결과도 함께 지워져요")
+    }
+  }
+
+  /// 로그인했으면 바로 담고, 아니면 로그인 시트를 거쳐 이어 담는다
+  private func save(_ saveType: MySaveType) {
+    let saving = saving
+    let session = session
+    if session.userID != nil {
+      Task { await saving.save(saveType, using: session) }
+    } else {
+      openLogin { Task { await saving.saveAfterLogin(saveType, using: session) } }
+    }
+  }
+
+  /// 선발 결과를 남긴 지원함은 다시 담아도 돌아오지 않으니 묻고, 아니면 바로 뺀다
+  private func requestRemoval() {
+    if saving.hasStageRecords {
+      confirmsRemoval = true
+    } else {
+      Task { await saving.remove(using: session) }
+    }
   }
 
   // MARK: 구분 고르기
 
   private func picker(_ groups: [ActivityTrackGroup<ActivityTrackSummary>]) -> ActivityTrackPicker {
     ActivityTrackPicker(groups: groups, chosen: chosen) { choice in
-      guard let choice else {
-        chosen = []
-        return
-      }
       let before = chosen
-      chosen = before.subtracting(choice.group.tracks.map(\.id)).union([choice.trackID])
+      let after =
+        choice.map {
+          before.subtracting($0.group.tracks.map(\.id)).union([$0.trackID])
+        } ?? []
       // 요약만 있을 때(상세를 받기 전) 고르면 값이 아직 없어 알릴 것도 없다
-      guard case .loaded(let activity) = store.status,
-        let track = choice.group.tracks.first(where: { $0.id == choice.trackID })
-      else { return }
-      if let message = ActivityChoices.changeMessage(
-        activity, from: before, to: chosen, basis: "\(track.name) \(choice.group.name)")
-      {
-        toast = ToastMessage(message)
+      let message: String? =
+        if let choice, case .loaded(let activity) = store.status,
+          let track = choice.group.tracks.first(where: { $0.id == choice.trackID })
+        {
+          ActivityChoices.changeMessage(
+            activity, from: before, to: after, basis: "\(track.name) \(choice.group.name)")
+        } else {
+          nil
+        }
+      // 담긴 활동은 기록을 바꾼 뒤에 알린다(실패하면 되돌아가고 실패 토스트가 뜬다)
+      Task {
+        if await saving.choose(after, using: session), let message {
+          toast = ToastMessage(message)
+        }
       }
     }
   }
