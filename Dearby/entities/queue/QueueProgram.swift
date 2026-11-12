@@ -16,12 +16,6 @@ nonisolated struct QueueProgram: Hashable, Identifiable, Sendable {
     let text: String
   }
 
-  /// 전면 이미지가 없을 때 쓰는 바탕: 브랜드 색 위에 흰 상자의 로고
-  enum Cover: Hashable, Sendable {
-    case image(String)
-    case brand(hex: UInt32)
-  }
-
   let id: String
   /// 서버 프로그램 종류(`BOOTCAMP` 등)
   let kind: String
@@ -29,15 +23,10 @@ nonisolated struct QueueProgram: Hashable, Identifiable, Sendable {
   let organization: String
   /// 에셋 이름(`Queue/Logo13`)
   var logo: String?
-  let cover: Cover
+  /// 카드 바탕의 브랜드 색(`#RRGGBB`). 예시는 이미지를 쓰지 않고 색 바탕 위에 흰 상자의 로고나 첫 글자를 둔다
+  let color: String
   var tags: [Tag] = []
   let reasons: [Reason]
   /// 카드의 마감 캡슐 글. 서버가 줄 값이라 예시는 만든 글을 그대로 둔다(모집 예정은 "D-55"처럼 마감 없이)
   var deadlineText: String?
-}
-
-nonisolated extension QueueProgram.Cover {
-  var assetName: String? {
-    if case .image(let name) = self { name } else { nil }
-  }
 }

@@ -48,7 +48,7 @@ struct HomeView: View {
     let signedIn = session.userID != nil
     return Section {
       QueueEntryCard(
-        covers: queue.programs.compactMap(\.cover.assetName),
+        programs: queue.programs,
         subtitle: signedIn
           ? "프로그램 \(queue.total)개 중 \(queue.seen)개 봤어요" : "나에게 맞는 활동을 골라 드려요",
         isSignedIn: signedIn

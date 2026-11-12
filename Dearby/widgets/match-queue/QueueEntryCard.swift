@@ -3,7 +3,7 @@ import SwiftUI
 /// 홈 맨 위의 오늘의 맞춤 대기열 카드(시안 ① ②). 로그인했으면 커버 더미와 본 수이고 누르면 대기열을 연다.
 /// 로그인하지 않았으면 반짝이 타일과 로그인 안내이고 카드 어디를 눌러도 로그인 시트가 열린다(`action`이 그 일을 한다)
 struct QueueEntryCard: View {
-  let covers: [String]
+  let programs: [QueueProgram]
   /// 둘째 줄 글
   let subtitle: String
   /// 로그아웃 상태: 커버 대신 반짝이 타일, 오른쪽에 로그인 버튼 모양
@@ -59,10 +59,8 @@ struct QueueEntryCard: View {
   /// 커버 더미: 34×44 세 장이 12씩 겹친다
   private var coverStack: some View {
     HStack(spacing: -12) {
-      ForEach(Array(covers.prefix(3).enumerated()), id: \.offset) { _, name in
-        Image(name)
-          .resizable()
-          .scaledToFill()
+      ForEach(programs.prefix(3)) { program in
+        QueueCoverTile(program: program, logoSize: 18)
           .frame(width: 34, height: 44)
           .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
           .overlay(

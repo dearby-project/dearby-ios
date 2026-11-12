@@ -1,0 +1,31 @@
+import SwiftUI
+
+/// 대기열 카드의 바탕: 브랜드 색 위에 흰 상자의 로고(없으면 조직 첫 글자). 예시 카드는 이미지를 쓰지 않는다.
+/// `logoSize`는 흰 상자의 한 변이고 칸 크기는 부르는 쪽이 정한다
+struct QueueCoverTile: View {
+  let program: QueueProgram
+  let logoSize: CGFloat
+
+  var body: some View {
+    ZStack {
+      (HexColor(program.color)?.color ?? Color(.tealFill))
+      RoundedRectangle(cornerRadius: logoSize * 0.2, style: .continuous)
+        .fill(.white)
+        .frame(width: logoSize, height: logoSize)
+        .overlay {
+          if let logo = program.logo {
+            Image(logo)
+              .resizable()
+              .scaledToFit()
+              .padding(logoSize * 0.14)
+          } else {
+            Text(String(program.organization.prefix(1)))
+              .font(.system(size: logoSize * 0.5, weight: .bold))
+              .foregroundStyle(Color(.tealFill))
+          }
+        }
+        .shadow(color: .black.opacity(0.18), radius: logoSize * 0.12, y: logoSize * 0.08)
+    }
+    .accessibilityHidden(true)
+  }
+}
