@@ -28,12 +28,8 @@ struct MatchQueueView: View {
     }
     .task {
       guard model.stage == .intro else { return }
-      if reduceMotion {
-        withTransaction(Transaction(animation: nil)) { isStacked = true }
-      } else {
-        try? await Task.sleep(for: .milliseconds(60))
-        isStacked = true
-      }
+      try? await Task.sleep(for: .milliseconds(60))
+      isStacked = true
     }
   }
 
@@ -141,7 +137,7 @@ struct MatchQueueView: View {
             .accessibilityHidden(true)
         }
         QueueProgramCard(
-          program: program, onOpen: model.openDetail, onFollow: { leave(.like) },
+          program: program, onOpen: { open(program) }, onFollow: { leave(.like) },
           onSkip: skip, onDismiss: { leave(.dismiss) }
         )
         .id(program.id)
@@ -200,13 +196,23 @@ struct MatchQueueView: View {
     flyAway { model.leave(signal, animated: !reduceMotion) }
   }
 
-  /// 날아가는 동안 두 번 넘기지 않는다. 날아가기가 끝나면 다음 카드로 간다
+  /// 두 번 누르기를 기다리느라 늦게 온 누르기가 이미 넘어간 카드의 시트를 열지 않게 한다
+  private func open(_ program: QueueProgram) {
+    guard model.current?.id == program.id else { return }
+    model.openDetail()
+  }
+
+  /// 날아가는 동안 두 번 넘기지 않는다. 날아가기가 끝나면 다음 카드로 간다(동작 줄이기면 움직임 없이 바로)
   private func flyAway(_ change: () -> Void) {
     guard !model.isLeaving else { return }
+    if reduceMotion {
+      change()
+      return
+    }
     withAnimation(.easeIn(duration: 0.2)) {
       change()
     } completion: {
-      model.finishLeaving()
+      withAnimation(.easeOut(duration: 0.1)) { model.finishLeaving() }
     }
   }
 }

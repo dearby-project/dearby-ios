@@ -45,7 +45,7 @@ struct QueueProgramCard: View {
               .font(.system(size: 16, weight: .semibold))
               .foregroundStyle(.white)
               .frame(width: 36, height: 36)
-              .background(.white.opacity(0.22), in: Circle())
+              .glassEffect(.regular, in: .circle)
           }
           .accessibilityLabel("자세히")
         }
@@ -64,6 +64,7 @@ struct QueueProgramCard: View {
           ], startPoint: .top, endPoint: .bottom))
     }
     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    .shadow(color: Color(.cardShadow), radius: 10, y: 4)
     .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     .onTapGesture(count: 2, perform: onFollow)
     .onTapGesture(perform: onOpen)
@@ -74,13 +75,21 @@ struct QueueProgramCard: View {
     )
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(program.title), \(program.organization)")
-    .accessibilityValue(program.deadlineText ?? "")
+    .accessibilityValue(spokenDetails)
     .accessibilityAddTraits(.isButton)
     .accessibilityAction(named: "자세히", onOpen)
     .accessibilityAction(named: "팔로우", onFollow)
     .accessibilityAction(named: "건너뛰기", onSkip)
     .accessibilityAction(named: "관심 없음", onDismiss)
     .accessibilityAction(.default, onOpen)
+  }
+
+  /// 화면 읽기에는 종류 · 태그 · 마감까지 한 덩어리로 읽는다
+  private var spokenDetails: String {
+    var parts = [ProgramKind.label(for: program.kind)].compactMap { $0 }
+    parts += program.tags.map { [$0.label, $0.text].compactMap { $0 }.joined(separator: " ") }
+    if let deadline = program.deadlineText { parts.append(deadline) }
+    return parts.joined(separator: ", ")
   }
 
   private var kindLine: some View {
@@ -104,7 +113,7 @@ struct QueueProgramCard: View {
     .foregroundStyle(.white)
     .padding(.horizontal, 11)
     .frame(height: 30)
-    .background(.white.opacity(0.22), in: Capsule())
+    .glassEffect(.regular, in: .capsule)
     .lineLimit(1)
   }
 }
