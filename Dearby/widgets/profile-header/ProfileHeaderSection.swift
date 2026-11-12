@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// `List` 안에 놓는 프로필 머리(시안 ㉗-a · ㉗-i): 이니셜 원 옆에 이름 · @핸들 · 직업, 아래 소개(3줄까지)와 가입 시기,
+/// `List` 안에 놓는 프로필 머리(시안 ㉗-a · ㉗-i): 사진(없으면 이니셜 원) 옆에 이름 · @핸들 · 직업, 아래 소개(3줄까지)와 가입 시기,
 /// 그 아래 "연락처"와 "SNS" 두 묶음의 로고 버튼 줄. 보일 칸이 없는 묶음은 라벨도 그리지 않는다.
 /// 가입 시기(`joinedAt`)는 내 프로필에만 있다(다른 사람 프로필에는 가입일이 오지 않는다).
 /// 서비스 로고는 라이트 검정 · 다크 흰색 단색이고(각 회사 지침), 사용자가 넣은 링크는 링크 기호다.
@@ -13,7 +13,7 @@ struct ProfileHeaderSection: View {
     Section {
       VStack(alignment: .leading, spacing: 0) {
         HStack(spacing: 16) {
-          DearbyAvatar(name: profile.name)
+          DearbyAvatar(name: profile.name, imageURL: profile.imageUrl)
           VStack(alignment: .leading, spacing: 2) {
             Text(profile.name)
               .font(.dearby(.title))

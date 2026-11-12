@@ -49,6 +49,8 @@ nonisolated protocol ProfileContent {
   var socialLinks: [SocialLink] { get }
   var links: [ProfileLink] { get }
   var contacts: [Contact] { get }
+  /// 프로필 사진의 공개 주소. 사진이 없거나 서버에 공개 주소 설정이 없으면 `nil`
+  var imageUrl: URL? { get }
 }
 
 /// 내 프로필(`GET /v1/profiles/me`). 모든 항목과 공개 여부가 온다
@@ -64,6 +66,7 @@ nonisolated struct MyProfile: ProfileContent, Decodable, Equatable, Sendable {
   let contacts: [Contact]
   /// 프로필을 만든 시각
   let joinedAt: Date
+  let imageUrl: URL?
 }
 
 /// 다른 사람의 교환 전 프로필(`GET /v1/profiles/{handle}`, 토큰 없이). 주인이 공개로 켠 항목만 온다
@@ -75,6 +78,7 @@ nonisolated struct PublicProfile: ProfileContent, Decodable, Equatable, Sendable
   let socialLinks: [SocialLink]
   let links: [ProfileLink]
   let contacts: [Contact]
+  let imageUrl: URL?
 }
 
 extension MyProfile {
