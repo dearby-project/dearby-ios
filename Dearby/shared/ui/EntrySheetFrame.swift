@@ -51,8 +51,7 @@ struct EntrySheetFrame<Content: View>: View {
         }
       }
       .font(.dearby(.body))
-      .navigationTitle(title)
-      .navigationBarTitleDisplayMode(.inline)
+      .dearbyLeadingTitle(title)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("취소") {

@@ -29,8 +29,7 @@ struct ProfileEditView: View {
         ProgressView()
       }
     }
-    .navigationTitle("프로필 수정")
-    .navigationBarTitleDisplayMode(.inline)
+    .dearbyLeadingTitle("프로필 수정")
     .toolbarVisibility(.hidden, for: .tabBar)
     // 설정에서 바로 들어왔거나 내 프로필 탭의 요청이 취소됐으면 프로젝트 목록을 아직 못 받았을 수 있다
     .task {

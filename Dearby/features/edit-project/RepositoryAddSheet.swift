@@ -139,8 +139,9 @@ struct RepositoryAddSheet: View {
       }
     } else if let error = model.catalog.firstError, model.catalog.items.isEmpty {
       Section {
-        Text(ProjectFailure.githubMessage(for: error, step: .list)).foregroundStyle(Color(.danger))
-        Button("다시 시도") { Task { await model.catalog.retryFirst(using: session) } }
+        DearbyFailureRow(message: ProjectFailure.githubMessage(for: error, step: .list)) {
+          Task { await model.catalog.retryFirst(using: session) }
+        }
       }
     } else {
       if !model.catalog.items.isEmpty {

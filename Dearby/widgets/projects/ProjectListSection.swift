@@ -27,7 +27,7 @@ struct ProjectListSection: View {
           }
         }
       case .failed:
-        Button("프로젝트를 다시 불러오기", action: reload)
+        DearbyFailureRow(message: "프로젝트를 불러오지 못했어요", retryTitle: "다시 불러오기", retry: reload)
       case .unknown, .loading:
         ProgressView()
           .frame(maxWidth: .infinity)
