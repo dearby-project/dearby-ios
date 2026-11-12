@@ -141,9 +141,9 @@ struct HomeView: View {
       case .loaded:
         DearbySectionTitleRow(title: title)
         Section {
-          ForEach(mine.items) { activity in
-            NavigationLink(value: ActivityDestination(activity)) {
-              ActivityRow(activity: activity, style: .mine)
+          ForEach(mine.items) { item in
+            NavigationLink(value: ActivityDestination(item.activity)) {
+              MyActivityRow(item: item)
             }
             .listRowInsets(.dearbyRow)
           }
