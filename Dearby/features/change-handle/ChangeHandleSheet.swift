@@ -21,8 +21,7 @@ struct ChangeHandleSheet: View {
         }
       }
       .font(.dearby(.body))
-      .navigationTitle("핸들 바꾸기")
-      .navigationBarTitleDisplayMode(.inline)
+      .dearbyLeadingTitle("핸들 바꾸기")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("취소") { dismiss() }.disabled(model.isSaving)

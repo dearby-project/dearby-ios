@@ -33,6 +33,18 @@ struct ProgramDetailView: View {
         ContentUnavailableView("찾을 수 없는 프로그램이에요", systemImage: "questionmark.folder")
           .background(Color(.screenBackground))
       }
+      // 요약 없이 바로 열었다가(링크) 못 받았으면 보여 줄 것이 없어 화면 전체가 실패다
+      if case .failed(let message) = detail.status, summary == nil {
+        ContentUnavailableView {
+          Label("프로그램을 불러오지 못했어요", systemImage: "wifi.exclamationmark")
+        } description: {
+          Text(message)
+        } actions: {
+          Button("다시 시도") { Task { await load() } }
+            .buttonStyle(.borderedProminent)
+        }
+        .background(Color(.screenBackground))
+      }
     }
     .background(Color(.screenBackground))
     .navigationTitle("")
@@ -62,10 +74,6 @@ struct ProgramDetailView: View {
       }
       if !detail.isNotFound {
         switch detail.status {
-        case .failed(let message) where summary == nil:
-          Section {
-            DearbyFailureRow(message: message) { Task { await load() } }
-          }
         case .loading where summary == nil:
           loadingRow
         default:
