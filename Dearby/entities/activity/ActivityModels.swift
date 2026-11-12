@@ -269,7 +269,7 @@ nonisolated struct ActivityTrackSummary: Decodable, Hashable, Identifiable, Send
   let place: ActivityPlace?
 }
 
-/// 상세의 구분 항목: 기본값을 덮어쓰는 값(`overrides`)을 그대로 가진다. 고르기와 해석은 활동 상세 이슈가 한다
+/// 상세의 구분 항목: 기본값을 덮어쓰는 값(`overrides`)을 그대로 가진다. 고른 항목으로 정한 값은 `Activity.resolved`
 nonisolated struct ActivityTrack: Decodable, Hashable, Identifiable, Sendable {
   let id: String
   let name: String
