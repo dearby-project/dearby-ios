@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 맞춤 대기열의 프로그램 카드(시안 ㉒ "소개팅 앱 카드식"): 브랜드 색 바탕 위쪽에 흰 상자의 로고, 아래 스크림(검정 0 → 85%) 위에
-/// 종류 · 조직 → 프로그램 이름 28/700 → 유리 태그 칩 → 마감 캡슐과 ⓘ.
+/// 종류 · 조직 → 프로그램 이름 26/700(글자 계층 title) → 유리 태그 칩 → 마감 캡슐과 ⓘ.
 /// 누르기와 두 번 누르기와 위로 쓸기는 부르는 쪽이 받을 동작으로 넘긴다. 화면 읽기에는 한 덩어리로 읽고
 /// 자세히 · 팔로우 · 건너뛰기 · 관심 없음을 동작으로 제공한다(두 번 탭이 '활성화'인 화면 읽기에서는 제스처가 닿지 않는다)
 struct QueueProgramCard: View {
@@ -18,7 +18,7 @@ struct QueueProgramCard: View {
       VStack(alignment: .leading, spacing: 8) {
         kindLine
         Text(program.title)
-          .font(.system(size: 28, weight: .bold))
+          .font(.dearby(.title))
           .lineSpacing(0)
           .fixedSize(horizontal: false, vertical: true)
         if !program.tags.isEmpty {
