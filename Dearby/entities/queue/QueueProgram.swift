@@ -23,7 +23,9 @@ nonisolated struct QueueProgram: Hashable, Identifiable, Sendable {
   let organization: String
   /// 에셋 이름(`Queue/Logo13`)
   var logo: String?
-  /// 카드 바탕의 브랜드 색(`#RRGGBB`). 예시는 이미지를 쓰지 않고 색 바탕 위에 흰 상자의 로고나 첫 글자를 둔다
+  /// 전면 커버 에셋 이름(`Queue/Cover13`). 없으면 브랜드 색 바탕 위에 흰 상자의 로고(웹 sample과 같은 짝)
+  var cover: String?
+  /// 커버가 없을 때의 바탕 색(`#RRGGBB`)
   let color: String
   var tags: [Tag] = []
   let reasons: [Reason]
