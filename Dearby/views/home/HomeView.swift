@@ -5,12 +5,11 @@ import SwiftUI
 /// 날짜 소제목(마감일 · 시작일, 서울 날짜)으로 묶는다. 목록 끝에서 다음 쪽을 이어 받고 아래로 당겨 셋을 다시 받는다.
 /// 공개 목록의 행을 누르면 활동 상세로 줌 전환으로 간다(내 활동 행은 같은 활동이 공개 목록에도 있을 수 있어 기본 push).
 ///
-/// 비는 경우: 묶음마다 한 줄 빈 표시를 둔다(전체 빈 상태는 없다). 로그아웃 상태의 내 활동은 빈 표시 자리에 로그인 줄을 둔다.
+/// 비는 경우: 묶음마다 한 줄 빈 표시를 둔다(전체 빈 상태는 없다). 로그아웃 상태의 내 활동도 같은 빈 표시이고 로그인 안내는 맞춤 대기열 카드가 맡는다(시안 ②).
 /// 실패는 그 묶음 자리에 다시 시도 줄을, 불러오는 중은 자리 표시 행을 둔다.
 /// 맞춤 대기열 카드(#17)는 이 목록 위에 붙는다(`List`의 첫 `Section`들)
 struct HomeView: View {
   @Environment(SessionStore.self) private var session
-  @Environment(\.openLogin) private var openLogin
   @State private var open = ActivityFeedStore(recruitmentStatus: .open)
   @State private var upcoming = ActivityFeedStore(recruitmentStatus: .upcoming)
   @State private var mine = MyActivitiesStore()
@@ -101,13 +100,13 @@ struct HomeView: View {
     }
   }
 
-  /// 내 활동: 로그아웃이면 로그인 줄, 아니면 받은 상태대로. 서버가 정한 순서(참여 중 → 대기 중 → 선발 중 → 찜 → 끝남)를 그대로 쓴다
+  /// 내 활동: 로그아웃이면 빈 표시(로그인 안내는 맞춤 대기열 카드가 맡는다), 아니면 받은 상태대로. 서버가 정한 순서(참여 중 → 대기 중 → 선발 중 → 찜 → 끝남)를 그대로 쓴다
   @ViewBuilder
   private var mySections: some View {
     let title = "내 활동"
     if session.userID == nil {
       DearbySectionTitleRow(title: title)
-      Section { HomeLoginLine(systemImage: Self.myIcon, login: { openLogin() }) }
+      Section { HomeEmptyLine(text: "아직 참여 중인 활동이 없어요", systemImage: Self.myIcon) }
     } else {
       switch mine.status {
       case .loaded where mine.items.isEmpty:
@@ -192,26 +191,6 @@ private struct HomeEmptyLine: View {
       .frame(maxWidth: .infinity)
       .listRowInsets(.dearbyRow)
       .listRowSeparator(.hidden)
-  }
-}
-
-/// 로그아웃 상태의 내 활동 묶음: 빈 표시와 같은 아이콘 아래에 로그인 버튼 한 줄
-private struct HomeLoginLine: View {
-  let systemImage: String
-  let login: () -> Void
-
-  var body: some View {
-    VStack(spacing: 12) {
-      Image(systemName: systemImage)
-        .font(.largeTitle)
-        .foregroundStyle(Color(.textSecondary))
-        .accessibilityHidden(true)
-      Button("로그인하고 내 활동 보기", action: login)
-        .buttonStyle(.bordered)
-    }
-    .frame(maxWidth: .infinity)
-    .listRowInsets(.dearbyRow)
-    .listRowSeparator(.hidden)
   }
 }
 
