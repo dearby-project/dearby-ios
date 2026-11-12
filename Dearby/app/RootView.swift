@@ -12,8 +12,8 @@ struct RootView: View {
   @AppStorage(ThemeMode.storageKey) private var themeMode = ThemeMode.system
   /// 로그인 시트가 화면에 있는 동안(닫히는 중 포함). 두 시트가 겹쳐 뜨지 않게 한다
   @State private var isLoginSheetOnScreen = false
-  /// 로그인 직후 프로필이 없다고 나왔을 때 로그인 시트가 닫히면 만들기 시트를 연다
-  @State private var createProfileAfterLogin = false
+  /// 로그인 직후 프로필 확인이 끝났다. 로그인 시트도 다 닫혔으면 로그인 뒤 할 일(`finishLogin`)을 한다
+  @State private var loginProfileChecked = false
 
   var body: some View {
     @Bindable var router = router
@@ -90,32 +90,40 @@ struct RootView: View {
     projects.reset()
     guard current != nil else {
       router.isCreateProfileSheetPresented = false
-      createProfileAfterLogin = false
+      loginProfileChecked = false
+      router.afterLogin = nil
       // 로그아웃 · 탈퇴로 내 프로필 탭의 설정 화면들이 닫히면 로그인 안내 대신 홈으로 간다
       if router.selectedTab == .profile { router.selectedTab = .home }
       return
     }
     await profile.load()
-    // 로그인 직후(로그아웃 → 로그인)에만 띄운다. 앱을 다시 열어 이어진 세션은 내 프로필 탭의 버튼으로 연다
-    guard previous == nil, session.userID == current, profile.status == .missing else { return }
-    if isLoginSheetOnScreen {
-      createProfileAfterLogin = true
-    } else {
-      router.isCreateProfileSheetPresented = true
-    }
+    // 로그인 직후(로그아웃 → 로그인)에만. 앱을 다시 열어 이어진 세션은 만들기 시트를 띄우지 않는다(내 프로필 탭의 버튼으로 연다)
+    guard previous == nil, session.userID == current else { return }
+    loginProfileChecked = true
+    finishLogin()
   }
 
-  /// 로그인 직후 프로필이 없으면 만들기 시트를 먼저 띄우고 맡긴 동작은 그 시트가 닫힌 뒤에 한다(시트끼리 겹쳐 뜨지 않게)
   private func loginSheetDismissed() {
     isLoginSheetOnScreen = false
-    if createProfileAfterLogin {
-      createProfileAfterLogin = false
-      if session.userID != nil, profile.status == .missing {
-        router.isCreateProfileSheetPresented = true
-        return
-      }
+    finishLogin()
+  }
+
+  /// 로그인 뒤 할 일: 로그인 시트가 다 닫히고 프로필 확인도 끝난 뒤(어느 쪽이 먼저든) 한 번 한다.
+  /// 프로필이 없으면 만들기 시트를 먼저 띄우고 맡긴 동작은 그 시트가 닫힌 뒤에 한다(시트 · 전체 화면이 겹쳐 뜨지 않게).
+  /// 로그인하지 않고 닫았으면 맡긴 동작을 버린다
+  private func finishLogin() {
+    guard !isLoginSheetOnScreen else { return }
+    guard session.userID != nil else {
+      router.afterLogin = nil
+      return
     }
-    continueAfterLogin()
+    guard loginProfileChecked else { return }
+    loginProfileChecked = false
+    if profile.status == .missing {
+      router.isCreateProfileSheetPresented = true
+    } else {
+      continueAfterLogin()
+    }
   }
 
   /// 로그인 시트를 올릴 때 맡긴 동작을 한 번 한다. 로그인하지 않았으면 버린다
