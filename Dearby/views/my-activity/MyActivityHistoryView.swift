@@ -101,6 +101,8 @@ private struct MyActivityDayHeader: View {
         Text(remaining == 0 ? "D-DAY" : "D-\(remaining)")
           .font(.dearby(.badge))
           .foregroundStyle(Color.accentColor)
+          // 화면 읽기: `D-5` 대신 `5일 후`, `D-DAY` 대신 `오늘`
+          .accessibilityLabel(remaining == 0 ? "오늘" : "\(remaining)일 후")
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
