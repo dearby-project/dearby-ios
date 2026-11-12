@@ -98,7 +98,7 @@ final class ProfilePhotoModel {
       if case let error as APIError = error, error.code == "STORAGE_DISABLED" {
         isUnavailable = true
         retryable = nil
-        failure = "지금은 올릴 수 없습니다"
+        failure = "지금은 사진을 바꿀 수 없어요"
         return
       }
       if !Self.canReuseUploadID(after: error) { photo.uploadID = nil }
