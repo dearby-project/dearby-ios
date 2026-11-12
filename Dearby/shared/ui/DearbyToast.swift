@@ -12,15 +12,17 @@ struct ToastMessage: Equatable {
 }
 
 extension View {
-  /// `message`에 값을 넣으면 2초 동안 아래에 보이고 스스로 비운다. 화면 읽기에는 글을 바로 읽어 준다.
+  /// `message`에 값을 넣으면 `duration`(기본 2초) 동안 아래에 보이고 스스로 비운다. 화면 읽기에는 글을 바로 읽어 준다.
   /// 나타나고 사라질 때는 0.2초 페이드다
-  func dearbyToast(_ message: Binding<ToastMessage?>) -> some View {
-    modifier(ToastModifier(message: message))
+  func dearbyToast(_ message: Binding<ToastMessage?>, duration: Duration = .seconds(2)) -> some View
+  {
+    modifier(ToastModifier(message: message, duration: duration))
   }
 }
 
 private struct ToastModifier: ViewModifier {
   @Binding var message: ToastMessage?
+  let duration: Duration
 
   func body(content: Content) -> some View {
     content
@@ -45,7 +47,7 @@ private struct ToastModifier: ViewModifier {
       }
       .task(id: message) {
         guard message != nil else { return }
-        try? await Task.sleep(for: .seconds(2))
+        try? await Task.sleep(for: duration)
         if !Task.isCancelled { message = nil }
       }
   }
