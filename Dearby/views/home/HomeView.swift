@@ -32,6 +32,8 @@ struct HomeView: View {
     .task { await loadIfNeeded() }
   }
 
+  private static let myIcon = "person.crop.rectangle.stack"
+
   // MARK: 상태
 
   /// 모집 예정에서 이미 지원할 수 있는 활동은 뺀다(두 목록을 따로 받는 사이 시작 분이 지나면 양쪽에 들 수 있다)
@@ -45,10 +47,11 @@ struct HomeView: View {
     return List {
       mySections
       feedSections(
-        title: "지원할 수 있는 활동", sub: "마감이 가까운 순", empty: "아직 모집 중인 활동이 없어요",
+        title: "지원할 수 있는 활동", sub: "마감이 가까운 순", empty: "아직 모집 중인 활동이 없어요", icon: "tray",
         store: open, items: open.items, today: today)
       feedSections(
         title: "모집 예정인 활동", sub: "시작이 가까운 순", empty: "아직 모집 예정인 활동이 없어요",
+        icon: "calendar.badge.clock",
         store: upcoming, items: upcomingItems, today: today)
     }
     .listStyle(.plain)
@@ -60,13 +63,13 @@ struct HomeView: View {
 
   @ViewBuilder
   private func feedSections(
-    title: String, sub: String, empty: String, store: ActivityFeedStore,
+    title: String, sub: String, empty: String, icon: String, store: ActivityFeedStore,
     items: [ActivitySummary], today: CalendarDay
   ) -> some View {
     switch store.status {
     case .loaded where items.isEmpty:
       DearbySectionTitleRow(title: title, sub: sub)
-      Section { HomeEmptyLine(text: empty) }
+      Section { HomeEmptyLine(text: empty, systemImage: icon) }
     case .loaded:
       DearbySectionTitleRow(title: title, sub: sub)
       ForEach(ActivityLabels.groupByDay(items, status: store.recruitmentStatus ?? .open)) { group in
@@ -104,12 +107,12 @@ struct HomeView: View {
     let title = "내 활동"
     if session.userID == nil {
       DearbySectionTitleRow(title: title)
-      Section { HomeLoginLine(login: { openLogin() }) }
+      Section { HomeLoginLine(systemImage: Self.myIcon, login: { openLogin() }) }
     } else {
       switch mine.status {
       case .loaded where mine.items.isEmpty:
         DearbySectionTitleRow(title: title)
-        Section { HomeEmptyLine(text: "아직 참여 중인 활동이 없어요") }
+        Section { HomeEmptyLine(text: "아직 참여 중인 활동이 없어요", systemImage: Self.myIcon) }
       case .loaded:
         DearbySectionTitleRow(title: title)
         Section {
@@ -179,30 +182,36 @@ struct HomeView: View {
   }
 }
 
-/// 비어 있는 묶음의 한 줄 표시(설명 줄 없이 글 하나)
+/// 비어 있는 묶음의 표시: 아이콘(위)과 글(아래)을 가운데에 둔다(설명 줄 없음)
 private struct HomeEmptyLine: View {
   let text: String
+  let systemImage: String
 
   var body: some View {
-    Text(text)
-      .font(.dearby(.body))
-      .foregroundStyle(Color(.textSecondary))
+    ContentUnavailableView(text, systemImage: systemImage)
       .frame(maxWidth: .infinity)
       .listRowInsets(.dearbyRow)
       .listRowSeparator(.hidden)
   }
 }
 
-/// 로그아웃 상태의 내 활동 묶음: 빈 표시 자리에 로그인 버튼 한 줄
+/// 로그아웃 상태의 내 활동 묶음: 빈 표시와 같은 아이콘 아래에 로그인 버튼 한 줄
 private struct HomeLoginLine: View {
+  let systemImage: String
   let login: () -> Void
 
   var body: some View {
-    Button("로그인하고 내 활동 보기", action: login)
-      .buttonStyle(.bordered)
-      .frame(maxWidth: .infinity)
-      .listRowInsets(.dearbyRow)
-      .listRowSeparator(.hidden)
+    VStack(spacing: 12) {
+      Image(systemName: systemImage)
+        .font(.largeTitle)
+        .foregroundStyle(Color(.textSecondary))
+        .accessibilityHidden(true)
+      Button("로그인하고 내 활동 보기", action: login)
+        .buttonStyle(.bordered)
+    }
+    .frame(maxWidth: .infinity)
+    .listRowInsets(.dearbyRow)
+    .listRowSeparator(.hidden)
   }
 }
 
