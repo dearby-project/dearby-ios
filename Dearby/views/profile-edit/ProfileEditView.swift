@@ -96,7 +96,8 @@ private struct ProfileEditForm: View {
   var body: some View {
     List {
       ProfilePhotoSection(
-        name: model.draft.name, imageURL: profile.imageUrl, canChange: !photo.isUnavailable,
+        name: model.draft.name, imageURL: URL.web(profile.imageUrl),
+        canChange: !photo.isUnavailable,
         onPick: { photo.change(to: $0, session: session, profile: store) })
 
       Section {
@@ -138,6 +139,7 @@ private struct ProfileEditForm: View {
     .overlay {
       if isBusy { ProgressView() }
     }
+    .dearbyToast($photo.toast)
     .navigationBarBackButtonHidden(true)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
@@ -169,7 +171,10 @@ private struct ProfileEditForm: View {
       Text("\(project.name)\n지운 프로젝트는 되돌릴 수 없어요")
     }
     .alert("저장하지 못했어요", isPresented: failureBinding, presenting: failure) { _ in
-      Button("확인") {}
+      if model.failure == nil, photo.canRetry {
+        Button("다시 시도") { photo.retry(session: session, profile: store) }
+      }
+      Button("확인", role: .cancel) {}
     } message: {
       Text($0)
     }

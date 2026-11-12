@@ -105,7 +105,8 @@ struct SettingsView: View {
           ProfileEditView()
         } label: {
           HStack(spacing: 16) {
-            DearbyAvatar(name: me.name, imageURL: me.imageUrl, diameter: 56, style: .section)
+            DearbyAvatar(
+              name: me.name, imageURL: URL.web(me.imageUrl), diameter: 56, style: .section)
             VStack(alignment: .leading, spacing: 2) {
               Text(me.name)
                 .font(.dearby(.headline))

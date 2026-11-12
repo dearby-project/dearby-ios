@@ -13,7 +13,7 @@ struct ProfileHeaderSection: View {
     Section {
       VStack(alignment: .leading, spacing: 0) {
         HStack(spacing: 16) {
-          DearbyAvatar(name: profile.name, imageURL: profile.imageUrl)
+          DearbyAvatar(name: profile.name, imageURL: URL.web(profile.imageUrl))
           VStack(alignment: .leading, spacing: 2) {
             Text(profile.name)
               .font(.dearby(.title))
