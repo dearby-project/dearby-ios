@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// 홈의 "내 활동" 묶음이 쓰는 내 활동 목록(`GET /v1/my-activities?sort=STATUS`, 로그인 필요, 서버 participation.md).
-/// 첫 쪽만 받는다. 행은 응답의 `activity`(공개 목록 항목과 같은 모양)만 읽는다.
+/// 첫 쪽만 받는다. 응답의 칸(상태 · 다음 일정 · 해석된 값)은 `MyActivity`가 모두 읽고, 행은 그것으로 그린다.
 /// 로그인 상태가 바뀌면 부르는 쪽이 `load`나 `reset`을 부른다
 @Observable
 final class MyActivitiesStore {
@@ -19,7 +19,7 @@ final class MyActivitiesStore {
   private static let pageSize = 5
 
   private(set) var status: Status = .idle
-  private(set) var items: [ActivitySummary] = []
+  private(set) var items: [MyActivity] = []
   private(set) var failureMessage: String?
   @ObservationIgnored private var generation = 0
   @ObservationIgnored private var loadedFor: String?
@@ -57,7 +57,7 @@ final class MyActivitiesStore {
     guard started == generation, session.userID == userID else { return true }
     switch result {
     case .success(let page):
-      items = page.items.map(\.activity)
+      items = page.items
       loadedFor = userID
       status = .loaded
       failureMessage = nil
@@ -78,14 +78,5 @@ final class MyActivitiesStore {
     status = .idle
     items = []
     failureMessage = nil
-  }
-}
-
-/// `GET /v1/my-activities`의 한 쪽. 행을 그리는 데는 `activity`만 쓴다
-nonisolated private struct MyActivityPage: Decodable, Sendable {
-  let items: [Entry]
-
-  struct Entry: Decodable, Sendable {
-    let activity: ActivitySummary
   }
 }
