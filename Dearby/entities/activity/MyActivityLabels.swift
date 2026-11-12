@@ -100,12 +100,23 @@ nonisolated enum MyActivityLabels {
     }
   }
 
-  /// 장소 줄: 고르지 않은 묶음이 장소를 덮어쓰면 `캠퍼스별로 달라요`, 아니면 해석된 장소의 짧은 꼴(없으면 이름, 주소)
+  /// 장소 줄: 남은 묶음이 있으면 `캠퍼스별로 달라요`(여럿이면 `캠퍼스·트랙별로 달라요`), 없으면 해석된 장소의 짧은 꼴(없으면 이름, 주소).
+  /// 남은 묶음은 서버 activity.md "표시 규칙"과 같다: 장소를 덮어쓰는 항목이 있는 묶음 가운데 아직 고르지 않았고,
+  /// 묶음 순서상 뒤에 장소를 덮어쓴 항목을 고른 묶음이 없는 것(뒤에서 이미 덮어썼으면 앞 묶음을 무엇으로 골라도 값이 같다)
   static func placeLine(_ item: MyActivity) -> String? {
-    let varying = unchosenGroups(item).filter { group in group.tracks.contains { $0.place != nil } }
-    if !varying.isEmpty {
-      return varying.map(\.name).joined(separator: "·") + "별로 달라요"
+    let chosen = Set(item.trackIds)
+    var laterOverrode = false
+    var remaining: [String] = []
+    for group in item.activity.trackGroups.reversed() {
+      guard group.tracks.contains(where: { $0.place != nil }) else { continue }
+      if !laterOverrode && !group.tracks.contains(where: { chosen.contains($0.id) }) {
+        remaining.insert(group.name, at: 0)
+      }
+      if group.tracks.contains(where: { chosen.contains($0.id) && $0.place != nil }) {
+        laterOverrode = true
+      }
     }
+    if !remaining.isEmpty { return remaining.joined(separator: "·") + "별로 달라요" }
     return ActivityLabels.placeLine(item.resolved.place)
   }
 
