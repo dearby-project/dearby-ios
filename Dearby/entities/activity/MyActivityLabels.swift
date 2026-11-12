@@ -58,9 +58,10 @@ nonisolated enum MyActivityLabels {
       / 60
     let form: ActivityLabels.Countdown.Form
     if minutes <= 0 {
-      // 마감 · 끝은 그 분까지 다음 일정이라 0분 남음이 있을 수 있다. 시작한 일정만 진행 중이다
+      // 마감 · 끝은 그 분까지 다음 일정이라 0분 남음이 있을 수 있다(모집 마감은 `곧 마감`, 활동 끝은 `0분 후`).
+      // 시작한 일정만 진행 중이다
       if !isEnd { return NextLine(label: label, value: "진행 중", spokenValue: "진행 중") }
-      form = .minutes(0)
+      form = next.type == .recruitmentEnd ? .imminent : .minutes(0)
     } else if minutes < 60 {
       form = .minutes(minutes)
     } else if minutes <= 24 * 60 {
