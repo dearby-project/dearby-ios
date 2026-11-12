@@ -24,7 +24,7 @@ nonisolated struct UploadTicket: Decodable, Sendable {
   /// `headers`에 없는 헤더도 붙이지 않는다(서명에 없으면 저장소가 거절한다). 본문은 길이를 아는 `Data`여야 한다.
   /// `URLSession.upload`는 `Upload-Complete` 같은 재개 업로드 헤더를 스스로 더하므로 `httpBody`로 보낸다.
   /// 저장소가 거절하면(403 등) `APIError.http`(본문 없음)이고, 새 주소부터 다시 받아야 한다
-  func put(_ data: Data, session: URLSession = .shared) async throws {
+  func put(_ data: Data) async throws {
     var request = URLRequest(url: url)
     request.httpMethod = "PUT"
     request.httpShouldHandleCookies = false
@@ -32,7 +32,7 @@ nonisolated struct UploadTicket: Decodable, Sendable {
     for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
     let response: URLResponse
     do {
-      (_, response) = try await session.data(for: request)
+      (_, response) = try await URLSession.shared.data(for: request)
     } catch let error as URLError {
       if error.code == .cancelled { throw CancellationError() }
       throw APIError.transport(error)
