@@ -78,13 +78,13 @@ struct HomeView: View {
           if let day = group.day { DearbyDayHeader(day: day, today: today) }
         }
       }
-      DearbyMoreFooter(state: store.moreState) {
+      DearbyMoreFooter(state: store.moreState, centered: true) {
         Task { await store.retryLoadMore(using: session) }
       }
     case .failed:
       DearbySectionTitleRow(title: title, sub: sub)
       Section {
-        DearbyFailureRow(message: store.failureMessage ?? "") {
+        DearbyFailureRow(message: store.failureMessage ?? "", centered: true) {
           Task { await store.refresh(using: session) }
         }
       }
@@ -123,7 +123,7 @@ struct HomeView: View {
       case .failed:
         DearbySectionTitleRow(title: title)
         Section {
-          DearbyFailureRow(message: mine.failureMessage ?? "") {
+          DearbyFailureRow(message: mine.failureMessage ?? "", centered: true) {
             Task { await mine.load(using: session) }
           }
         }
@@ -187,6 +187,7 @@ private struct HomeEmptyLine: View {
     Text(text)
       .font(.dearby(.body))
       .foregroundStyle(Color(.textSecondary))
+      .frame(maxWidth: .infinity)
       .listRowInsets(.dearbyRow)
       .listRowSeparator(.hidden)
   }
@@ -199,6 +200,7 @@ private struct HomeLoginLine: View {
   var body: some View {
     Button("로그인하고 내 활동 보기", action: login)
       .buttonStyle(.bordered)
+      .frame(maxWidth: .infinity)
       .listRowInsets(.dearbyRow)
       .listRowSeparator(.hidden)
   }
