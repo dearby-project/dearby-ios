@@ -20,7 +20,7 @@ struct QueueCoverTile: View {
               .padding(logoSize * 0.14)
           } else {
             Text(String(program.organization.prefix(1)))
-              .font(.system(size: logoSize * 0.5, weight: .bold))
+              .font(.dearby(logoSize >= 40 ? .section : .microBold))
               .foregroundStyle(Color(.tealFill))
           }
         }
