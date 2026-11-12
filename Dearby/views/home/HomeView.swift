@@ -197,16 +197,10 @@ private struct HomeLoginLine: View {
   let login: () -> Void
 
   var body: some View {
-    HStack {
-      Text("로그인이 필요해요")
-        .font(.dearby(.body))
-        .foregroundStyle(Color(.textSecondary))
-      Spacer()
-      Button("로그인", action: login)
-        .buttonStyle(.bordered)
-    }
-    .listRowInsets(.dearbyRow)
-    .listRowSeparator(.hidden)
+    Button("로그인하고 내 활동 보기", action: login)
+      .buttonStyle(.bordered)
+      .listRowInsets(.dearbyRow)
+      .listRowSeparator(.hidden)
   }
 }
 
