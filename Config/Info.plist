@@ -21,7 +21,7 @@
 			<string>com.google.signin</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>$(DEARBY_GOOGLE_URL_SCHEME)</string>
+				<string>com.googleusercontent.apps.$(DEARBY_GOOGLE_CLIENT_PREFIX)</string>
 			</array>
 		</dict>
 	</array>
@@ -37,10 +37,8 @@
 	<string>$(DEARBY_GITHUB_APP_NAME)</string>
 	<key>DearbyGitHubClientID</key>
 	<string>$(DEARBY_GITHUB_CLIENT_ID)</string>
-	<key>DearbyGoogleClientID</key>
-	<string>$(DEARBY_GOOGLE_CLIENT_ID)</string>
-	<key>DearbyGoogleURLScheme</key>
-	<string>$(DEARBY_GOOGLE_URL_SCHEME)</string>
+	<key>DearbyGoogleClientPrefix</key>
+	<string>$(DEARBY_GOOGLE_CLIENT_PREFIX)</string>
 	<key>DearbyWebOrigin</key>
 	<string>$(DEARBY_WEB_ORIGIN)</string>
 	<key>NSAppTransportSecurity</key>

@@ -43,7 +43,7 @@ open Dearby.xcodeproj
 | 서버 주소 | Debug는 로컬, Release는 운영 | [서버 주소](#서버-주소) |
 | URL 스킴 | `dearby` | [딥 링크](#딥-링크) |
 | Sign in with Apple | `Config/Dearby.entitlements`(`CODE_SIGN_ENTITLEMENTS`) | [로그인](#로그인) |
-| 로그인 client id | `DEARBY_GOOGLE_CLIENT_ID` · `DEARBY_GOOGLE_URL_SCHEME` · `DEARBY_DISCORD_CLIENT_ID`(xcconfig) | [로그인](#로그인) |
+| 로그인 client id | `DEARBY_GOOGLE_CLIENT_PREFIX` · `DEARBY_DISCORD_CLIENT_ID`(xcconfig) | [로그인](#로그인) |
 | App Store 앱 id | `DEARBY_APP_STORE_ID`(xcconfig, 지금 비어 있음) | [설정 화면](#설정-화면) |
 
 ## 서버 주소
@@ -76,8 +76,8 @@ SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. �
 | 파일 | 쓰는 곳 | 붙일 때 |
 | --- | --- | --- |
 | `GoogleService-Info.plist` | Firebase(푸시 등) | `Dearby/`로 옮기면 앱 리소스로 들어갑니다. CI 빌드에 필요해지면 그때 넣는 방법을 정합니다 |
-| `google-signin.plist` | Google OAuth iOS 클라이언트(`CLIENT_ID` · `REVERSED_CLIENT_ID`) | `CLIENT_ID`를 `DEARBY_GOOGLE_CLIENT_ID`에, `REVERSED_CLIENT_ID`를 `DEARBY_GOOGLE_URL_SCHEME`에 넣는다. `GIDClientID` 키는 쓰지 않고 코드가 `GIDConfiguration(clientID:)`로 넣는다([로그인](#로그인)) |
-| `mobile.env` | `GOOGLE_IOS_CLIENT_ID` · `GOOGLE_IOS_URL_SCHEME` · `GOOGLE_SERVER_CLIENT_ID`(서버가 검증하는 웹 클라이언트) | 앞의 둘은 위 `CLIENT_ID` · `REVERSED_CLIENT_ID`와 같은 값. `GOOGLE_SERVER_CLIENT_ID`는 앱이 쓰지 않는다 |
+| `google-signin.plist` | Google OAuth iOS 클라이언트(`CLIENT_ID` · `REVERSED_CLIENT_ID`) | `CLIENT_ID`에서 `.apps.googleusercontent.com`을 뗀 앞부분(`<번호>-<값>`)을 `DEARBY_GOOGLE_CLIENT_PREFIX`에 넣는다(`REVERSED_CLIENT_ID`는 `com.googleusercontent.apps.` 뒤에 같은 값이라 따로 넣지 않는다). `GIDClientID` 키는 쓰지 않고 코드가 `GIDConfiguration(clientID:)`로 넣는다([로그인](#로그인)) |
+| `mobile.env` | `GOOGLE_IOS_CLIENT_ID` · `GOOGLE_IOS_URL_SCHEME` · `GOOGLE_SERVER_CLIENT_ID`(서버가 검증하는 웹 클라이언트) | 앞의 둘은 위 `CLIENT_ID` · `REVERSED_CLIENT_ID`와 같은 값(앞부분만 쓴다). `GOOGLE_SERVER_CLIENT_ID`는 앱이 쓰지 않는다 |
 
 * Apple 로그인 키와 APNs 키(`.p8`)는 서버가 씁니다. 자동 서명이라 프로비저닝 프로필은 두지 않습니다.
 
@@ -260,10 +260,10 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 | 제공자 | 흐름 | 필요한 설정 |
 | --- | --- | --- |
 | Apple | SwiftUI `SignInWithAppleButton`. 시트가 뜰 때 `POST /v1/auth/apple/nonce`로 nonce를 미리 받아(버튼의 요청이 동기라서, 받기 전에는 버튼을 막음) 해시하지 않고 그대로 넣는다. 한 번 쓰면, 그리고 9분마다 새로 받는다. `{idToken, nonce, code, displayName}`(이름은 첫 인가 때만) | Sign in with Apple entitlement. 번들 id가 서버 `APPLE_CLIENT_IDS`에 있어야 한다 |
-| Google | 공식 SDK [GoogleSignIn-iOS](https://github.com/google/GoogleSignIn-iOS)(SPM). 버튼을 누르면 `POST /v1/auth/google/nonce`로 nonce를 받아 `GIDSignIn.signIn(withPresenting:hint:additionalScopes:nonce:)`에 넣고, 돌아온 `idToken`과 nonce를 `{idToken, nonce}`로 보낸다(연결은 `POST /v1/identities/google`). 돌아오는 주소는 앱의 `onOpenURL`이 `GIDSignIn.handle(_:)`로 SDK에 넘긴다. 버튼은 SDK의 `GIDSignInButton`이 아니라 우리 `GoogleSignInButton`이다 | `DEARBY_GOOGLE_CLIENT_ID`(iOS 유형 OAuth 클라이언트 id)와 짝인 `DEARBY_GOOGLE_URL_SCHEME`(`com.googleusercontent.apps.<번호>-<값>`, client id에서 `.apps.googleusercontent.com`을 뗀 앞부분 앞에 `com.googleusercontent.apps.`를 붙인 값). 스킴은 Info.plist URL Types로 들어간다. 같은 client id가 서버 `GOOGLE_CLIENT_IDS`에 있어야 한다(ID 토큰의 `aud`) |
+| Google | 공식 SDK [GoogleSignIn-iOS](https://github.com/google/GoogleSignIn-iOS)(SPM). 버튼을 누르면 `POST /v1/auth/google/nonce`로 nonce를 받아 `GIDSignIn.signIn(withPresenting:hint:additionalScopes:nonce:)`에 넣고, 돌아온 `idToken`과 nonce를 `{idToken, nonce}`로 보낸다(연결은 `POST /v1/identities/google`). 돌아오는 주소는 앱의 `onOpenURL`이 `GIDSignIn.handle(_:)`로 SDK에 넘긴다. 버튼은 SDK의 `GIDSignInButton`이 아니라 우리 `GoogleSignInButton`이다 | `DEARBY_GOOGLE_CLIENT_PREFIX`(iOS 유형 OAuth 클라이언트 id의 `<번호>-<값>`). client id(`<앞부분>.apps.googleusercontent.com`)는 코드가, URL 스킴(`com.googleusercontent.apps.<앞부분>`)은 Info.plist가 이 한 값에서 만든다. 스킴은 Info.plist URL Types로 들어간다. 같은 client id가 서버 `GOOGLE_CLIENT_IDS`에 있어야 한다(ID 토큰의 `aud`) |
 | 디스코드 | 같은 브라우저 세션으로 인가 코드 + PKCE(scope `openid identify email`), `{code, codeVerifier, redirectUri}`를 보낸다. 리디렉션은 `discord-<Client ID>:/authorize/callback` | `DEARBY_DISCORD_CLIENT_ID`. 그 리디렉션이 디스코드 포털과 서버 `DISCORD_REDIRECT_URIS`에 있어야 한다 |
 
-* client id는 공개 값이라 `Config/Debug.xcconfig` · `Config/Release.xcconfig`의 빌드 설정으로 받고 Info.plist(`DearbyGoogleClientID` · `DearbyGoogleURLScheme` · `DearbyDiscordClientID`)를 거쳐 `SignInProviderConfig`가 읽습니다. 비어 있거나 모양이 틀리면(구글은 `….apps.googleusercontent.com`이고 URL 스킴이 client id와 짝이어야 함, 디스코드는 숫자) 그 버튼을 숨깁니다. Google SDK는 URL 스킴이 없으면 예외로 앱을 멈추기 때문에 짝이 맞을 때만 켭니다. Debug에서 잠깐 바꿀 때는 `Config/Local.xcconfig`에 같은 이름으로 적습니다.
+* client id는 공개 값이라 `Config/Debug.xcconfig` · `Config/Release.xcconfig`의 빌드 설정으로 받고 Info.plist(`DearbyGoogleClientPrefix` · `DearbyDiscordClientID`)를 거쳐 `SignInProviderConfig`가 읽습니다. 비어 있거나 모양이 틀리면(구글은 숫자·영문·`-`, 디스코드는 숫자) 그 버튼을 숨깁니다. Google은 앞부분이 비어도 Info.plist에 스킴 항목이 `com.googleusercontent.apps.`(자리값)로 들어가 빈 스킴은 생기지 않고, 버튼이 숨어 SDK는 불리지 않습니다(SDK는 스킴이 없으면 예외로 앱을 멈추는데 스킴과 client id가 한 값에서 나와 어긋날 수 없습니다). Debug에서 잠깐 바꿀 때는 `Config/Local.xcconfig`에 같은 이름으로 적습니다.
 * 서버가 꺼 둔 제공자(503 `PROVIDER_DISABLED`)는 그 버튼을 숨깁니다. Apple은 nonce를 받을 때, Google은 누른 뒤 nonce를 받을 때, 디스코드는 마지막 로그인 요청에서 압니다.
 * 디스코드 · GitHub: 돌아온 주소는 scheme · `state`(요청마다 32바이트 무작위) · `iss`(있을 때만, RFC 9207)를 확인하고 맞지 않으면 버립니다. `error=access_denied`와 브라우저 시트의 취소는 안내 없이 끝냅니다. 콜백 scheme은 `ASWebAuthenticationSession`이 직접 받으므로 Info.plist에 등록하지 않습니다. 브라우저 세션은 시스템 기본(비임시)이라 제공자 로그인 쿠키를 공유하고, 열 때마다 "로그인하기 위해 … 사용하려고 합니다" 시스템 확인이 뜹니다.
 * Google SDK: 취소(`GIDSignInError.canceled`)는 안내 없이 끝냅니다. SDK가 키체인에 남기는 Google 인증 상태는 서버에 ID 토큰만 보내므로 받은 즉시 `signOut()`으로 지웁니다. 옛 방식의 `prompt=select_account`는 SDK에 넣을 방법이 없어서, 로그아웃 뒤 계정 고르기가 어떻게 뜨는지는 실기기 확인 전입니다.
