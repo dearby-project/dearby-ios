@@ -44,10 +44,10 @@ struct HomeView: View {
     return List {
       mySections
       feedSections(
-        title: "지원할 수 있는 활동", sub: "마감이 가까운 순", empty: "지금 지원할 수 있는 활동이 없어요",
+        title: "지원할 수 있는 활동", sub: "마감이 가까운 순", empty: "아직 모집 중인 활동이 없어요",
         store: open, items: open.items, today: today)
       feedSections(
-        title: "모집 예정인 활동", sub: "시작이 가까운 순", empty: "모집 예정인 활동이 없어요",
+        title: "모집 예정인 활동", sub: "시작이 가까운 순", empty: "아직 모집 예정인 활동이 없어요",
         store: upcoming, items: upcomingItems, today: today)
     }
     .listStyle(.plain)
@@ -108,7 +108,7 @@ struct HomeView: View {
       switch mine.status {
       case .loaded where mine.items.isEmpty:
         DearbySectionTitleRow(title: title)
-        Section { HomeEmptyLine(text: "아직 참여한 활동이 없어요") }
+        Section { HomeEmptyLine(text: "아직 참여 중인 활동이 없어요") }
       case .loaded:
         DearbySectionTitleRow(title: title)
         Section {
