@@ -15,6 +15,8 @@ final class AppRouter {
 
   /// 로그인 시트. 아래 화면은 환경 값 `openLogin`으로 연다
   var isLoginSheetPresented = false
+  /// 로그아웃 상태에서 로그인이 필요한 일(탭 · 담기 등)을 눌러 로그인 시트를 올렸을 때, 로그인한 채 시트가 닫히면 이어 할 동작
+  @ObservationIgnored var afterLogin: (@MainActor @Sendable () -> Void)?
   /// 프로필 만들기 시트. 아래 화면은 환경 값 `openCreateProfile`로 연다
   var isCreateProfileSheetPresented = false
 
