@@ -97,6 +97,7 @@ nonisolated struct ScheduleStatusOption: Decodable, Hashable, Identifiable, Send
 }
 
 /// 일정 한 줄. 날짜가 정해지지 않았으면 `from`이 nil이고 `dateLabel`(`12월 중`)이 날짜 자리의 글이다.
+/// `place` · `onlineUrl`이 둘 다 없으면 활동의 장소를 따른다(서버가 채우지 않는다).
 /// `replaces` · `replacesScheduleId`는 구분 항목의 일정(기본 일정을 대신하는 일정)에만 있다
 nonisolated struct ActivitySchedule: Decodable, Hashable, Identifiable, Sendable {
   let id: String
@@ -106,6 +107,14 @@ nonisolated struct ActivitySchedule: Decodable, Hashable, Identifiable, Sendable
   let to: ActivityMoment?
   let dateLabel: String?
   let statusOptions: [ScheduleStatusOption]
+  /// 오프라인 장소
+  let place: ActivityPlace?
+  /// 온라인 모임 주소(`https`)
+  let onlineUrl: String?
+  /// 반복 규칙. 없으면 한 번이고 회차는 `from` · `to` 그대로다
+  let `repeat`: ScheduleRepeat?
+  /// 반복 일정의 가까운 회차(오늘부터 92일 안, 이른 순서). 반복이 없으면 nil
+  let occurrences: [ScheduleOccurrence]?
   let replaces: Int?
   let replacesScheduleId: String?
 
@@ -119,12 +128,122 @@ nonisolated struct ActivitySchedule: Decodable, Hashable, Identifiable, Sendable
     dateLabel = try container.decodeIfPresent(String.self, forKey: .dateLabel)
     statusOptions =
       try container.decodeIfPresent([ScheduleStatusOption].self, forKey: .statusOptions) ?? []
+    place = try container.decodeIfPresent(ActivityPlace.self, forKey: .place)
+    onlineUrl = try container.decodeIfPresent(String.self, forKey: .onlineUrl)
+    `repeat` = try container.decodeIfPresent(ScheduleRepeat.self, forKey: .repeat)
+    occurrences = try container.decodeIfPresent([ScheduleOccurrence].self, forKey: .occurrences)
     replaces = try container.decodeIfPresent(Int.self, forKey: .replaces)
     replacesScheduleId = try container.decodeIfPresent(String.self, forKey: .replacesScheduleId)
   }
 
   private enum CodingKeys: String, CodingKey {
-    case id, phase, title, from, to, dateLabel, statusOptions, replaces, replacesScheduleId
+    case id, phase, title, from, to, dateLabel, statusOptions, place, onlineUrl, `repeat`,
+      occurrences, replaces, replacesScheduleId
+  }
+}
+
+/// 반복 규칙(서버 activity.md "반복"). 시작 날짜(`from`)가 첫 회차이고 주는 일요일부터 센다.
+/// 비운 칸(`weekdays` · `monthly` · `month`)은 시작 날짜를 따른다. `until` · `count`가 둘 다 없으면 끝이 없다
+nonisolated struct ScheduleRepeat: Decodable, Hashable, Sendable {
+  let frequency: RepeatFrequency
+  /// 몇 일 · 주 · 개월 · 년마다(1~99)
+  let interval: Int
+  /// `WEEKLY`의 요일(일요일부터 차례로). 비어 있으면 시작 날짜의 요일
+  let weekdays: [ScheduleWeekday]
+  /// `MONTHLY` · `YEARLY`의 날
+  let monthly: RepeatMonthly?
+  /// `YEARLY`의 달(1~12)
+  let month: Int?
+  /// 이 날까지(그날 포함)
+  let until: CalendarDay?
+  /// 회차 수(건너뛸 날을 빼기 전에 센다)
+  let count: Int?
+  let skipDates: [CalendarDay]
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    frequency = try container.decode(RepeatFrequency.self, forKey: .frequency)
+    interval = try container.decodeIfPresent(Int.self, forKey: .interval) ?? 1
+    weekdays = try container.decodeIfPresent([ScheduleWeekday].self, forKey: .weekdays) ?? []
+    monthly = try container.decodeIfPresent(RepeatMonthly.self, forKey: .monthly)
+    month = try container.decodeIfPresent(Int.self, forKey: .month)
+    until = try container.decodeIfPresent(String.self, forKey: .until).map {
+      try Self.day($0, container, .until)
+    }
+    count = try container.decodeIfPresent(Int.self, forKey: .count)
+    skipDates = try (container.decodeIfPresent([String].self, forKey: .skipDates) ?? []).map {
+      try Self.day($0, container, .skipDates)
+    }
+  }
+
+  private static func day(
+    _ text: String, _ container: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys
+  ) throws -> CalendarDay {
+    guard let day = CalendarDay(isoDate: text) else {
+      throw DecodingError.dataCorruptedError(
+        forKey: key, in: container, debugDescription: "yyyy-MM-dd 날짜가 아닙니다: \(text)")
+    }
+    return day
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case frequency, interval, weekdays, monthly, month, until, count, skipDates
+  }
+}
+
+/// 반복 빈도. 서버가 값을 늘리면 `unknown`
+nonisolated enum RepeatFrequency: String, Hashable, Sendable {
+  case daily = "DAILY"
+  case weekly = "WEEKLY"
+  case monthly = "MONTHLY"
+  case yearly = "YEARLY"
+  case unknown = "UNKNOWN"
+}
+
+extension RepeatFrequency: Decodable {
+  init(from decoder: any Decoder) throws {
+    let text = try decoder.singleValueContainer().decode(String.self)
+    self = RepeatFrequency(rawValue: text) ?? .unknown
+  }
+}
+
+nonisolated enum ScheduleWeekday: String, Decodable, Hashable, Sendable {
+  case sunday = "SUNDAY"
+  case monday = "MONDAY"
+  case tuesday = "TUESDAY"
+  case wednesday = "WEDNESDAY"
+  case thursday = "THURSDAY"
+  case friday = "FRIDAY"
+  case saturday = "SATURDAY"
+}
+
+/// 매월 · 매년의 날: `day`(그달의 15일)나 `nth` · `weekday`(셋째 주 토요일, 마지막 주는 -1) 가운데 한쪽만 값이 있다
+nonisolated struct RepeatMonthly: Decodable, Hashable, Sendable {
+  let day: Int?
+  let nth: Int?
+  let weekday: ScheduleWeekday?
+}
+
+/// 펼친 회차 하나. `to`는 일정에 끝이 있을 때만 있다
+nonisolated struct ScheduleOccurrence: Decodable, Hashable, Sendable {
+  let from: ActivityMoment
+  let to: ActivityMoment?
+}
+
+/// 참여 방식(서버 activity.md "참여 방식"). 모르는 값은 바깥 신청 링크로 다룬다
+nonisolated enum JoinMode: String, Hashable, Sendable {
+  /// 바깥 신청 링크(`applyUrl`)로 지원한다
+  case external = "EXTERNAL"
+  /// 앱에서 바로 참여한다
+  case instant = "INSTANT"
+  /// 앱에서 신청하고 개설자가 승인 · 거절한다
+  case approval = "APPROVAL"
+}
+
+extension JoinMode: Decodable {
+  init(from decoder: any Decoder) throws {
+    let text = try decoder.singleValueContainer().decode(String.self)
+    self = JoinMode(rawValue: text) ?? .external
   }
 }
 
@@ -157,10 +276,14 @@ nonisolated struct ActivityTrack: Decodable, Hashable, Identifiable, Sendable {
   let overrides: ActivityTrackOverrides
 }
 
-/// 덮어쓰기: nil이면 덮어쓰지 않는다(기본값을 따른다). 일정은 비어 있으면 대신하거나 더하는 일정이 없다
+/// 덮어쓰기: nil이면 덮어쓰지 않는다(기본값을 따른다). 서버는 빈 값을 덮어쓰지 않는 것으로 저장해 nil이 아닌 값은 비어 있지 않다.
+/// 일정은 비어 있으면 대신하거나 더하는 일정이 없다
 nonisolated struct ActivityTrackOverrides: Decodable, Hashable, Sendable {
   let place: ActivityPlace?
+  /// 필수 조건
   let eligibility: [String]?
+  /// 우대 조건(필수 조건과 따로 덮어쓴다)
+  let preferredEligibility: [String]?
   let fee: String?
   let benefits: [String]?
   let period: ActivityRange?
@@ -170,6 +293,8 @@ nonisolated struct ActivityTrackOverrides: Decodable, Hashable, Sendable {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     place = try container.decodeIfPresent(ActivityPlace.self, forKey: .place)
     eligibility = try container.decodeIfPresent([String].self, forKey: .eligibility)
+    preferredEligibility = try container.decodeIfPresent(
+      [String].self, forKey: .preferredEligibility)
     fee = try container.decodeIfPresent(String.self, forKey: .fee)
     benefits = try container.decodeIfPresent([String].self, forKey: .benefits)
     period = try container.decodeIfPresent(ActivityRange.self, forKey: .period)
@@ -177,7 +302,7 @@ nonisolated struct ActivityTrackOverrides: Decodable, Hashable, Sendable {
   }
 
   private enum CodingKeys: String, CodingKey {
-    case place, eligibility, fee, benefits, period, schedules
+    case place, eligibility, preferredEligibility, fee, benefits, period, schedules
   }
 }
 
@@ -229,13 +354,23 @@ nonisolated struct Activity: Decodable, Hashable, Identifiable, Sendable {
   let applyUrl: String?
   /// 공식 안내(`https`)
   let officialUrl: String?
+  /// 자격의 필수 조건
   let eligibility: [String]
+  /// 자격의 우대 조건
+  let preferredEligibility: [String]
   let fee: String?
   let benefits: [String]
   let schedules: [ActivitySchedule]
   let trackGroups: [ActivityTrackGroup<ActivityTrack>]
   let recruitmentStatus: RecruitmentStatus
   let program: Program
+  let joinMode: JoinMode
+  /// 정원(앱 참여에만). 없으면 제한 없음
+  let capacity: Int?
+  /// 최소 인원(앱 참여에만)
+  let minParticipants: Int?
+  /// 개설자가 모집을 닫은 시각. 닫았으면 모집 상태는 `CLOSED`다
+  let closedAt: Date?
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -249,6 +384,8 @@ nonisolated struct Activity: Decodable, Hashable, Identifiable, Sendable {
     applyUrl = try container.decodeIfPresent(String.self, forKey: .applyUrl)
     officialUrl = try container.decodeIfPresent(String.self, forKey: .officialUrl)
     eligibility = try container.decodeIfPresent([String].self, forKey: .eligibility) ?? []
+    preferredEligibility =
+      try container.decodeIfPresent([String].self, forKey: .preferredEligibility) ?? []
     fee = try container.decodeIfPresent(String.self, forKey: .fee)
     benefits = try container.decodeIfPresent([String].self, forKey: .benefits) ?? []
     schedules = try container.decodeIfPresent([ActivitySchedule].self, forKey: .schedules) ?? []
@@ -257,11 +394,16 @@ nonisolated struct Activity: Decodable, Hashable, Identifiable, Sendable {
         [ActivityTrackGroup<ActivityTrack>].self, forKey: .trackGroups) ?? []
     recruitmentStatus = try container.decode(RecruitmentStatus.self, forKey: .recruitmentStatus)
     program = try container.decode(Program.self, forKey: .program)
+    joinMode = try container.decodeIfPresent(JoinMode.self, forKey: .joinMode) ?? .external
+    capacity = try container.decodeIfPresent(Int.self, forKey: .capacity)
+    minParticipants = try container.decodeIfPresent(Int.self, forKey: .minParticipants)
+    closedAt = try container.decodeIfPresent(Date.self, forKey: .closedAt)
   }
 
   private enum CodingKeys: String, CodingKey {
-    case id, programId, name, recruitment, period, place, applyUrl, officialUrl, eligibility, fee,
-      benefits, schedules, trackGroups, recruitmentStatus, program
+    case id, programId, name, recruitment, period, place, applyUrl, officialUrl, eligibility,
+      preferredEligibility, fee, benefits, schedules, trackGroups, recruitmentStatus, program,
+      joinMode, capacity, minParticipants, closedAt
   }
 }
 
