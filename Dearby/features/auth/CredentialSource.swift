@@ -1,4 +1,5 @@
 import AuthenticationServices
+import GoogleSignIn
 import SwiftUI
 
 /// 제공자에게 증표(`SignInCredential`)를 받는 데까지만 한다. 로그인과 연결 추가(서버 auth.md "연결")가 같은 증표를 쓰고,
@@ -14,7 +15,7 @@ struct CredentialSource {
   func isConfigured(_ provider: SignInProvider) -> Bool {
     switch provider {
     case .apple: true
-    case .google: config.googleClientID != nil && config.googleCallbackScheme != nil
+    case .google: config.googleClientID != nil
     case .discord: config.discordClientID != nil
     }
   }
@@ -23,9 +24,8 @@ struct CredentialSource {
     switch provider {
     case .apple: return try await apple()
     case .google:
-      guard let clientID = config.googleClientID, let scheme = config.googleCallbackScheme
-      else { throw OAuthError.invalidCallback }
-      return try await google(clientID: clientID, callbackScheme: scheme)
+      guard let clientID = config.googleClientID else { throw OAuthError.invalidCallback }
+      return try await google(clientID: clientID)
     case .discord:
       guard let clientID = config.discordClientID else { throw OAuthError.invalidCallback }
       return try await discord(clientID: clientID)
@@ -50,14 +50,37 @@ struct CredentialSource {
     return signIn
   }
 
-  func google(clientID: String, callbackScheme: String) async throws -> SignInCredential {
+  /// 누를 때 nonce를 받아 Google SDK 창을 연다. 돌아온 주소는 앱의 `onOpenURL`이 SDK에 넘긴다
+  @MainActor
+  func google(clientID: String) async throws -> SignInCredential {
+    guard let presenting = Self.topViewController() else { throw OAuthError.invalidCallback }
     let nonce = try await session.nonce(for: .google)
-    let authorization = GoogleWebSignIn.authorization(
-      clientID: clientID, callbackScheme: callbackScheme, nonce: nonce)
-    let code = try await webAuthenticationSession.code(for: authorization)
-    let idToken = try await GoogleWebSignIn.idToken(
-      code: code, authorization: authorization, clientID: clientID)
+    GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
+    let result: GIDSignInResult
+    do {
+      result = try await GIDSignIn.sharedInstance.signIn(
+        withPresenting: presenting, hint: nil, additionalScopes: nil, nonce: nonce)
+    } catch let error as NSError
+      where error.domain == kGIDSignInErrorDomain && error.code == GIDSignInError.canceled.rawValue
+    {
+      throw OAuthError.cancelled
+    }
+    // 서버에는 ID 토큰만 보내므로, SDK가 키체인에 남기는 Google 인증 상태는 바로 지운다
+    GIDSignIn.sharedInstance.signOut()
+    guard let idToken = result.user.idToken?.tokenString else { throw OAuthError.invalidCallback }
     return .google(idToken: idToken, nonce: nonce)
+  }
+
+  /// SDK가 창을 올릴 맨 위 화면(로그인 시트가 열려 있으면 그 시트)
+  @MainActor
+  private static func topViewController() -> UIViewController? {
+    let window = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap(\.windows)
+      .first(where: \.isKeyWindow)
+    var top = window?.rootViewController
+    while let presented = top?.presentedViewController { top = presented }
+    return top
   }
 
   func discord(clientID: String) async throws -> SignInCredential {

@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// 브라우저(`ASWebAuthenticationSession`)로 여는 OAuth 인가 요청 하나(Google · 디스코드 · GitHub).
+/// 브라우저(`ASWebAuthenticationSession`)로 여는 OAuth 인가 요청 하나(디스코드 · GitHub).
 /// PKCE verifier와 state를 새로 만들고, 돌아온 주소가 이 요청의 답인지 확인해 인가 코드를 꺼낸다.
 nonisolated struct OAuthAuthorization: Sendable {
   /// 서버나 토큰 교환에 함께 보내는 PKCE verifier(43자 base64url)

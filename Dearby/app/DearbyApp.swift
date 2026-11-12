@@ -1,3 +1,4 @@
+import GoogleSignIn
 import SwiftUI
 
 @main
@@ -23,7 +24,10 @@ struct DearbyApp: App {
         .environment(session)
         .environment(profile)
         .environment(projects)
-        .onOpenURL { router.open($0) }
+        .onOpenURL { url in
+          // Google SDK가 돌려받는 주소는 SDK가 처리하고 나머지만 라우터로 보낸다
+          if !GIDSignIn.sharedInstance.handle(url) { router.open(url) }
+        }
     }
   }
 }

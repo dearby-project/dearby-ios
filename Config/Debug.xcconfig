@@ -4,7 +4,8 @@
 DEARBY_API_ORIGIN = http:/$()/localhost:8080
 DEARBY_WEB_ORIGIN = http:/$()/localhost:3000
 // 로그인 제공자의 공개 client id(README "로그인"). 비어 있으면 그 버튼을 숨긴다
-DEARBY_GOOGLE_CLIENT_ID =
+// Google iOS 클라이언트 id의 앞부분 `<번호>-<값>`(client id에서 .apps.googleusercontent.com을 뗀 것). client id와 URL 스킴이 이 값 하나에서 나온다
+DEARBY_GOOGLE_CLIENT_PREFIX =
 DEARBY_DISCORD_CLIENT_ID =
 // GitHub 연결 · 저장소 가져오기(README "프로젝트"). 비어 있으면 그 진입을 숨긴다
 DEARBY_GITHUB_CLIENT_ID =
