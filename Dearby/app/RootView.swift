@@ -2,8 +2,8 @@ import SwiftUI
 
 /// 앱의 루트: 탭 네 개. 탭 막대는 탭 루트에서만 보이고 상세·안쪽 화면·전체 화면 모달에서는 숨긴다(시안 ①-s).
 /// 루트에서 아래로 스크롤하면 탭 막대가 줄어들고 맨 위로 오면 원래대로 돌아온다.
-/// 로그인 시트와 프로필 만들기 시트는 여기에 하나씩 있다. 로그인이 필요한 일(탭 · 담기 등)을 로그아웃 상태에서 누르면
-/// 로그인한 채 로그인 시트가 닫힌 뒤 그 일을 이어 하고, 그다음 프로필이 없으면 만들기 시트를 연다.
+/// 로그인 시트와 프로필 만들기 시트는 여기에 하나씩 있다. 로그인 직후 프로필이 없으면 로그인 시트가 닫힌 뒤 만들기 시트를 연다.
+/// 로그인이 필요한 일(탭 · 담기 등)을 로그아웃 상태에서 누르면 로그인한 채 시트가 다 닫힌 뒤(만들기 시트가 떴으면 그것까지) 그 일을 이어 한다.
 struct RootView: View {
   @Environment(AppRouter.self) private var router
   @Environment(SessionStore.self) private var session
@@ -28,7 +28,9 @@ struct RootView: View {
     .sheet(isPresented: $router.isLoginSheetPresented, onDismiss: loginSheetDismissed) {
       LoginSheet()
     }
-    .sheet(isPresented: $router.isCreateProfileSheetPresented) { CreateProfileSheet() }
+    .sheet(isPresented: $router.isCreateProfileSheetPresented, onDismiss: continueAfterLogin) {
+      CreateProfileSheet()
+    }
     .sheet(item: $router.presentedProfile) { PublicProfileSheet(handle: $0.handle) }
     .environment(\.openLogin, openLogin)
     .environment(\.openCreateProfile, openCreateProfile)
@@ -103,16 +105,24 @@ struct RootView: View {
     }
   }
 
+  /// 로그인 직후 프로필이 없으면 만들기 시트를 먼저 띄우고 맡긴 동작은 그 시트가 닫힌 뒤에 한다(시트끼리 겹쳐 뜨지 않게)
   private func loginSheetDismissed() {
     isLoginSheetOnScreen = false
+    if createProfileAfterLogin {
+      createProfileAfterLogin = false
+      if session.userID != nil, profile.status == .missing {
+        router.isCreateProfileSheetPresented = true
+        return
+      }
+    }
+    continueAfterLogin()
+  }
+
+  /// 로그인 시트를 올릴 때 맡긴 동작을 한 번 한다. 로그인하지 않았으면 버린다
+  private func continueAfterLogin() {
     let next = router.afterLogin
     router.afterLogin = nil
     if session.userID != nil { next?() }
-    guard createProfileAfterLogin else { return }
-    createProfileAfterLogin = false
-    if session.userID != nil, profile.status == .missing {
-      router.isCreateProfileSheetPresented = true
-    }
   }
 }
 
