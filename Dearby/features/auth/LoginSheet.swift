@@ -3,7 +3,26 @@ import SwiftUI
 
 extension EnvironmentValues {
   /// 로그인 시트를 연다(시트는 루트에 하나)
-  @Entry var openLogin = PresentAction {}
+  @Entry var openLogin = LoginAction { _ in }
+}
+
+/// 로그인 시트를 여는 환경 값. `openLogin()`은 열기만 하고, `openLogin { … }`은 로그인이 필요한 동작을 맡긴다:
+/// 이미 로그인했으면 바로 하고, 아니면 시트를 올려 로그인한 채 시트가 닫히면 이어서 한다(로그인하지 않고 닫으면 버린다).
+/// 시트가 다 닫힌 뒤에 하므로 이어 하는 동작이 다른 시트를 열어도 된다
+nonisolated struct LoginAction: Sendable {
+  private let action: @MainActor @Sendable ((@MainActor @Sendable () -> Void)?) -> Void
+
+  init(_ action: @escaping @MainActor @Sendable ((@MainActor @Sendable () -> Void)?) -> Void) {
+    self.action = action
+  }
+
+  @MainActor func callAsFunction() {
+    action(nil)
+  }
+
+  @MainActor func callAsFunction(then next: @escaping @MainActor @Sendable () -> Void) {
+    action(next)
+  }
 }
 
 /// 로그인 시트: Apple · Google · 디스코드(서버 auth.md). 로그인하면 닫힌다.
