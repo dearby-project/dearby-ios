@@ -62,6 +62,9 @@ nonisolated struct ProfilePatch: Encodable, Equatable, Sendable {
   var socialLinks: [SocialLinkInput]?
   var links: [LinkInput]?
   var contacts: [ContactInput]?
+  /// 파일을 올려 받은 업로드 id로 사진을 바꾼다(서버 profile.md "사진"). 빼면 그대로이고, `.some(nil)`은 null을 보내 사진을 지운다
+  /// (`ProfilePatch(imageUploadId: nil)`은 `.none`으로 읽혀 아무것도 보내지 않으니 지울 때는 `.some(nil)`을 적는다)
+  var imageUploadId: String??
 }
 
 /// 서버 규칙의 길이(서버 profile.md "항목"). 글자 수는 유니코드 문자(code point) 기준이다
@@ -276,7 +279,7 @@ extension MyProfile {
               type: $0.type, value: $0.value, externalId: $0.externalId, isPublic: isPublic)
             : $0
         } : contacts,
-      joinedAt: joinedAt)
+      joinedAt: joinedAt, imageUrl: imageUrl)
   }
 }
 

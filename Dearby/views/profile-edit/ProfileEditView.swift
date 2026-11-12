@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// 프로필 수정(시안 ㉗-b, 설정 맨 위 카드와 내 프로필의 `수정`에서 push): 이니셜 원 → 핸들 → 기본(이름 · 직업 · 소개와 직업 · 소개 공개) →
-/// 연락처 → SNS → 링크. 사진 바꾸기는 업로드가 붙은 뒤에 더한다(지금 원은 누를 수 없다).
+/// 프로필 수정(시안 ㉗-b, 설정 맨 위 카드와 내 프로필의 `수정`에서 push): 사진 원과 사진 바꾸기 → 핸들 → 기본(이름 · 직업 · 소개와 직업 · 소개 공개) →
+/// 연락처 → SNS → 링크.
+/// * 사진은 고르는 즉시 올려 저장한다(`ProfilePhotoModel`, 완료와 따로)
 /// * 이름 · 직업 · 소개와 공개 스위치 둘은 이 화면의 초안이고 `완료`가 한 번에 저장한다(서버가 이 다섯 칸만 보낸다)
 /// * 연락처 · SNS · 링크 항목은 줄을 누르면 열리는 시트에서 바로 저장한다(화면의 완료와 따로). 스와이프로도 지운다
 /// * 편집 화면이라 뒤로 가기 대신 `취소 | 완료`를 둔다. 초안이 바뀌었으면 취소가 한 번 묻는다
@@ -75,6 +76,7 @@ private struct ProfileEditForm: View {
   @Environment(\.dismiss) private var dismiss
 
   @State private var model: ProfileEditModel
+  @State private var photo = ProfilePhotoModel()
   @State private var sheet: ProfileEditSheet?
   @State private var isConfirmingCancel = false
   @State private var deletingProject: Project?
@@ -84,16 +86,20 @@ private struct ProfileEditForm: View {
     _model = State(initialValue: ProfileEditModel(profile: profile))
   }
 
-  private var isBusy: Bool { model.isSaving || store.isUpdating || projects.isUpdating }
+  private var isBusy: Bool {
+    model.isSaving || photo.isWorking || store.isUpdating || projects.isUpdating
+  }
   private var canSave: Bool { model.hasName && !isBusy }
+  /// 알림에 보일 저장 실패(이 화면의 저장과 사진 올리기)
+  private var failure: String? { model.failure ?? photo.failure }
 
   var body: some View {
     List {
-      Section {
-        DearbyAvatar(name: model.draft.name, diameter: 96, style: .section)
-          .frame(maxWidth: .infinity)
-      }
-      .listRowBackground(Color.clear)
+      ProfilePhotoSection(
+        name: model.draft.name, imageURL: URL.web(profile.imageUrl),
+        hasPhoto: profile.imageUrl != nil, canChange: !photo.isUnavailable,
+        onPick: { photo.change(to: $0, session: session, profile: store) },
+        onRemove: { photo.remove(profile: store) })
 
       Section {
         Button {
@@ -134,6 +140,7 @@ private struct ProfileEditForm: View {
     .overlay {
       if isBusy { ProgressView() }
     }
+    .dearbyToast($photo.toast)
     .navigationBarBackButtonHidden(true)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
@@ -164,8 +171,11 @@ private struct ProfileEditForm: View {
     } message: { project in
       Text("\(project.name)\n지운 프로젝트는 되돌릴 수 없어요")
     }
-    .alert("저장하지 못했어요", isPresented: failureBinding, presenting: model.failure) { _ in
-      Button("확인") {}
+    .alert("저장하지 못했어요", isPresented: failureBinding, presenting: failure) { _ in
+      if model.failure == nil, photo.canRetry {
+        Button("다시 시도") { photo.retry(session: session, profile: store) }
+      }
+      Button("확인", role: .cancel) {}
     } message: {
       Text($0)
     }
@@ -235,7 +245,14 @@ private struct ProfileEditForm: View {
   // MARK: 저장
 
   private var failureBinding: Binding<Bool> {
-    Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })
+    Binding(
+      get: { failure != nil },
+      set: {
+        if !$0 {
+          model.failure = nil
+          photo.failure = nil
+        }
+      })
   }
 
   private var deletingBinding: Binding<Bool> {
