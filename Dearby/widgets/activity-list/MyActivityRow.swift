@@ -9,7 +9,9 @@ struct MyActivityRow: View {
   var body: some View {
     ActivityRowFrame(
       program: item.activity.program, name: item.activity.name,
-      glyph: MyActivityLabels.glyph(item)
+      glyph: MyActivityLabels.glyph(item).map {
+        DearbyStateGlyph(symbol: $0.kind.symbol, tint: $0.kind.tint, title: $0.title)
+      }
     ) {
       if let next = MyActivityLabels.nextLine(item) {
         DearbyMetaLine(
@@ -24,5 +26,27 @@ struct MyActivityRow: View {
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(MyActivityLabels.spoken(item))
+  }
+}
+
+extension MyActivityLabels.Glyph.Kind {
+  /// 글리프 모양: 찜 빈 원 → 선발 중 반 찬 원 → 대기 중 고리 + 점 → 참여 중 · 끝남 꽉 찬 원
+  fileprivate var symbol: String {
+    switch self {
+    case .bookmarked: "circle"
+    case .selecting: "circle.lefthalf.filled"
+    case .waiting: "circle.inset.filled"
+    case .participating, .ended: "circle.fill"
+    }
+  }
+
+  /// 찜 · 끝남은 회색, 선발 중은 호박색(결과를 기다리는 상태), 대기 중 · 참여 중은 청록(확정된 상태).
+  /// 청록 글자는 채움색(`TealFill`)이 아니라 다크에서 밝아지는 `accentColor`다
+  fileprivate var tint: Color {
+    switch self {
+    case .bookmarked, .ended: Color(.textSecondary)
+    case .selecting: Color(.amber)
+    case .waiting, .participating: Color.accentColor
+    }
   }
 }

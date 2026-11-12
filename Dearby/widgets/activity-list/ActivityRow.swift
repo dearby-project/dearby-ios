@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// 활동 목록 행의 틀(시안 ① "행은 하나"): 왼쪽 열은 종류 라벨 → 64 썸네일 → (내 활동이면) 상태 글리프 줄,
+/// 활동 목록 행의 틀(시안 ① "행은 하나"): 왼쪽 열은 종류 라벨 → 64 썸네일 → (내 활동이면) 상태 글리프 줄(`DearbyStateGlyph`),
 /// 글 열은 조직 · 프로그램 줄 → 활동 이름 → 부르는 쪽이 정하는 줄들. 누르는 동작과 화면 읽기는 부르는 쪽이 붙인다
 struct ActivityRowFrame<Lines: View>: View {
   let program: Program
   let name: String
-  var glyph: MyActivityLabels.Glyph?
+  var glyph: DearbyStateGlyph?
   @ViewBuilder let lines: Lines
 
   var body: some View {
@@ -13,9 +13,7 @@ struct ActivityRowFrame<Lines: View>: View {
       VStack(spacing: 6) {
         ProgramKindLabel(kind: program.kind)
         ProgramThumbnail(program: program, size: 64)
-        if let glyph {
-          DearbyStateGlyph(symbol: glyph.kind.symbol, tint: glyph.kind.tint, title: glyph.title)
-        }
+        if let glyph { glyph }
       }
       .frame(width: 64)
       VStack(alignment: .leading, spacing: 3) {
@@ -31,27 +29,6 @@ struct ActivityRowFrame<Lines: View>: View {
         lines
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-    }
-  }
-}
-
-extension MyActivityLabels.Glyph.Kind {
-  /// 글리프 모양: 찜 빈 원 → 선발 중 반 찬 원 → 대기 중 고리 + 점 → 참여 중 · 끝남 꽉 찬 원
-  fileprivate var symbol: String {
-    switch self {
-    case .bookmarked: "circle"
-    case .selecting: "circle.lefthalf.filled"
-    case .waiting: "circle.inset.filled"
-    case .participating, .ended: "circle.fill"
-    }
-  }
-
-  /// 찜 · 끝남은 회색, 선발 중은 호박색(결과를 기다리는 상태), 대기 중 · 참여 중은 청록(확정된 상태)
-  fileprivate var tint: Color {
-    switch self {
-    case .bookmarked, .ended: Color(.textSecondary)
-    case .selecting: Color(.amber)
-    case .waiting, .participating: Color(.tealFill)
     }
   }
 }

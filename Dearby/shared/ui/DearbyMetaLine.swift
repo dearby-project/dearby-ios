@@ -23,7 +23,7 @@ struct DearbyMetaLine: View {
       }
       Text(value)
         .font(.dearby(accentValue ? .badge : .caption))
-        .foregroundStyle(accentValue ? Color(.tealFill) : Color(.textSecondary))
+        .foregroundStyle(accentValue ? Color.accentColor : Color(.textSecondary))
         .fixedSize(horizontal: false, vertical: true)
     }
     .accessibilityElement(children: .combine)

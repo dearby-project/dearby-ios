@@ -32,7 +32,8 @@ nonisolated enum MyActivityLabels {
   }
 
   private static func selectingTitle(_ item: MyActivity) -> String {
-    if item.activity.recruitmentStatus == .open { return "지원" }
+    // 첫 선발 단계가 시작하기 전(모집 마감 전)은 일정이 아니라 `지원` 단계다
+    if [.open, .upcoming].contains(item.activity.recruitmentStatus) { return "지원" }
     let stage = item.resolved.schedules.first { $0.id == item.currentStageId }
     return ActivityLabels.nonEmpty(stage?.title) ?? "선발 중"
   }
@@ -49,20 +50,24 @@ nonisolated enum MyActivityLabels {
 
   /// 서버 `next`로 만든다. 끝난 활동 · 다음 일정이 없는 활동은 서버가 null을 주므로 줄이 없다.
   /// 24시간 넘게 남으면 서울 달력의 일수 차, 이하는 시간 · 분, 이미 시작했으면 `진행 중`이다.
-  /// 시각이 없는 마감 · 끝은 23:59, 시작 · 일정은 00:00으로 본다(날짜만 있는 일정은 그날 내내 진행 중)
+  /// 시각이 없는 마감 · 끝은 23:59, 시작 · 일정은 00:00으로 본다(날짜만 있는 일정은 서버가 다음 일정으로 주는 동안 진행 중)
   static func nextLine(_ item: MyActivity, now: Date = .now) -> NextLine? {
     guard let next = item.next, let label = nextLabel(next, in: item) else { return nil }
     let isEnd = next.type == .recruitmentEnd || next.type == .periodEnd
     let time = next.at.time ?? (isEnd ? .endOfDay : .startOfDay)
-    let minutes =
-      Int(next.at.day.date(at: time).timeIntervalSince1970) / 60 - Int(now.timeIntervalSince1970)
-      / 60
+    let target = Int(next.at.day.date(at: time).timeIntervalSince1970) / 60
+    let minutes = target - Int(now.timeIntervalSince1970) / 60
     let form: ActivityLabels.Countdown.Form
     if minutes <= 0 {
-      // 마감 · 끝은 그 분까지 다음 일정이라 0분 남음이 있을 수 있다(모집 마감은 `곧 마감`, 활동 끝은 `0분 후`).
-      // 시작한 일정만 진행 중이다
-      if !isEnd { return NextLine(label: label, value: "진행 중", spokenValue: "진행 중") }
-      form = next.type == .recruitmentEnd ? .imminent : .minutes(0)
+      // 마감 · 끝은 그 분까지 다음 일정이라 0분 남음이 있을 수 있다. 시작은 그 분 전에만 다음 일정이라
+      // 늦은 응답이 아니면 오지 않으니 줄을 뺀다. 시작한 일정만 진행 중이다
+      if isEnd {
+        form = .minutes(0)
+      } else if next.type == .schedule {
+        return NextLine(label: label, value: "진행 중", spokenValue: "진행 중")
+      } else {
+        return nil
+      }
     } else if minutes < 60 {
       form = .minutes(minutes)
     } else if minutes <= 24 * 60 {
