@@ -181,7 +181,7 @@ nonisolated enum MyActivityLabels {
 
   // MARK: 화면 읽기
 
-  /// 행 하나를 화면 읽기로 읽는 글: 제목 → 상태 → 다음 일정 → 장소 → 구분 → 조직 · 프로그램 → 종류
+  /// 행 하나를 화면 읽기로 읽는 글: 제목 → 상태 → 다음 일정 → 장소 → 구분 → 진행 트랙 → 조직 · 프로그램 → 종류
   static func spoken(_ item: MyActivity, now: Date = .now) -> String {
     let activity = item.activity
     var parts = [activity.name]
@@ -193,6 +193,9 @@ nonisolated enum MyActivityLabels {
     }
     if let place = placeLine(item) { parts.append("장소 \(place)") }
     parts += trackLines(item).map { "\($0.name) \($0.values)" }
+    if let track = MyActivityTrack.track(item, now: now) {
+      parts.append(MyActivityTrack.spoken(track))
+    }
     parts.append(ActivityLabels.hostLine(activity.program))
     if let kind = ProgramKind.label(for: activity.program.kind) { parts.append(kind) }
     return parts.joined(separator: ", ")

@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// 내 프로필 탭의 루트(시안 ㉗-a): 프로필 머리(이름 · 핸들 · 직업 · 소개 · 가입 시기 · 연락처 · SNS 로고 줄) → 이메일 · 전화 →
-/// 프로젝트. 우상단 `수정`은 프로필 수정, 톱니는 설정(로그아웃 포함)으로 간다. 로그아웃 상태면 로그인, 프로필이 아직 없으면 프로필 만들기, 불러오지 못했으면 다시 불러오기를 보인다.
-/// 아래로 당겨 프로필과 프로젝트를 다시 불러온다. 활동 · 팔로우 분할 전환(서버 API 없음)은 뒤 이슈가 더한다.
+/// 분할 전환 `활동 | 프로젝트`(처음은 활동: 참여 중 · 지난 활동 섹션, 서버 `GET /v1/profiles/me/activities`). 우상단 `수정`은 프로필 수정, 톱니는 설정(로그아웃 포함)으로 간다. 로그아웃 상태면 로그인, 프로필이 아직 없으면 프로필 만들기, 불러오지 못했으면 다시 불러오기를 보인다.
+/// 아래로 당겨 프로필 · 활동 · 프로젝트를 다시 불러온다. 분할 전환의 `팔로우`는 서버 API가 생기면 더한다(#23).
 struct MyProfileView: View {
   @Environment(SessionStore.self) private var session
   @Environment(MyProfileStore.self) private var profile
@@ -10,6 +10,14 @@ struct MyProfileView: View {
   @Environment(\.openLogin) private var openLogin
   @Environment(\.openCreateProfile) private var openCreateProfile
   @State private var toast: ToastMessage?
+  @State private var activities = MyActivitiesStore(query: .profile)
+  @State private var tab = ProfileTab.activities
+
+  /// 분할 전환. `팔로우`는 서버 API가 생기면 가운데에 더한다(#23)
+  private enum ProfileTab: String, CaseIterable {
+    case activities = "활동"
+    case projects = "프로젝트"
+  }
 
   var body: some View {
     NavigationStack {
@@ -27,6 +35,8 @@ struct MyProfileView: View {
       }
       .dearbyLeadingTitle("내 프로필")
       .dearbyToast($toast)
+      // 활동 탭의 행이 활동 상세로 가고, 거기서 프로그램 · 조직 화면으로 이어진다
+      .dearbyDetailDestinations()
       .toolbar {
         if session.userID != nil {
           // 화면 액션(수정)은 늘 같은 자리인 설정 왼쪽에 따로 묶는다(시안 ㉗-a)
@@ -51,7 +61,11 @@ struct MyProfileView: View {
         }
       }
       // 로그아웃하면 `load`가 목록을 비운다. 상세에서 돌아올 때도 다시 불러오지만 보이던 목록은 그대로 둔다
-      .task(id: session.userID) { await projects.load() }
+      .task(id: session.userID) {
+        async let activitiesLoaded = activities.load(using: session)
+        await projects.load()
+        _ = await activitiesLoaded
+      }
     }
   }
 
@@ -86,7 +100,22 @@ struct MyProfileView: View {
       case .loaded(let me):
         ProfileHeaderSection(profile: me, joinedAt: me.joinedAt)
         ProfileContactSection(rows: ProfileLinks.contactRows(me.contacts), toast: $toast)
-        ProjectListSection(status: projects.status) { Task { await projects.load() } }
+        Section {
+          Picker("보기", selection: $tab) {
+            ForEach(ProfileTab.allCases, id: \.self) { Text($0.rawValue) }
+          }
+          .pickerStyle(.segmented)
+        }
+        .listRowSeparator(.hidden)
+        switch tab {
+        case .activities:
+          ProfileActivitiesSections(
+            status: activities.status, items: activities.items,
+            failureMessage: activities.failureMessage
+          ) { Task { await activities.load(using: session) } }
+        case .projects:
+          ProjectListSection(status: projects.status) { Task { await projects.load() } }
+        }
       case .missing, .failed:
         EmptyView()
       case .unknown, .loading:
@@ -101,8 +130,10 @@ struct MyProfileView: View {
     .overlay { profileStateOverlay }
     .background(Color(.screenBackground))
     .refreshable {
+      async let activitiesLoaded = activities.load(using: session)
       await profile.load()
       await projects.load()
+      _ = await activitiesLoaded
     }
   }
 }

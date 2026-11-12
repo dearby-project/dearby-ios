@@ -62,6 +62,9 @@ nonisolated struct ProfilePatch: Encodable, Equatable, Sendable {
   var socialLinks: [SocialLinkInput]?
   var links: [LinkInput]?
   var contacts: [ContactInput]?
+  /// 파일을 올려 받은 업로드 id로 사진을 바꾼다(서버 profile.md "사진"). 빼면 그대로이고, `.some(nil)`은 null을 보내 사진을 지운다
+  /// (`ProfilePatch(imageUploadId: nil)`은 `.none`으로 읽혀 아무것도 보내지 않으니 지울 때는 `.some(nil)`을 적는다)
+  var imageUploadId: String??
 }
 
 /// 서버 규칙의 길이(서버 profile.md "항목"). 글자 수는 유니코드 문자(code point) 기준이다
@@ -161,6 +164,8 @@ nonisolated struct ProfileEntryItem: Identifiable, Equatable, Sendable {
   /// 서버에 저장된 값: 사용자 이름 · 번호 · Notion은 페이지 주소(스킴 포함). 줄에서 스킴을 떼는 것은 그리는 쪽이 한다
   let value: String
   let isPublic: Bool
+  /// 인증을 거친 값(이메일 · 전화만 true일 수 있다)
+  let isVerified: Bool
 
   var id: String { kind.apiType }
 }
@@ -173,12 +178,15 @@ nonisolated enum ProfileEditing {
       guard let contact = profile.contacts.first(where: { $0.type == kind.apiType }),
         let value = contact.value, !value.isEmpty
       else { return nil }
-      return ProfileEntryItem(kind: kind, value: value, isPublic: contact.isPublic ?? false)
+      return ProfileEntryItem(
+        kind: kind, value: value, isPublic: contact.isPublic ?? false,
+        isVerified: contact.verified == true)
     case .socialLink:
       guard let link = profile.socialLinks.first(where: { $0.type == kind.apiType }),
         let value = kind.isPageURL ? link.url : link.username, !value.isEmpty
       else { return nil }
-      return ProfileEntryItem(kind: kind, value: value, isPublic: link.isPublic ?? false)
+      return ProfileEntryItem(
+        kind: kind, value: value, isPublic: link.isPublic ?? false, isVerified: false)
     }
   }
 
@@ -187,10 +195,10 @@ nonisolated enum ProfileEditing {
     ProfileEntryKind.kinds(in: group).compactMap { item(for: $0, in: profile) }
   }
 
-  /// 묶음에 더할 수 있는 종류: 아직 넣지 않았고 값을 입력하는 종류. 연결해서 들어오는 종류는 여기서 더하지 않는다
+  /// 묶음에 더할 수 있는 종류: 아직 넣지 않았고 값을 입력하는 종류. 연결해서 들어오는 종류와 인증으로만 넣는 종류는 여기서 더하지 않는다
   static func addable(in group: ProfileService.Group, of profile: MyProfile) -> [ProfileEntryKind] {
     ProfileEntryKind.kinds(in: group).filter {
-      !$0.isConnected && item(for: $0, in: profile) == nil
+      !$0.isConnected && !$0.isVerifiedOnly && item(for: $0, in: profile) == nil
     }
   }
 
@@ -273,10 +281,11 @@ extension MyProfile {
         ? contacts.map {
           $0.type == service.rawValue
             ? Contact(
-              type: $0.type, value: $0.value, externalId: $0.externalId, isPublic: isPublic)
+              type: $0.type, value: $0.value, externalId: $0.externalId, isPublic: isPublic,
+              verified: $0.verified)
             : $0
         } : contacts,
-      joinedAt: joinedAt)
+      joinedAt: joinedAt, imageUrl: imageUrl)
   }
 }
 
@@ -306,5 +315,13 @@ nonisolated enum ProfileSaveFailure {
   static func isProfileGone(_ error: Error) -> Bool {
     if case let error as APIError = error { return error.status == 404 }
     return false
+  }
+
+  /// 연락처를 통째로 보내는 저장인데 다른 곳에서 이메일 · 전화가 바뀌어 옛 값이 갔다(400 `*_CHANGE_REQUIRES_VERIFICATION`).
+  /// 서버 문장은 이 경우에 맞지 않으니 다시 불러와 맞추고 닫는다
+  static func isStaleContact(_ error: Error) -> Bool {
+    guard case let error as APIError = error else { return false }
+    return error.code == "EMAIL_CHANGE_REQUIRES_VERIFICATION"
+      || error.code == "PHONE_CHANGE_REQUIRES_VERIFICATION"
   }
 }

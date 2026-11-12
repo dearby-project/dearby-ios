@@ -54,6 +54,10 @@ nonisolated enum ProfileEntryKind: Hashable, Identifiable, Sendable {
     self == .service(.discord) || self == .service(.github)
   }
 
+  /// 값을 앱에서 고치지 못하는 종류. 서버가 인증을 거친 값만 받아(profile.md "이메일 바꾸기" · "전화 바꾸기") 고치기로 다른 값이나 없던 값을
+  /// 보내면 400이다. 공개 여부 바꾸기와 지우기만 된다. 새 값을 넣는 인증 흐름은 아직 없다
+  var isVerifiedOnly: Bool { self == .email || self == .phone }
+
   var isPageURL: Bool { self == .service(.notion) }
 
   /// 입력 칸 앞에 보이는 주소 앞부분. 주소를 통째로 붙여 넣으면 사용자 이름만 남기는 기준이기도 하다

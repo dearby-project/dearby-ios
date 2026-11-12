@@ -133,7 +133,8 @@ nonisolated enum ProfileLinks {
       case "phone":
         // 걸기 주소에는 숫자와 +만 남긴다
         let number = value.filter { $0.isASCII && ($0.isNumber || $0 == "+") }
-        return ProfileContactRow(kind: .phone, value: value, url: URL(string: "tel:\(number)"))
+        return ProfileContactRow(
+          kind: .phone, value: ProfilePhone.display(value), url: URL(string: "tel:\(number)"))
       default:
         return nil
       }
