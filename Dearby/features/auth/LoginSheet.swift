@@ -95,6 +95,8 @@ struct LoginSheet: View {
     .presentationDetents(
       contentHeight > 0 ? [.height(contentHeight + safeAreaHeight)] : [.medium]
     )
+    // 시스템 시트의 유리 · 회색 바탕 대신 흰색(다크는 검은색)
+    .presentationBackground(colorScheme == .dark ? Color.black : Color.white)
     .interactiveDismissDisabled(isBusy)
     .task(id: appleNonceRound) { await prepareAppleNonce() }
     .onChange(of: errorMessage) { _, message in
