@@ -9,6 +9,7 @@ import SwiftUI
 struct AccountSettingsView: View {
   @Environment(SessionStore.self) private var session
   @Environment(MyProfileStore.self) private var profile
+  @Environment(\.dismiss) private var dismiss
   @Environment(\.webAuthenticationSession) private var webAuthenticationSession
   @Environment(\.authorizationController) private var authorizationController
 
@@ -32,6 +33,10 @@ struct AccountSettingsView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
     .task(id: session.userID) { await model.load(using: session) }
+    // 탈퇴 · 로그아웃으로 세션이 끝나면 위 화면이 닫히길 기대하지 않고 스스로 닫는다
+    .onChange(of: session.userID) { _, userID in
+      if userID == nil { dismiss() }
+    }
     .sheet(isPresented: $isChangingHandle) {
       if case .loaded(let me) = profile.status { ChangeHandleSheet(current: me.handle) }
     }
