@@ -55,6 +55,31 @@ struct MyProfileView: View {
     }
   }
 
+  /// 프로필이 없거나 못 받았으면 목록 대신 화면 전체가 그 상태다
+  @ViewBuilder
+  private var profileStateOverlay: some View {
+    switch profile.status {
+    case .missing:
+      ContentUnavailableView {
+        Label("아직 프로필이 없어요", systemImage: "person.crop.circle")
+      } actions: {
+        Button("프로필 만들기") { openCreateProfile() }
+          .buttonStyle(.borderedProminent)
+      }
+      .background(Color(.screenBackground))
+    case .failed:
+      ContentUnavailableView {
+        Label("프로필을 불러오지 못했어요", systemImage: "person.crop.circle")
+      } actions: {
+        Button("다시 불러오기") { Task { await profile.load() } }
+          .buttonStyle(.borderedProminent)
+      }
+      .background(Color(.screenBackground))
+    default:
+      EmptyView()
+    }
+  }
+
   private var signedInList: some View {
     List {
       switch profile.status {
@@ -62,22 +87,8 @@ struct MyProfileView: View {
         ProfileHeaderSection(profile: me, joinedAt: me.joinedAt)
         ProfileContactSection(rows: ProfileLinks.contactRows(me.contacts), toast: $toast)
         ProjectListSection(status: projects.status) { Task { await projects.load() } }
-      case .missing:
-        Section {
-          VStack(alignment: .leading, spacing: 12) {
-            Text("아직 프로필이 없어요").font(.dearby(.body))
-            Button("프로필 만들기") { openCreateProfile() }
-              .buttonStyle(.borderedProminent)
-          }
-        }
-      case .failed:
-        Section {
-          VStack(alignment: .leading, spacing: 12) {
-            Text("프로필을 불러오지 못했어요").font(.dearby(.body))
-            Button("다시 불러오기") { Task { await profile.load() } }
-              .buttonStyle(.borderedProminent)
-          }
-        }
+      case .missing, .failed:
+        EmptyView()
       case .unknown, .loading:
         Section {
           ProgressView()
@@ -87,6 +98,7 @@ struct MyProfileView: View {
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
+    .overlay { profileStateOverlay }
     .background(Color(.screenBackground))
     .refreshable {
       await profile.load()
