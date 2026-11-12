@@ -80,8 +80,7 @@ struct SettingsView: View {
       }
     }
     .dearbyInsetList()
-    .navigationTitle("설정")
-    .navigationBarTitleDisplayMode(.inline)
+    .dearbyLeadingTitle("설정")
     .toolbarVisibility(.hidden, for: .tabBar)
     .dearbyToast($toast)
     // 로그아웃 · 탈퇴로 세션이 끝나면 푸시 링크가 사라지길 기대하지 않고 스스로 닫는다

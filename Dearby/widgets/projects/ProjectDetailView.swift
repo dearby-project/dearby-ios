@@ -38,8 +38,7 @@ struct ProjectDetailView: View {
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
     .background(Color(.screenBackground))
-    .navigationTitle("프로젝트")
-    .navigationBarTitleDisplayMode(.inline)
+    .dearbyLeadingTitle("프로젝트")
     .toolbarVisibility(.hidden, for: .tabBar)
   }
 }

@@ -42,9 +42,10 @@ struct DearbyDayHeader: View {
   }
 }
 
-/// 실패 줄: 문구 + 다시 시도
+/// 실패 줄: 문구 + 다시 시도. 화면 전체가 실패일 때가 아니라 한 묶음만 실패했을 때 쓴다(전체면 `ContentUnavailableView`)
 struct DearbyFailureRow: View {
   let message: String
+  var retryTitle = "다시 시도"
   /// 홀로 놓이는 줄(홈의 묶음)은 가운데에 둔다
   var centered = false
   let retry: () -> Void
@@ -55,7 +56,7 @@ struct DearbyFailureRow: View {
         .font(.dearby(.body))
         .foregroundStyle(Color(.textSecondary))
         .multilineTextAlignment(centered ? .center : .leading)
-      Button("다시 시도", action: retry)
+      Button(retryTitle, action: retry)
         .buttonStyle(.bordered)
     }
     .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)

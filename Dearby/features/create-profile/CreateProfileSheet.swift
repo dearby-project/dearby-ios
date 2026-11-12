@@ -32,8 +32,7 @@ struct CreateProfileSheet: View {
         }
       }
       .font(.dearby(.body))
-      .navigationTitle("프로필 만들기")
-      .navigationBarTitleDisplayMode(.inline)
+      .dearbyLeadingTitle("프로필 만들기")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("나중에") { dismiss() }.disabled(model.isCreating)
