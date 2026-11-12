@@ -12,25 +12,34 @@ struct PublicProfileView: View {
     _store = State(initialValue: PublicProfileStore(handle: handle))
   }
 
+  /// 없는 프로필이나 못 받은 프로필은 목록 대신 화면 전체가 그 상태다
+  @ViewBuilder
+  private var stateOverlay: some View {
+    switch store.status {
+    case .notFound:
+      ContentUnavailableView("찾을 수 없는 프로필이에요", systemImage: "questionmark.folder")
+        .background(Color(.screenBackground))
+    case .failed:
+      ContentUnavailableView {
+        Label("프로필을 불러오지 못했어요", systemImage: "person.crop.circle")
+      } actions: {
+        Button("다시 불러오기") { Task { await store.load(using: session) } }
+          .buttonStyle(.borderedProminent)
+      }
+      .background(Color(.screenBackground))
+    default:
+      EmptyView()
+    }
+  }
+
   var body: some View {
     List {
       switch store.status {
       case .loaded(let profile):
         ProfileHeaderSection(profile: profile)
         ProfileContactSection(rows: ProfileLinks.contactRows(profile.contacts), toast: $toast)
-      case .notFound:
-        Section {
-          Text("찾을 수 없는 프로필이에요")
-            .font(.dearby(.body))
-        }
-      case .failed:
-        Section {
-          VStack(alignment: .leading, spacing: 12) {
-            Text("프로필을 불러오지 못했어요").font(.dearby(.body))
-            Button("다시 불러오기") { Task { await store.load(using: session) } }
-              .buttonStyle(.borderedProminent)
-          }
-        }
+      case .notFound, .failed:
+        EmptyView()
       case .loading:
         Section {
           ProgressView()
@@ -40,9 +49,9 @@ struct PublicProfileView: View {
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
+    .overlay { stateOverlay }
     .background(Color(.screenBackground))
-    .navigationTitle("프로필")
-    .navigationBarTitleDisplayMode(.inline)
+    .dearbyLeadingTitle("프로필")
     .toolbarVisibility(.hidden, for: .tabBar)
     .dearbyToast($toast)
     .refreshable { await store.load(using: session) }

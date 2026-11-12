@@ -9,6 +9,7 @@ import SwiftUI
 struct AccountSettingsView: View {
   @Environment(SessionStore.self) private var session
   @Environment(MyProfileStore.self) private var profile
+  @Environment(\.dismiss) private var dismiss
   @Environment(\.webAuthenticationSession) private var webAuthenticationSession
   @Environment(\.authorizationController) private var authorizationController
 
@@ -28,10 +29,13 @@ struct AccountSettingsView: View {
     .overlay {
       if model.isBusy { ProgressView() }
     }
-    .navigationTitle("계정")
-    .navigationBarTitleDisplayMode(.inline)
+    .dearbyLeadingTitle("계정")
     .toolbarVisibility(.hidden, for: .tabBar)
     .task(id: session.userID) { await model.load(using: session) }
+    // 탈퇴 · 로그아웃으로 세션이 끝나면 위 화면이 닫히길 기대하지 않고 스스로 닫는다
+    .onChange(of: session.userID) { _, userID in
+      if userID == nil { dismiss() }
+    }
     .sheet(isPresented: $isChangingHandle) {
       if case .loaded(let me) = profile.status { ChangeHandleSheet(current: me.handle) }
     }
@@ -74,7 +78,9 @@ struct AccountSettingsView: View {
       .dearbyRowSurface()
     case .failed:
       Section {
-        Button("프로필을 불러오지 못했어요. 다시 불러오기") { Task { await profile.load() } }
+        DearbyFailureRow(message: "프로필을 불러오지 못했어요", retryTitle: "다시 불러오기") {
+          Task { await profile.load() }
+        }
       }
       .dearbyRowSurface()
     case .missing, .unknown, .loading:
@@ -90,7 +96,7 @@ struct AccountSettingsView: View {
       case .loading:
         ProgressView().frame(maxWidth: .infinity)
       case .failed:
-        Button("연결된 로그인을 불러오지 못했어요. 다시 불러오기") {
+        DearbyFailureRow(message: "연결된 로그인을 불러오지 못했어요", retryTitle: "다시 불러오기") {
           Task { await model.load(using: session) }
         }
       case .loaded(let items):

@@ -20,8 +20,7 @@ struct HomeView: View {
     NavigationStack {
       content
         .background(Color(.screenBackground))
-        .navigationTitle("홈")
-        .navigationBarTitleDisplayMode(.large)
+        .dearbyLeadingTitle("홈")
         .dearbyDetailDestinations(zoomSource: zoomSource)
         .dearbyToast($toast)
         // 로그인 · 로그아웃 · 계정 바뀜에 맞춰, 그리고 상세에서 참여 · 취소하고 돌아올 때마다 다시 받는다
