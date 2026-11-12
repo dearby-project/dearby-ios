@@ -8,7 +8,8 @@ enum ProfileEntryDeletion {
 
 /// 연락처 · SNS · 링크 묶음(웹 `ContactGroup` · `SocialLinkGroup` · `LinkGroup`과 같은 뜻): 넣은 것만 줄로
 /// (아이콘 · 값 | 비공개면 자물쇠), 맨 아래 "추가" 줄. 줄을 누르면 고치기 시트이고 밀면 지운다.
-/// 연결해서 들어오는 GitHub · 디스코드는 공개 여부만 바꾸는 시트이며 밀어 지우지 못한다
+/// 연결해서 들어오는 GitHub · 디스코드는 공개 여부만 바꾸는 시트이며 밀어 지우지 못한다.
+/// 인증을 거친 이메일 · 전화는 값 오른쪽에 "인증됨"을 보인다(시안 ㉗-b). 인증 안 된 값에는 아무것도 붙이지 않는다
 struct ProfileEntrySections: View {
   let profile: MyProfile
   @Binding var sheet: ProfileEditSheet?
@@ -28,10 +29,12 @@ struct ProfileEntrySections: View {
         Button {
           sheet = item.kind.isConnected ? connected(item.kind) : .entry(item.kind)
         } label: {
-          row(icon: item.kind.icon, title: shown(item), isPublic: item.isPublic)
+          row(
+            icon: item.kind.icon, title: shown(item), isPublic: item.isPublic,
+            isVerified: item.isVerified)
         }
         .accessibilityLabel("\(item.kind.label) \(shown(item))")
-        .accessibilityValue(item.isPublic ? "공개" : "비공개")
+        .accessibilityValue((item.isPublic ? "공개" : "비공개") + (item.isVerified ? ", 인증됨" : ""))
         .accessibilityHint("\(item.kind.label) 고치기 시트를 열어요")
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
           if !item.kind.isConnected {
@@ -51,9 +54,10 @@ struct ProfileEntrySections: View {
     .dearbyRowSurface()
   }
 
-  /// 줄에 보이는 값. Notion은 페이지 주소에서 스킴을 뗀다
+  /// 줄에 보이는 값. Notion은 페이지 주소에서 스킴을 떼고 전화는 국내 표기로 보인다
   private func shown(_ item: ProfileEntryItem) -> String {
-    item.kind.isPageURL ? Self.display(item.value) : item.value
+    if item.kind == .phone { return ProfilePhone.display(item.value) }
+    return item.kind.isPageURL ? Self.display(item.value) : item.value
   }
 
   private func connected(_ kind: ProfileEntryKind) -> ProfileEditSheet {
@@ -152,7 +156,7 @@ struct ProfileEntrySections: View {
 
   // MARK: 줄
 
-  private func row(icon: Image, title: String, isPublic: Bool) -> some View {
+  private func row(icon: Image, title: String, isPublic: Bool, isVerified: Bool) -> some View {
     HStack(spacing: 12) {
       icon
         .resizable()
@@ -165,6 +169,12 @@ struct ProfileEntrySections: View {
         .foregroundStyle(Color(.textPrimary))
         .lineLimit(1)
       Spacer(minLength: 8)
+      if isVerified {
+        Text("인증됨")
+          .font(.dearby(.caption))
+          .foregroundStyle(Color(.textSecondary))
+          .accessibilityHidden(true)
+      }
       if !isPublic { privateMark }
     }
     .contentShape(.rect)
