@@ -82,7 +82,10 @@ struct ActivityDetailView: View {
           }
           .listRowInsets(.dearbyRow)
           .listRowSeparator(.hidden)
-          saveRow
+          // 참여 방식(지원함을 둘지)은 상세 응답에만 있어 응답이 온 뒤에 그린다
+          if case .loaded(let activity) = store.status {
+            saveRow(appliesOutside: activity.joinMode == .external)
+          }
         }
       }
       switch store.status {
@@ -128,9 +131,10 @@ struct ActivityDetailView: View {
   // MARK: 담기
 
   /// 행동 줄(시안 ③ ④). 캘린더 연동 칸은 캘린더 차례에 더한다
-  private var saveRow: some View {
+  private func saveRow(appliesOutside: Bool) -> some View {
     ActivitySaveButton(
-      saveType: saving.saveType, isBusy: saving.isBusy, save: save, remove: requestRemoval
+      saveType: saving.saveType, appliesOutside: appliesOutside, isBusy: saving.isBusy,
+      save: save, remove: requestRemoval
     )
     .padding(.top, 12)
     .listRowInsets(.dearbyRow)
