@@ -35,8 +35,7 @@ struct InquirySheet: View {
         }
       }
       .font(.dearby(.body))
-      .navigationTitle("지원팀 문의하기")
-      .navigationBarTitleDisplayMode(.inline)
+      .dearbyLeadingTitle("지원팀 문의하기")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("취소") {

@@ -27,8 +27,7 @@ struct PermissionsView: View {
       .dearbyRowSurface()
     }
     .dearbyInsetList()
-    .navigationTitle("권한")
-    .navigationBarTitleDisplayMode(.inline)
+    .dearbyLeadingTitle("권한")
     .toolbarVisibility(.hidden, for: .tabBar)
     // 설정 앱에서 바꾸고 돌아오면 다시 읽는다
     .onChange(of: scenePhase) { _, phase in
