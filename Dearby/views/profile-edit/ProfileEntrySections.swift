@@ -34,10 +34,7 @@ struct ProfileEntrySections: View {
             isVerified: item.isVerified)
         }
         .accessibilityLabel("\(item.kind.label) \(shown(item))")
-        .accessibilityValue(
-          [item.isPublic ? "공개" : "비공개", item.isVerified ? "인증됨" : nil].compactMap { $0 }
-            .joined(separator: ", ")
-        )
+        .accessibilityValue((item.isPublic ? "공개" : "비공개") + (item.isVerified ? ", 인증됨" : ""))
         .accessibilityHint("\(item.kind.label) 고치기 시트를 열어요")
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
           if !item.kind.isConnected {
@@ -159,9 +156,7 @@ struct ProfileEntrySections: View {
 
   // MARK: 줄
 
-  private func row(icon: Image, title: String, isPublic: Bool, isVerified: Bool = false)
-    -> some View
-  {
+  private func row(icon: Image, title: String, isPublic: Bool, isVerified: Bool) -> some View {
     HStack(spacing: 12) {
       icon
         .resizable()
