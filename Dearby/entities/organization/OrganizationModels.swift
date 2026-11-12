@@ -41,13 +41,51 @@ nonisolated struct Organization: Decodable, Hashable, Identifiable, Sendable {
   static let maxMenuLevels = 5
 }
 
-/// 조직 요약 다섯 칸(서버 organization.md "요약")
+/// 조직 요약(서버 organization.md "요약"): 다섯 칸에 목록 · 검색에서 위치를 그리는 `ancestorNames`와 `region`을 더한 것.
+/// 조직 응답의 `ancestors` 안에는 `ancestorNames` · `region`이 없을 수 있어 빈 값으로 읽는다
 nonisolated struct OrganizationSummary: Decodable, Hashable, Identifiable, Sendable {
   let id: String
   let name: String
   let logoUrl: String?
   let brandColor: String?
   let initial: String?
+  /// 최상위부터 바로 위 상위 조직까지의 이름(최상위면 빈 목록). 같은 이름의 학과가 여러 학교에 있어 이름만으로 못 고를 때 앞에 붙여 그린다
+  let ancestorNames: [String]
+  /// 지역("서울 중랑구"). 상위가 없는 같은 이름 학교를 가른다. 못 읽은 주소면 `nil`
+  let region: String?
+
+  init(
+    id: String, name: String, logoUrl: String?, brandColor: String?, initial: String?,
+    ancestorNames: [String] = [], region: String? = nil
+  ) {
+    self.id = id
+    self.name = name
+    self.logoUrl = logoUrl
+    self.brandColor = brandColor
+    self.initial = initial
+    self.ancestorNames = ancestorNames
+    self.region = region
+  }
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    id = try container.decode(String.self, forKey: .id)
+    name = try container.decode(String.self, forKey: .name)
+    logoUrl = try container.decodeIfPresent(String.self, forKey: .logoUrl)
+    brandColor = try container.decodeIfPresent(String.self, forKey: .brandColor)
+    initial = try container.decodeIfPresent(String.self, forKey: .initial)
+    ancestorNames = try container.decodeIfPresent([String].self, forKey: .ancestorNames) ?? []
+    region = try container.decodeIfPresent(String.self, forKey: .region)
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case id, name, logoUrl, brandColor, initial, ancestorNames, region
+  }
+
+  /// 이름 아래 보조 줄: 상위 조직이 있으면 "서울대학교 › 공과대학", 없으면 지역
+  var subtitle: String? {
+    ancestorNames.isEmpty ? region : ancestorNames.joined(separator: " › ")
+  }
 }
 
 /// `GET /v1/organizations/{id}/children`의 한 쪽
