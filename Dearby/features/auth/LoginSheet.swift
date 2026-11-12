@@ -38,13 +38,11 @@ struct LoginSheet: View {
         if !disabled.contains(.apple) {
           appleButton
         }
-        if let clientID = config.googleClientID, let scheme = config.googleCallbackScheme,
-          !disabled.contains(.google)
-        {
+        if let clientID = config.googleClientID, !disabled.contains(.google) {
           GoogleSignInButton {
             Task {
               await signIn(.google) {
-                try await credentialSource.google(clientID: clientID, callbackScheme: scheme)
+                try await credentialSource.google(clientID: clientID)
               }
             }
           }
