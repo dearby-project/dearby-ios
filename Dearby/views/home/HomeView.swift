@@ -7,12 +7,14 @@ import SwiftUI
 ///
 /// 비는 경우: 묶음마다 한 줄 빈 표시를 둔다(전체 빈 상태는 없다). 로그아웃 상태의 내 활동도 같은 빈 표시이고 로그인 안내는 맞춤 대기열 카드가 맡는다(시안 ②).
 /// 실패는 그 묶음 자리에 다시 시도 줄을, 불러오는 중은 자리 표시 행을 둔다.
-/// 맞춤 대기열 카드(#17)는 이 목록 위에 붙는다(`List`의 첫 `Section`들)
+/// 맞춤 대기열 카드(시안 ① ②)가 이 목록의 첫 줄이다
 struct HomeView: View {
   @Environment(SessionStore.self) private var session
+  @Environment(\.openLogin) private var openLogin
   @State private var open = ActivityFeedStore(recruitmentStatus: .open)
   @State private var upcoming = ActivityFeedStore(recruitmentStatus: .upcoming)
   @State private var mine = MyActivitiesStore()
+  @State private var queue = MatchQueueModel()
   @State private var toast: ToastMessage?
   @Namespace private var zoomSource
 
@@ -41,9 +43,27 @@ struct HomeView: View {
     return upcoming.items.filter { !openIDs.contains($0.id) }
   }
 
+  /// 맞춤 대기열 카드(시안 ① ②). 로그아웃이면 로그인 안내이고 누르면 로그인 시트가 열린다
+  private var queueEntry: some View {
+    let signedIn = session.userID != nil
+    return Section {
+      QueueEntryCard(
+        covers: queue.programs.compactMap(\.cover.assetName),
+        subtitle: signedIn
+          ? "프로그램 \(queue.total)개 중 \(queue.seen)개 봤어요" : "나에게 맞는 활동을 골라 드려요",
+        isSignedIn: signedIn
+      ) {
+        if signedIn { queue.open() } else { openLogin() }
+      }
+      .listRowInsets(.dearbyRow)
+      .listRowSeparator(.hidden)
+    }
+  }
+
   private var content: some View {
     let today = CalendarDay.today()
     return List {
+      queueEntry
       mySections
       feedSections(
         title: "지원할 수 있는 활동", sub: "마감이 가까운 순", empty: "아직 모집 중인 활동이 없어요", icon: "tray",
@@ -56,6 +76,11 @@ struct HomeView: View {
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
     .refreshable { await refreshAll() }
+    .fullScreenCover(
+      isPresented: Binding(get: { queue.isOpen }, set: { if !$0 { queue.close() } })
+    ) {
+      MatchQueueView(model: queue)
+    }
   }
 
   // MARK: 묶음
