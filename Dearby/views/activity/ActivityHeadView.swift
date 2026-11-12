@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// 활동 상세의 머리(시안 ③ ④): 커버 → 종류 → 조직 · 프로그램 → 활동 이름 → 남은 시간 캡슐과 상태 배지 → 모집 · 활동 · 장소 줄.
+/// 활동 상세의 머리(시안 ③ ④): 커버 → 종류 → 조직 · 프로그램 → 활동 이름 → 구분 줄 → 남은 시간 캡슐과 상태 배지 → 모집 · 활동 · 장소 줄.
 /// 목록의 요약으로도 상세 응답으로도 그릴 수 있어서 상세가 오기 전에 줌 전환이 닿을 머리를 먼저 보인다.
+/// 구분 줄(시안 ③ ③-c ③-g)은 묶음이 있을 때만 활동 이름 바로 아래에 두고 누르면 고르기 메뉴가 열린다(머리의 구분 목록 줄은 이것이 대신한다).
 /// 내 활동에 추가 · 캘린더 연동 버튼(다음 이슈)이 이 아래에 붙는다
 struct ActivityHeadView: View {
   let head: ActivityHead
   let today: CalendarDay
+  let trackPicker: ActivityTrackPicker
   /// 조직 · 프로그램 줄을 눌렀을 때(프로그램 화면으로)
   let openProgram: () -> Void
 
@@ -34,6 +36,9 @@ struct ActivityHeadView: View {
           .font(.dearby(.title))
           .foregroundStyle(Color(.textPrimary))
           .accessibilityAddTraits(.isHeader)
+        if !trackPicker.groups.isEmpty {
+          trackLine
+        }
       }
       badges
       VStack(alignment: .leading, spacing: 3) {
@@ -48,6 +53,22 @@ struct ActivityHeadView: View {
         }
       }
     }
+  }
+
+  /// `캠퍼스·트랙을 선택해주세요 ⌄`, 고른 뒤 `서울 · 피지컬 AI ⌄`(청록 15/600)
+  private var trackLine: some View {
+    ActivityTrackMenu(picker: trackPicker) {
+      HStack(spacing: 3) {
+        Text(ActivityChoices.trackLine(trackPicker.groups, chosen: trackPicker.chosen))
+          .multilineTextAlignment(.leading)
+        Image(systemName: "chevron.down").font(.caption.weight(.semibold))
+          .accessibilityHidden(true)
+      }
+      .font(.dearby(.innerTitle))
+      .foregroundStyle(Color.accentColor)
+      .contentShape(.rect)
+    }
+    .accessibilityHint("구분 고르기")
   }
 
   /// 구분이 바꾸는 칸은 값 대신 어떤 묶음을 골라야 보이는지 안내한다(표시 규칙)
