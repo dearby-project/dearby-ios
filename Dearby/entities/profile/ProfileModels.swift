@@ -47,6 +47,9 @@ nonisolated protocol ProfileContent {
   var handle: String { get }
   var name: String { get }
   var job: String? { get }
+  var employmentStatus: String? { get }
+  var currentJobs: [CurrentJob] { get }
+  var desiredJobs: [ClassificationRef] { get }
   var bio: String? { get }
   var socialLinks: [SocialLink] { get }
   var links: [ProfileLink] { get }
@@ -62,6 +65,10 @@ nonisolated struct MyProfile: ProfileContent, Decodable, Equatable, Sendable {
   let name: String
   let job: String?
   let jobPublic: Bool
+  /// 지금 상태(`EMPLOYED` · `STUDENT` · `UNEMPLOYED` · `FREELANCE`), 비어 있으면 `nil`
+  let employmentStatus: String?
+  let currentJobs: [CurrentJob]
+  let desiredJobs: [ClassificationRef]
   let bio: String?
   let bioPublic: Bool
   let socialLinks: [SocialLink]
@@ -77,6 +84,9 @@ nonisolated struct PublicProfile: ProfileContent, Decodable, Equatable, Sendable
   let handle: String
   let name: String
   let job: String?
+  let employmentStatus: String?
+  let currentJobs: [CurrentJob]
+  let desiredJobs: [ClassificationRef]
   let bio: String?
   let socialLinks: [SocialLink]
   let links: [ProfileLink]

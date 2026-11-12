@@ -57,6 +57,12 @@ nonisolated struct ProfilePatch: Encodable, Equatable, Sendable {
   var name: String?
   var job: String?
   var jobPublic: Bool?
+  /// 지금 상태. 빼면 그대로이고, `.some(nil)`은 null을 보내 비운다(`imageUploadId`와 같다)
+  var employmentStatus: EmploymentStatus??
+  /// 현직업은 배열을 통째로 바꾼다(빈 배열이면 모두 지움). 항목에서 `rankId`를 빼면 그 직급이 지워진다
+  var currentJobs: [CurrentJobInput]?
+  /// 희망 직무(분류 id, 고른 순서). 통째로 바꾸고 빈 배열이면 모두 지운다
+  var desiredJobIds: [String]?
   var bio: String?
   var bioPublic: Bool?
   var socialLinks: [SocialLinkInput]?
@@ -76,6 +82,11 @@ nonisolated enum ProfileLimits {
   static let linkTitle = 30
   static let linkURL = 500
   static let links = 5
+  /// 현직업 · 희망 직무는 각각 5개까지(서버 profile.md "직업")
+  static let currentJobs = 5
+  static let desiredJobs = 5
+  /// 목록에 없는 조직을 이름으로 더할 때 이름 길이(한 줄 100자까지)
+  static let organizationName = 100
 }
 
 /// 입력 정리. 서버가 정리하는 것(앞 `@` 떼기, LINE 소문자, WhatsApp 숫자만)과 사용자 이름 규칙은 서버가 보고
@@ -269,7 +280,9 @@ extension MyProfile {
   /// GitHub(소셜 링크) 또는 디스코드(연락처)의 공개 여부만 바꾼 프로필. 두 곳은 항목 하나만 돌려주는 따로 부르는 API라서 로컬에서 치환한다
   nonisolated func settingPublic(_ isPublic: Bool, for service: ProfileService) -> MyProfile {
     MyProfile(
-      handle: handle, name: name, job: job, jobPublic: jobPublic, bio: bio, bioPublic: bioPublic,
+      handle: handle, name: name, job: job, jobPublic: jobPublic,
+      employmentStatus: employmentStatus,
+      currentJobs: currentJobs, desiredJobs: desiredJobs, bio: bio, bioPublic: bioPublic,
       socialLinks: service == .github
         ? socialLinks.map {
           $0.type == service.rawValue
