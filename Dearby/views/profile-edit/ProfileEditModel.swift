@@ -139,11 +139,14 @@ final class ProfileEditModel {
   }
 
   private func fail(_ error: Error, store: MyProfileStore, dismiss: @escaping () -> Void) {
-    if ProfileSaveFailure.isProfileGone(error) || ProfileSaveFailure.isStaleContact(error) {
+    if ProfileSaveFailure.isProfileGone(error) {
       Task {
         await store.load()
         dismiss()
       }
+    } else if ProfileSaveFailure.isStaleContact(error) {
+      // 입력 중인 이름 · 직업 · 소개 초안이 있는 화면이라 닫지 않고 다시 불러와 줄만 맞춘다
+      Task { await store.load() }
     } else {
       failure = ProfileSaveFailure.message(for: error)
     }

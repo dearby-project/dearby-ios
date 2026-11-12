@@ -37,8 +37,8 @@ struct ProfileEntrySheet: View {
     ) {
       Section {
         if kind.isVerifiedOnly {
-          Text(kind == .phone ? ProfilePhone.display(model.value) : model.value)
-            .accessibilityLabel("\(kind.label) \(model.value)")
+          let shown = kind == .phone ? ProfilePhone.display(model.value) : model.value
+          Text(shown).accessibilityLabel("\(kind.label) \(shown)")
         } else {
           HStack(spacing: 0) {
             if let prefix = kind.urlPrefix, kind != .service(.line) {
