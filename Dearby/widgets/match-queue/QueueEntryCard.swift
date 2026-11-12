@@ -46,7 +46,7 @@ struct QueueEntryCard: View {
       .padding(.vertical, 18)
       .background(
         LinearGradient(
-          colors: [Color(.tealSoft), Color(.surface)], startPoint: .topLeading,
+          colors: [Color(.tealSoft), Color(.screenBackground)], startPoint: .topLeading,
           endPoint: .bottomTrailing),
         in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
