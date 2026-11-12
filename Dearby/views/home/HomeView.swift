@@ -114,7 +114,7 @@ struct HomeView: View {
         Section {
           ForEach(mine.items) { activity in
             NavigationLink(value: ActivityDestination(activity)) {
-              ActivityRow(activity: activity)
+              ActivityRow(activity: activity, style: .mine)
             }
             .listRowInsets(.dearbyRow)
           }
