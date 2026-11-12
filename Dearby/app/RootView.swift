@@ -57,6 +57,8 @@ struct RootView: View {
     guard current != nil else {
       router.isCreateProfileSheetPresented = false
       createProfileAfterLogin = false
+      // 로그아웃 · 탈퇴로 내 프로필 탭의 설정 화면들이 닫히면 로그인 안내 대신 홈으로 간다
+      if router.selectedTab == .profile { router.selectedTab = .home }
       return
     }
     await profile.load()
