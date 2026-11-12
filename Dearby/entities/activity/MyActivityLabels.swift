@@ -14,7 +14,8 @@ nonisolated enum MyActivityLabels {
     let title: String
   }
 
-  /// 서버 `status`로 정한다. 모르는 값이면 nil(글리프 줄을 그리지 않는다).
+  /// 서버 `status`로 정한다. 모르는 값이면 nil(글리프 줄을 그리지 않는다). 홈 묶음은 참여 중 · 대기 중 · 선발 중만 받아
+  /// 찜 · 끝남 · 거절됨은 참여 이력(#21)에서 보인다.
   /// 선발 중의 이름은 모집이 열려 있으면 `지원`, 아니면 남은 첫 단계의 제목이다(서버 "지원 단계는 일정이 아니라 화면이
   /// `activity.recruitment`로 그린다"). 단계 이름이 없으면 `선발 중`. 앱 참여 활동은 `approvalStatus`로 `승인 대기` · `거절됨`을 쓴다
   static func glyph(_ item: MyActivity) -> Glyph? {
@@ -80,8 +81,8 @@ nonisolated enum MyActivityLabels {
     case .recruitmentStart: "모집 시작"
     case .recruitmentEnd: "마감"
     case .schedule:
+      // 일정을 해석된 목록에서 못 찾으면 줄을 뺀다(대신 쓸 글이 없다)
       ActivityLabels.nonEmpty(item.resolved.schedules.first { $0.id == next.scheduleId }?.title)
-        ?? "일정"
     case .periodStart: "활동 시작"
     case .periodEnd: "종료"
     case .unknown: nil
