@@ -45,16 +45,20 @@ struct DearbyDayHeader: View {
 /// 실패 줄: 문구 + 다시 시도
 struct DearbyFailureRow: View {
   let message: String
+  /// 홀로 놓이는 줄(홈의 묶음)은 가운데에 둔다
+  var centered = false
   let retry: () -> Void
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: centered ? .center : .leading, spacing: 10) {
       Text(message)
         .font(.dearby(.body))
         .foregroundStyle(Color(.textSecondary))
+        .multilineTextAlignment(centered ? .center : .leading)
       Button("다시 시도", action: retry)
         .buttonStyle(.bordered)
     }
+    .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
     .listRowInsets(.dearbyRow)
     .listRowSeparator(.hidden)
   }
@@ -63,6 +67,7 @@ struct DearbyFailureRow: View {
 /// 목록 끝의 이어 받기 줄: 받는 중이면 돌리는 표시, 실패했으면 실패 줄
 struct DearbyMoreFooter: View {
   let state: LoadMoreState
+  var centered = false
   let retry: () -> Void
 
   var body: some View {
@@ -78,7 +83,7 @@ struct DearbyMoreFooter: View {
       }
     case .failed:
       Section {
-        DearbyFailureRow(message: "더 불러오지 못했어요", retry: retry)
+        DearbyFailureRow(message: "더 불러오지 못했어요", centered: centered, retry: retry)
       }
     }
   }
