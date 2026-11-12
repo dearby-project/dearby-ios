@@ -97,8 +97,9 @@ private struct ProfileEditForm: View {
     List {
       ProfilePhotoSection(
         name: model.draft.name, imageURL: URL.web(profile.imageUrl),
-        canChange: !photo.isUnavailable,
-        onPick: { photo.change(to: $0, session: session, profile: store) })
+        hasPhoto: profile.imageUrl != nil, canChange: !photo.isUnavailable,
+        onPick: { photo.change(to: $0, session: session, profile: store) },
+        onRemove: { photo.remove(profile: store) })
 
       Section {
         Button {

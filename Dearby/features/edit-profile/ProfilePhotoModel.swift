@@ -6,7 +6,8 @@ import SwiftUI
 /// 정사각형 JPEG으로 만들고 → 올릴 주소를 받아 → 저장소에 올리고 → `PATCH /v1/profiles/me`의 `imageUploadId`로 붙인다.
 /// 화면의 완료(이름 · 직업 · 소개 초안)와 따로 고르는 즉시 저장하고 "사진을 바꿨어요"를 알린다(취소해도 사진은 되돌아가지 않는다).
 /// 실패하면 실패한 단계부터 다시 시도한다: 저장(PATCH)이 연결 실패나 5xx면 같은 업로드 id로 저장만, 그 밖에는 같은 사진으로 올릴 주소부터 새로.
-/// 저장소 설정이 없는 서버(503 `STORAGE_DISABLED`)에서는 사진 바꾸기를 숨긴다
+/// 저장소 설정이 없는 서버(503 `STORAGE_DISABLED`)에서는 사진 바꾸기를 숨긴다.
+/// 사진 지우기는 올리는 것 없이 `imageUploadId: null`만 보낸다
 @Observable
 final class ProfilePhotoModel {
   /// 줄인 사진과, 올렸으면 그 업로드 id. 다시 시도할 때 쓴다
@@ -38,6 +39,23 @@ final class ProfilePhotoModel {
         return
       }
       await upload(Prepared(jpeg: jpeg), session: session, profile: profile)
+    }
+  }
+
+  func remove(profile: MyProfileStore) {
+    isWorking = true
+    failure = nil
+    retryable = nil
+    Task {
+      defer { isWorking = false }
+      do {
+        try await profile.update { _ in ProfilePatch(imageUploadId: .some(nil)) }
+        toast = ToastMessage("사진을 지웠어요")
+      } catch SessionError.signedOut {
+        // 세션이 끝나면 화면이 스스로 닫는다
+      } catch {
+        failure = ProfileSaveFailure.message(for: error)
+      }
     }
   }
 
