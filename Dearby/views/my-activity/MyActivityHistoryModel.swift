@@ -9,11 +9,12 @@ final class MyActivityHistoryModel {
   var showsPicker = false
   /// 화면이 스크롤해야 할 묶음 id. 화면이 받으면 비운다
   var scrollTarget: String?
-  /// 보이는 맨 위 묶음의 id. 고정 헤더가 그 날짜를 쓴다. 목록이 있는데 보이는 행이 없으면 첫 묶음이다
+  /// 보이는 맨 위 묶음의 id. 고정 헤더가 그 날짜를 쓴다. 보이는 행이 없으면 nil이고 헤더는 첫 묶음을 쓴다
   private(set) var topGroupID: String?
 
   @ObservationIgnored private var order: [String] = []
   @ObservationIgnored private var visibleRows: [String: Int] = [:]
+  @ObservationIgnored private var didScrollToToday = false
 
   /// 받은 목록이 바뀔 때
   func update(groups: [MyActivityLabels.DayGroup]) {
@@ -32,8 +33,11 @@ final class MyActivityHistoryModel {
     refreshTop()
   }
 
-  /// 처음 열 때 보이는 자리: 오늘 또는 그 뒤 가장 가까운 날짜(시안 "오늘 근처가 처음 보이는 위치")
-  func scrollToToday(in groups: [MyActivityLabels.DayGroup], today: CalendarDay) {
+  /// 처음 받은 목록이 보일 때 한 번만 오늘 또는 그 뒤 가장 가까운 날짜로 간다(시안 "오늘 근처가 처음 보이는 위치").
+  /// 새로 고침이 위치를 바꾸지 않게 한 번뿐이다
+  func scrollToTodayOnce(in groups: [MyActivityLabels.DayGroup], today: CalendarDay) {
+    guard !didScrollToToday, !groups.isEmpty else { return }
+    didScrollToToday = true
     scrollTarget = Self.target(in: groups, onOrAfter: today)
   }
 
@@ -51,7 +55,7 @@ final class MyActivityHistoryModel {
   }
 
   private func refreshTop() {
-    let top = order.first { visibleRows[$0, default: 0] > 0 } ?? order.first
+    let top = order.first { visibleRows[$0, default: 0] > 0 }
     if top != topGroupID { topGroupID = top }
   }
 }

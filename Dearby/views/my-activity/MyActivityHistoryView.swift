@@ -9,7 +9,6 @@ struct MyActivityHistoryView: View {
   @Environment(SessionStore.self) private var session
   @State private var store = MyActivitiesStore(query: .history)
   @State private var model = MyActivityHistoryModel()
-  @State private var didScrollToToday = false
 
   var body: some View {
     let today = CalendarDay.today()
@@ -24,7 +23,7 @@ struct MyActivityHistoryView: View {
         case .loaded:
           ForEach(groups) { group in
             Section {
-              MyActivityDayHeader(day: group.day, today: today)
+              MyActivityDayHeader(day: group.day, today: today).id(group.id)
               ForEach(group.items) { item in
                 NavigationLink(value: ActivityDestination(item.activity)) {
                   MyActivityRow(item: item)
@@ -34,7 +33,6 @@ struct MyActivityHistoryView: View {
                 .onDisappear { model.rowDisappeared(in: group.id) }
               }
             }
-            .id(group.id)
           }
         case .failed:
           Section {
@@ -62,10 +60,7 @@ struct MyActivityHistoryView: View {
       .refreshable { await store.load(using: session) }
       .onChange(of: store.items, initial: true) { model.update(groups: groups) }
       .onChange(of: store.status, initial: true) {
-        // 처음 받은 목록이 보일 때 한 번만 오늘 근처로 간다(새로 고침이 위치를 바꾸지 않게)
-        guard store.status == .loaded, !didScrollToToday else { return }
-        didScrollToToday = true
-        model.scrollToToday(in: groups, today: today)
+        if store.status == .loaded { model.scrollToTodayOnce(in: groups, today: today) }
       }
       .onChange(of: model.scrollTarget) {
         guard let target = model.scrollTarget else { return }
@@ -78,8 +73,7 @@ struct MyActivityHistoryView: View {
       }
     }
     .background(Color(.screenBackground))
-    .navigationTitle("내 활동")
-    .navigationBarTitleDisplayMode(.inline)
+    .dearbyLeadingTitle("내 활동")
     .toolbarVisibility(.hidden, for: .tabBar)
     // 로그인 · 로그아웃 · 계정 바뀜에 맞춰 받는다. 상세에서 담기 · 빼기를 하고 돌아와도 다시 받는다
     .task(id: session.userID) { await store.load(using: session) }
