@@ -1,16 +1,19 @@
 import SwiftUI
 
-/// 홈 탭의 루트(시안 ① ②): 큰 제목 `홈` 아래 "지원할 수 있는 활동"(마감이 가까운 순)과 "모집 예정인 활동"(시작이 가까운 순).
-/// 두 목록은 로그인 없이 병렬로 받고, 날짜 소제목(마감일 · 시작일, 서울 날짜)으로 묶는다. 목록 끝에서 다음 쪽을 이어 받고
-/// 아래로 당겨 두 목록을 다시 받는다. 행을 누르면 활동 상세로 줌 전환으로 간다.
+/// 홈 탭의 루트(시안 ① ②): 큰 제목 `홈` 아래 "내 활동"(로그인 필요, 서버 상태 순), "지원할 수 있는 활동"(마감이 가까운 순),
+/// "모집 예정인 활동"(시작이 가까운 순) 세 묶음을 이 순서로 늘 제목과 함께 보인다. 공개 두 목록은 로그인 없이 병렬로 받고
+/// 날짜 소제목(마감일 · 시작일, 서울 날짜)으로 묶는다. 목록 끝에서 다음 쪽을 이어 받고 아래로 당겨 셋을 다시 받는다.
+/// 공개 목록의 행을 누르면 활동 상세로 줌 전환으로 간다(내 활동 행은 같은 활동이 공개 목록에도 있을 수 있어 기본 push).
 ///
-/// 비는 경우: 한쪽 목록이 비면 그 묶음을 그리지 않고(안내할 동작이 없다), 둘 다 비면 빈 상태 하나만 둔다.
-/// 한쪽만 실패하면 그 묶음 자리에 다시 시도 줄을, 둘 다 실패하면 전체 오류를 둔다.
-/// 맞춤 대기열 카드(#17)와 내 활동(서버 #104)은 이 목록 위에 붙는다(`List`의 첫 `Section`들)
+/// 비는 경우: 묶음마다 한 줄 빈 표시를 둔다(전체 빈 상태는 없다). 로그아웃 상태의 내 활동은 빈 표시 자리에 로그인 줄을 둔다.
+/// 실패는 그 묶음 자리에 다시 시도 줄을, 불러오는 중은 자리 표시 행을 둔다.
+/// 맞춤 대기열 카드(#17)는 이 목록 위에 붙는다(`List`의 첫 `Section`들)
 struct HomeView: View {
   @Environment(SessionStore.self) private var session
+  @Environment(\.openLogin) private var openLogin
   @State private var open = ActivityFeedStore(recruitmentStatus: .open)
   @State private var upcoming = ActivityFeedStore(recruitmentStatus: .upcoming)
+  @State private var mine = MyActivitiesStore()
   @State private var toast: ToastMessage?
   @Namespace private var zoomSource
 
@@ -24,6 +27,8 @@ struct HomeView: View {
         .dearbyToast($toast)
     }
     .task { await loadIfNeeded() }
+    // 로그인 · 로그아웃 · 계정 바뀜에 맞춰 내 활동을 다시 받거나 비운다
+    .task(id: session.userID) { await mine.load(using: session) }
   }
 
   // MARK: 상태
@@ -34,44 +39,19 @@ struct HomeView: View {
     return upcoming.items.filter { !openIDs.contains($0.id) }
   }
 
-  private var hasNoItems: Bool {
-    open.status == .loaded && upcoming.status == .loaded && open.items.isEmpty
-      && upcomingItems.isEmpty
-  }
-
-  @ViewBuilder
   private var content: some View {
-    if open.status == .failed, upcoming.status == .failed {
-      ContentUnavailableView {
-        Label("활동을 불러오지 못했어요", systemImage: "wifi.exclamationmark")
-      } description: {
-        Text(open.failureMessage ?? "")
-      } actions: {
-        Button("다시 시도") { Task { await refreshAll() } }
-          .buttonStyle(.borderedProminent)
-      }
-    } else {
-      feed
-    }
-  }
-
-  private var feed: some View {
     let today = CalendarDay.today()
     return List {
+      mySections
       feedSections(
-        title: "지원할 수 있는 활동", sub: "마감이 가까운 순", store: open, items: open.items, today: today)
+        title: "지원할 수 있는 활동", sub: "마감이 가까운 순", empty: "지금 지원할 수 있는 활동이 없어요",
+        store: open, items: open.items, today: today)
       feedSections(
-        title: "모집 예정인 활동", sub: "시작이 가까운 순", store: upcoming, items: upcomingItems,
-        today: today)
+        title: "모집 예정인 활동", sub: "시작이 가까운 순", empty: "모집 예정인 활동이 없어요",
+        store: upcoming, items: upcomingItems, today: today)
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
-    .overlay {
-      if hasNoItems {
-        ContentUnavailableView("지금 모집하는 활동이 없어요", systemImage: "tray")
-          .allowsHitTesting(false)
-      }
-    }
     .refreshable { await refreshAll() }
   }
 
@@ -79,13 +59,13 @@ struct HomeView: View {
 
   @ViewBuilder
   private func feedSections(
-    title: String, sub: String, store: ActivityFeedStore, items: [ActivitySummary],
-    today: CalendarDay
+    title: String, sub: String, empty: String, store: ActivityFeedStore,
+    items: [ActivitySummary], today: CalendarDay
   ) -> some View {
     switch store.status {
     case .loaded where items.isEmpty:
-      // 안내할 동작이 없는 빈 묶음은 그리지 않는다
-      EmptyView()
+      DearbySectionTitleRow(title: title, sub: sub)
+      Section { HomeEmptyLine(text: empty) }
     case .loaded:
       DearbySectionTitleRow(title: title, sub: sub)
       ForEach(ActivityLabels.groupByDay(items, status: store.recruitmentStatus ?? .open)) { group in
@@ -117,6 +97,46 @@ struct HomeView: View {
     }
   }
 
+  /// 내 활동: 로그아웃이면 로그인 줄, 아니면 받은 상태대로. 서버가 정한 순서(참여 중 → 대기 중 → 선발 중 → 찜 → 끝남)를 그대로 쓴다
+  @ViewBuilder
+  private var mySections: some View {
+    let title = "내 활동"
+    if session.userID == nil {
+      DearbySectionTitleRow(title: title)
+      Section { HomeLoginLine(login: { openLogin() }) }
+    } else {
+      switch mine.status {
+      case .loaded where mine.items.isEmpty:
+        DearbySectionTitleRow(title: title)
+        Section { HomeEmptyLine(text: "아직 참여한 활동이 없어요") }
+      case .loaded:
+        DearbySectionTitleRow(title: title)
+        Section {
+          ForEach(mine.items) { activity in
+            NavigationLink(value: ActivityDestination(activity)) {
+              ActivityRow(activity: activity)
+            }
+            .listRowInsets(.dearbyRow)
+          }
+        }
+      case .failed:
+        DearbySectionTitleRow(title: title)
+        Section {
+          DearbyFailureRow(message: mine.failureMessage ?? "") {
+            Task { await mine.load(using: session) }
+          }
+        }
+      case .idle, .loading:
+        DearbySectionTitleRow(title: title)
+        Section {
+          ForEach(0..<3, id: \.self) { index in
+            ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
+          }
+        }
+      }
+    }
+  }
+
   private func row(_ activity: ActivitySummary, isLast: Bool, in store: ActivityFeedStore)
     -> some View
   {
@@ -140,17 +160,52 @@ struct HomeView: View {
     _ = await (first, second)
   }
 
-  /// 두 목록을 병렬로 다시 받는다. 보이는 목록이 있는데 실패했으면 토스트로 알린다
+  /// 세 목록을 병렬로 다시 받는다. 보이는 목록이 있는데 실패했으면 토스트로 알린다
   private func refreshAll() async {
     // 보이던 목록이 있었는데 실패한 쪽만 토스트로 알린다(없던 쪽은 그 자리의 다시 시도 줄이 말한다)
     let hadOpen = !open.items.isEmpty
     let hadUpcoming = !upcoming.items.isEmpty
+    let hadMine = !mine.items.isEmpty
     async let first = open.refresh(using: session)
     async let second = upcoming.refresh(using: session)
-    let (openSucceeded, upcomingSucceeded) = await (first, second)
-    if (!openSucceeded && hadOpen) || (!upcomingSucceeded && hadUpcoming) {
+    async let third = mine.load(using: session)
+    let (openSucceeded, upcomingSucceeded, mineSucceeded) = await (first, second, third)
+    if (!openSucceeded && hadOpen) || (!upcomingSucceeded && hadUpcoming)
+      || (!mineSucceeded && hadMine)
+    {
       toast = ToastMessage("새로 고치지 못했어요. 잠시 뒤 다시 시도해 주세요")
     }
+  }
+}
+
+/// 비어 있는 묶음의 한 줄 표시(설명 줄 없이 글 하나)
+private struct HomeEmptyLine: View {
+  let text: String
+
+  var body: some View {
+    Text(text)
+      .font(.dearby(.body))
+      .foregroundStyle(Color(.textSecondary))
+      .listRowInsets(.dearbyRow)
+      .listRowSeparator(.hidden)
+  }
+}
+
+/// 로그아웃 상태의 내 활동 묶음: 빈 표시 자리에 로그인 버튼 한 줄
+private struct HomeLoginLine: View {
+  let login: () -> Void
+
+  var body: some View {
+    HStack {
+      Text("로그인이 필요해요")
+        .font(.dearby(.body))
+        .foregroundStyle(Color(.textSecondary))
+      Spacer()
+      Button("로그인", action: login)
+        .buttonStyle(.bordered)
+    }
+    .listRowInsets(.dearbyRow)
+    .listRowSeparator(.hidden)
   }
 }
 
