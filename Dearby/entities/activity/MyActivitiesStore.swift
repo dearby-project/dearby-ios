@@ -2,8 +2,8 @@ import Foundation
 import Observation
 
 /// 내 활동 목록(`GET /v1/my-activities`, 로그인 필요, 서버 participation.md). 응답의 칸(상태 · 다음 일정 · 해석된 값)은
-/// `MyActivity`가 모두 읽고, 행은 그것으로 그린다. 요청은 `Query`가 정한다: 홈 묶음(상태 순, 첫 쪽만)과
-/// 참여 이력(날짜 순, 모든 쪽). 로그인 상태가 바뀌면 부르는 쪽이 `load`나 `reset`을 부른다
+/// `MyActivity`가 모두 읽고, 행은 그것으로 그린다. 요청은 `Query`가 정한다: 홈 묶음(상태 순, 첫 쪽만), 참여 이력(날짜 순, 모든 쪽),
+/// 내 프로필 활동 탭(`GET /v1/profiles/me/activities`). 로그인 상태가 바뀌면 부르는 쪽이 `load`나 `reset`을 부른다
 @Observable
 final class MyActivitiesStore {
   enum Status: Equatable {
@@ -16,21 +16,19 @@ final class MyActivitiesStore {
   }
 
   /// 어떤 목록을 받는가
-  struct Query: Sendable {
-    /// 쉼표로 이은 `status`. nil이면 모두(찜 · 끝난 활동 포함)
-    let statuses: String?
-    /// `DATE` · `STATUS`
-    let sort: String
-    let pageSize: Int
-    /// 끝까지 이어 받는다. 한 사용자가 담는 활동은 수십 건이라(서버 문서) 참여 이력은 한 번에 모두 받는다
-    let loadsAllPages: Bool
+  enum Query: Sendable {
+    /// 홈 묶음은 짧게 보인다(시안 ① 3~5행): 참여 중 · 대기 중 · 선발 중을 상태 순으로 첫 쪽만.
+    /// 끝난 활동과 찜은 넣지 않는다(찜 포함 여부는 서버 문서 "정할 것"에 열려 있다)
+    case home
+    /// 참여 이력(시안 ⑧-0): 담은 활동 전부를 날짜 순으로 모든 쪽. 한 사용자가 담는 활동은 수십 건이라(서버 문서) 한 번에 모두 받는다
+    case history
+    /// 내 프로필 활동 탭(시안 ㉗-a, `GET /v1/profiles/me/activities`): 참가자인 활동만. 서버 순서대로 참여 중 · 대기 중이 먼저,
+    /// 활동 기간이 끝난 지난 활동이 뒤에 이어진다(`status`가 `ENDED`인 것이 지난 활동)
+    case profile
 
-    /// 홈 묶음은 짧게 보인다(시안 ① 3~5행). 끝난 활동과 찜은 넣지 않는다(찜 포함 여부는 서버 문서 "정할 것"에 열려 있다)
-    static let home = Query(
-      statuses: "PARTICIPATING,WAITING,SELECTING", sort: "STATUS", pageSize: 5,
-      loadsAllPages: false)
-    /// 참여 이력(시안 ⑧-0): 담은 활동 전부를 날짜 순으로
-    static let history = Query(statuses: nil, sort: "DATE", pageSize: 100, loadsAllPages: true)
+    fileprivate var statuses: String? { self == .home ? "PARTICIPATING,WAITING,SELECTING" : nil }
+    fileprivate var sort: String { self == .home ? "STATUS" : "DATE" }
+    fileprivate var pageSize: Int { self == .home ? 5 : 100 }
   }
 
   /// 이어 받다가 멈추는 쪽 수(서버 한도 100 × 이만큼). 응답이 이상해도 끝없이 받지 않는다
@@ -86,11 +84,16 @@ final class MyActivitiesStore {
     }
   }
 
-  /// 첫 쪽, 그리고 `loadsAllPages`면 모두 받을 때까지 이어서. 쪽을 넘기는 사이 분이 바뀌면 항목이 겹치거나 빠질 수 있다(서버 문서)고 해서 id로 중복을 거른다
+  /// 첫 쪽, 그리고 참여 이력이면 모두 받을 때까지 이어서. 쪽을 넘기는 사이 분이 바뀌면 항목이 겹치거나 빠질 수 있다(서버 문서)고 해서 id로 중복을 거른다
   private func fetchAll(using session: SessionStore) async throws -> [MyActivity] {
     var received: [MyActivity] = []
     var seen: Set<String> = []
-    for page in 0..<(query.loadsAllPages ? Self.maxPages : 1) {
+    if query == .profile {
+      let profile = try await session.send(
+        APIRequest(method: .get, path: "/v1/profiles/me/activities"), as: ProfileActivities.self)
+      return profile.participating + profile.past
+    }
+    for page in 0..<(query == .history ? Self.maxPages : 1) {
       var queryItems = [
         URLQueryItem(name: "sort", value: query.sort),
         URLQueryItem(name: "page", value: String(page)),
@@ -115,4 +118,10 @@ final class MyActivitiesStore {
     items = []
     failureMessage = nil
   }
+}
+
+/// `GET /v1/profiles/me/activities`: 쪽이 없다(모두 준다)
+nonisolated private struct ProfileActivities: Decodable, Sendable {
+  let participating: [MyActivity]
+  let past: [MyActivity]
 }
