@@ -7,12 +7,14 @@ nonisolated struct CalendarDay: Hashable, Sendable {
   let month: Int
   let day: Int
 
-  /// 날짜를 글로 쓰는 두 꼴
+  /// 날짜를 글로 쓰는 세 꼴
   enum TextStyle: Sendable {
     /// `11월 9일 (월)`
     case parenthesized
     /// `11월 9일 월요일`
     case full
+    /// `2026년 11월 9일 (월)`: 올해여도 연도를 붙인다
+    case dated
   }
 
   static let seoul: Calendar = {
@@ -100,10 +102,10 @@ nonisolated struct CalendarDay: Hashable, Sendable {
     let name = Self.weekdayNames[weekdayIndex]
     let weekday =
       switch style {
-      case .parenthesized: "(\(name))"
+      case .parenthesized, .dated: "(\(name))"
       case .full: "\(name)요일"
       }
-    let prefix = year == today.year ? "" : "\(year)년 "
+    let prefix = year == today.year && style != .dated ? "" : "\(year)년 "
     return "\(prefix)\(month)월 \(day)일 \(weekday)"
   }
 

@@ -135,6 +135,50 @@ nonisolated enum MyActivityLabels {
     }
   }
 
+  // MARK: 끝난 활동 줄
+
+  /// 끝난 활동의 달력 줄(회색): 활동 기간이 끝났으면 `활동 종료 2025년 8월 30일 (토)`(시안 ⑧-0, 올해가 아니면 연도),
+  /// 탈락으로 남겼으면 탈락한 단계 제목 + `탈락`(시안 ㉖-d2 `서류 발표 탈락`). 끝난 활동이 아니거나 쓸 날짜 · 단계가 없으면 nil
+  static func endedLine(_ item: MyActivity, today: CalendarDay) -> (label: String, value: String)? {
+    guard item.status == .ended else { return nil }
+    switch item.endReason {
+    case .periodOver:
+      guard let end = item.resolved.period.to else { return nil }
+      return ("활동 종료", end.day.text(.parenthesized, today: today))
+    case .failed:
+      guard let stage = item.resolved.schedules.first(where: { $0.record?.kind == "FAILED" })
+      else { return nil }
+      return (stage.title, "탈락")
+    case .unknown, nil:
+      return nil
+    }
+  }
+
+  // MARK: 참여 이력 묶음
+
+  /// 같은 `date`(서버가 정한 참여 이력의 날짜)끼리 한 묶음
+  struct DayGroup: Identifiable, Sendable {
+    let day: CalendarDay
+    var items: [MyActivity]
+
+    var id: String { day.isoDate }
+  }
+
+  /// 서버 순서(날짜 오름차순, 과거가 위)를 지키며 같은 날짜끼리 모은다
+  static func groupByDate(_ items: [MyActivity]) -> [DayGroup] {
+    var groups: [DayGroup] = []
+    var indexByDay: [CalendarDay: Int] = [:]
+    for item in items {
+      if let index = indexByDay[item.date] {
+        groups[index].items.append(item)
+      } else {
+        indexByDay[item.date] = groups.count
+        groups.append(DayGroup(day: item.date, items: [item]))
+      }
+    }
+    return groups
+  }
+
   // MARK: 화면 읽기
 
   /// 행 하나를 화면 읽기로 읽는 글: 제목 → 상태 → 다음 일정 → 장소 → 구분 → 조직 · 프로그램 → 종류
@@ -142,7 +186,11 @@ nonisolated enum MyActivityLabels {
     let activity = item.activity
     var parts = [activity.name]
     if let glyph = glyph(item) { parts.append(glyph.title) }
-    if let next = nextLine(item, now: now) { parts.append("\(next.label) \(next.spokenValue)") }
+    if let next = nextLine(item, now: now) {
+      parts.append("\(next.label) \(next.spokenValue)")
+    } else if let ended = endedLine(item, today: .today(now: now)) {
+      parts.append("\(ended.label) \(ended.value)")
+    }
     if let place = placeLine(item) { parts.append("장소 \(place)") }
     parts += trackLines(item).map { "\($0.name) \($0.values)" }
     parts.append(ActivityLabels.hostLine(activity.program))

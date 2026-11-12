@@ -1,5 +1,12 @@
 import SwiftUI
 
+extension EdgeInsets {
+  /// 묶음 제목 줄의 안쪽 여백: 위 16, 좌우는 화면 여백
+  fileprivate static let dearbySectionTitle = EdgeInsets(
+    top: 16, leading: DearbyMetrics.screenHorizontal, bottom: 0,
+    trailing: DearbyMetrics.screenHorizontal)
+}
+
 /// 목록에서 한 묶음이 시작하는 큰 제목 줄(시안 `h2`, 22/700). 날짜 머리가 고정되어도 이 제목이 함께 따라오지 않도록
 /// 머리 없는 묶음의 한 줄로 둔다. `sub`는 정렬 기준 같은 보조 글(홈)
 struct DearbySectionTitleRow: View {
@@ -19,11 +26,34 @@ struct DearbySectionTitleRow: View {
             .foregroundStyle(Color(.textSecondary))
         }
       }
-      .listRowInsets(
-        EdgeInsets(
-          top: 16, leading: DearbyMetrics.screenHorizontal, bottom: 0,
-          trailing: DearbyMetrics.screenHorizontal)
-      )
+      .listRowInsets(.dearbySectionTitle)
+      .listRowSeparator(.hidden)
+    }
+  }
+}
+
+/// 눌러서 그 묶음의 전체 화면으로 가는 큰 제목 줄(시안 `h2` + 작은 오른쪽 꺾쇠, 홈 `내 활동 ›`).
+/// `value`는 부르는 쪽 `NavigationStack`의 `navigationDestination(for:)`가 받는다
+struct DearbySectionLinkRow<Value: Hashable>: View {
+  let title: String
+  let value: Value
+
+  var body: some View {
+    Section {
+      NavigationLink(value: value) {
+        HStack(spacing: 4) {
+          Text(title)
+            .font(.dearby(.section))
+            .foregroundStyle(Color(.textPrimary))
+          Image(systemName: "chevron.right")
+            .font(.footnote.weight(.bold))
+            .foregroundStyle(Color(.textSecondary))
+            .accessibilityHidden(true)
+        }
+      }
+      .navigationLinkIndicatorVisibility(.hidden)
+      .accessibilityAddTraits(.isHeader)
+      .listRowInsets(.dearbySectionTitle)
       .listRowSeparator(.hidden)
     }
   }

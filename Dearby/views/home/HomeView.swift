@@ -24,6 +24,9 @@ struct HomeView: View {
         .background(Color(.screenBackground))
         .dearbyLeadingTitle("홈")
         .dearbyDetailDestinations(zoomSource: zoomSource)
+        .navigationDestination(for: MyActivityHistoryDestination.self) { _ in
+          MyActivityHistoryView()
+        }
         .dearbyToast($toast)
         // 로그인 · 로그아웃 · 계정 바뀜에 맞춰, 그리고 상세에서 참여 · 취소하고 돌아올 때마다 다시 받는다
         // (보이던 목록은 받는 동안 그대로 둔다). 스택 안쪽에 붙어 있어야 홈이 다시 보일 때 돈다
@@ -94,7 +97,7 @@ struct HomeView: View {
     switch store.status {
     case .loaded where items.isEmpty:
       DearbySectionTitleRow(title: title, sub: sub)
-      Section { HomeEmptyLine(text: empty, systemImage: icon) }
+      Section { DearbyEmptyLine(text: empty, systemImage: icon) }
     case .loaded:
       DearbySectionTitleRow(title: title, sub: sub)
       ForEach(ActivityLabels.groupByDay(items, status: store.recruitmentStatus ?? .open)) { group in
@@ -126,20 +129,20 @@ struct HomeView: View {
     }
   }
 
-  /// 내 활동: 로그아웃이면 빈 표시(로그인 안내는 맞춤 대기열 카드가 맡는다), 아니면 받은 상태대로. 서버가 정한 순서(참여 중 → 대기 중 → 선발 중 → 찜 → 끝남)를 그대로 쓴다
+  /// 내 활동: 로그아웃이면 빈 표시(로그인 안내는 맞춤 대기열 카드가 맡는다), 아니면 받은 상태대로이고 제목을 누르면 참여 이력(⑧-0)으로 간다. 서버가 정한 순서(참여 중 → 대기 중 → 선발 중 → 찜 → 끝남)를 그대로 쓴다
   @ViewBuilder
   private var mySections: some View {
     let title = "내 활동"
     if session.userID == nil {
       DearbySectionTitleRow(title: title)
-      Section { HomeEmptyLine(text: "아직 참여 중인 활동이 없어요", systemImage: Self.myIcon) }
+      Section { DearbyEmptyLine(text: "아직 참여 중인 활동이 없어요", systemImage: Self.myIcon) }
     } else {
       switch mine.status {
       case .loaded where mine.items.isEmpty:
-        DearbySectionTitleRow(title: title)
-        Section { HomeEmptyLine(text: "아직 참여 중인 활동이 없어요", systemImage: Self.myIcon) }
+        DearbySectionLinkRow(title: title, value: MyActivityHistoryDestination())
+        Section { DearbyEmptyLine(text: "아직 참여 중인 활동이 없어요", systemImage: Self.myIcon) }
       case .loaded:
-        DearbySectionTitleRow(title: title)
+        DearbySectionLinkRow(title: title, value: MyActivityHistoryDestination())
         Section {
           ForEach(mine.items) { item in
             NavigationLink(value: ActivityDestination(item.activity)) {
@@ -149,14 +152,14 @@ struct HomeView: View {
           }
         }
       case .failed:
-        DearbySectionTitleRow(title: title)
+        DearbySectionLinkRow(title: title, value: MyActivityHistoryDestination())
         Section {
           DearbyFailureRow(message: mine.failureMessage ?? "", centered: true) {
             Task { await mine.load(using: session) }
           }
         }
       case .idle, .loading:
-        DearbySectionTitleRow(title: title)
+        DearbySectionLinkRow(title: title, value: MyActivityHistoryDestination())
         Section {
           ForEach(0..<3, id: \.self) { index in
             ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
@@ -204,30 +207,6 @@ struct HomeView: View {
     {
       toast = ToastMessage("새로 고치지 못했어요. 잠시 뒤 다시 시도해 주세요")
     }
-  }
-}
-
-/// 비어 있는 묶음의 표시: 아이콘(위)과 글(아래)을 가운데에 둔다(설명 줄 없음)
-private struct HomeEmptyLine: View {
-  let text: String
-  let systemImage: String
-
-  var body: some View {
-    VStack(spacing: 8) {
-      Image(systemName: systemImage)
-        .font(.system(size: 36))
-        .foregroundStyle(Color(.textSecondary))
-        .accessibilityHidden(true)
-      Text(text)
-        .font(.dearby(.body))
-        .foregroundStyle(Color(.textSecondary))
-        .multilineTextAlignment(.center)
-    }
-    .padding(.vertical, 16)
-    .frame(maxWidth: .infinity)
-    .accessibilityElement(children: .combine)
-    .listRowInsets(.dearbyRow)
-    .listRowSeparator(.hidden)
   }
 }
 
