@@ -5,7 +5,7 @@ import Foundation
 /// 선발 중 · 대기 중 · 참여 중이면서 앱 참여 신청이 아닌 행에만 있다(찜 · 끝남 · 승인 대기는 트랙 없음)
 nonisolated enum MyActivityTrack {
   /// 한 번에 보이는 칸 수. 넘으면 보이는 창 뒤에 남은 칸 수를 `+N`으로 쓴다
-  static let visibleStages = 4
+  private static let visibleStages = 4
 
   enum State: Hashable, Sendable {
     /// 지난 칸(채움)
