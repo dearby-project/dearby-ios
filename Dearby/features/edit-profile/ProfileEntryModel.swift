@@ -54,7 +54,7 @@ final class ProfileEntryModel {
     } catch SessionError.signedOut {
       dismiss()
     } catch {
-      if ProfileSaveFailure.isProfileGone(error) {
+      if ProfileSaveFailure.isProfileGone(error) || ProfileSaveFailure.isStaleContact(error) {
         await profile.load()
         dismiss()
       } else {

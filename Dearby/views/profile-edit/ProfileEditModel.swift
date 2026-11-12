@@ -139,7 +139,7 @@ final class ProfileEditModel {
   }
 
   private func fail(_ error: Error, store: MyProfileStore, dismiss: @escaping () -> Void) {
-    if ProfileSaveFailure.isProfileGone(error) {
+    if ProfileSaveFailure.isProfileGone(error) || ProfileSaveFailure.isStaleContact(error) {
       Task {
         await store.load()
         dismiss()
