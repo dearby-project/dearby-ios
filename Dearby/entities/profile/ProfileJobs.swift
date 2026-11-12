@@ -31,7 +31,7 @@ nonisolated struct CurrentJobInput: Encodable, Equatable, Sendable {
   var rankId: String?
 }
 
-extension CurrentJob {
+nonisolated extension CurrentJob {
   /// 지금 값을 그대로 다시 보내는 요청 줄(다른 줄을 바꾸는 저장에서 이 줄을 지켜 두는 데 쓴다)
   var input: CurrentJobInput {
     CurrentJobInput(organizationId: organization.id, jobId: job?.id, rankId: rank?.id)
