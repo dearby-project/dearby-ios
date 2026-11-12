@@ -49,7 +49,7 @@ private struct SignInButtonStyle: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.system(size: 17, weight: .semibold))
+      .font(.dearby(.headline))
       .foregroundStyle(foreground)
       .frame(maxWidth: .infinity, minHeight: signInButtonHeight)
       .background(background, in: .capsule)
