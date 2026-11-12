@@ -36,7 +36,8 @@ final class MyActivitiesStore {
     if loadedFor != userID { reset() }
     generation += 1
     let started = generation
-    if items.isEmpty { status = .loading }
+    // 받은 적 있는 목록(빈 목록 포함)은 다시 받는 동안 그대로 둔다: 홈이 다시 보일 때마다 불러서 자리 표시가 깜빡이지 않게
+    if status != .loaded { status = .loading }
     let request = APIRequest(
       method: .get, path: "/v1/my-activities",
       query: [
