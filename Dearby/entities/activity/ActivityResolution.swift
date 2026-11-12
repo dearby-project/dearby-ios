@@ -44,7 +44,4 @@ extension ActivityTrackOverrides {
   nonisolated func replacing(_ scheduleID: String) -> [ActivitySchedule] {
     schedules.filter { $0.replacesScheduleId == scheduleID }
   }
-
-  /// 기본 일정에 더하는 일정이 있다
-  nonisolated var adds: Bool { schedules.contains { $0.replacesScheduleId == nil } }
 }

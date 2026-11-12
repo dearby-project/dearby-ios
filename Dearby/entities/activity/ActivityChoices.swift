@@ -39,7 +39,9 @@ nonisolated enum ActivityChoices {
   static func groupsAdding(_ activity: Activity, chosen: Set<String> = []) -> [String] {
     activity.trackGroups.filter { group in
       !group.tracks.contains { chosen.contains($0.id) }
-        && group.tracks.contains(where: \.overrides.adds)
+        && group.tracks.contains {
+          $0.overrides.schedules.contains { $0.replacesScheduleId == nil }
+        }
     }.map(\.name)
   }
 
@@ -62,7 +64,7 @@ nonisolated enum ActivityChoices {
   // MARK: 일정 카드
 
   /// 일정 카드의 줄: 남은 묶음이 있는 기본 일정 자리는 안내 한 줄, 나머지는 해석된 일정(대신한 일정은 그 자리에, 더하는 일정은 끝에)
-  enum ScheduleRow: Hashable, Identifiable {
+  enum ScheduleRow {
     case pending(ActivitySchedule, groups: [String])
     case shown(ActivitySchedule)
 
@@ -71,8 +73,6 @@ nonisolated enum ActivityChoices {
       case .pending(let schedule, _), .shown(let schedule): schedule
       }
     }
-
-    var id: String { schedule.id }
   }
 
   static func scheduleRows(_ activity: Activity, chosen: Set<String>) -> [ScheduleRow] {
@@ -87,14 +87,7 @@ nonisolated enum ActivityChoices {
     return base + added.map(ScheduleRow.shown)
   }
 
-  // MARK: 고르기
-
-  /// 그 묶음에서 그 항목을 고른 뒤의 고른 항목(같은 묶음의 다른 항목은 빠진다)
-  static func choosing(
-    _ trackID: String, in group: ActivityTrackGroup<ActivityTrackSummary>, from chosen: Set<String>
-  ) -> Set<String> {
-    chosen.subtracting(group.tracks.map(\.id)).union([trackID])
-  }
+  // MARK: 구분 줄
 
   /// 머리의 구분 줄(시안 ③ ③-e ③-g): 고르기 전 `캠퍼스·트랙을 선택해주세요`, 일부 `서울 · 트랙을 선택해주세요`, 다 고르면 `서울 · 피지컬 AI`
   static func trackLine(_ groups: [ActivityTrackGroup<ActivityTrackSummary>], chosen: Set<String>)

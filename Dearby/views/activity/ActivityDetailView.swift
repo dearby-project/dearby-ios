@@ -118,7 +118,7 @@ struct ActivityDetailView: View {
         return
       }
       let before = chosen
-      chosen = ActivityChoices.choosing(choice.trackID, in: choice.group, from: before)
+      chosen = before.subtracting(choice.group.tracks.map(\.id)).union([choice.trackID])
       // 요약만 있을 때(상세를 받기 전) 고르면 값이 아직 없어 알릴 것도 없다
       guard case .loaded(let activity) = store.status,
         let track = choice.group.tracks.first(where: { $0.id == choice.trackID })
