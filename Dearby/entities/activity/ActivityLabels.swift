@@ -72,6 +72,16 @@ nonisolated enum ActivityLabels {
     return parts.joined(separator: ", ")
   }
 
+  /// 내 활동 행의 화면 읽기: 모집 줄 없이 `rowSpoken`과 같은 순서
+  static func mineRowSpoken(_ activity: ActivitySummary) -> String {
+    var parts = [activity.name]
+    if let place = rowPlace(activity) { parts.append("장소 \(place)") }
+    parts += rowTrackLines(activity).map { "\($0.name) \($0.values)" }
+    parts.append(hostLine(activity.program))
+    if let kind = ProgramKind.label(for: activity.program.kind) { parts.append(kind) }
+    return parts.joined(separator: ", ")
+  }
+
   /// `조직 · 프로그램`(주최 이름이 없으면 프로그램 이름만)
   static func hostLine(_ program: Program) -> String {
     program.hostName.map { "\($0) · \(program.name)" } ?? program.name

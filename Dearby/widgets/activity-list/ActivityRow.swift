@@ -8,6 +8,8 @@ struct ActivityRow: View {
   /// 지난 활동 묶음의 행은 모집 줄 · 장소 줄 · 구분 줄 없이 `활동 종료` 줄만 둔다(시안 ⑥)
   enum Style {
     case recruiting
+    /// 홈의 내 활동 행: 담은 활동은 모집이 끝났을 수 있고 날짜 소제목도 없어 모집 줄을 빼고 장소 · 구분 줄만 둔다
+    case mine
     case past(today: CalendarDay)
   }
 
@@ -32,8 +34,8 @@ struct ActivityRow: View {
           .lineLimit(2)
           .padding(.bottom, 2)
         switch style {
-        case .recruiting:
-          if let recruitment = ActivityLabels.rowRecruitment(activity) {
+        case .recruiting, .mine:
+          if case .recruiting = style, let recruitment = ActivityLabels.rowRecruitment(activity) {
             DearbyMetaLine(systemImage: "calendar", value: recruitment)
           }
           if let place = ActivityLabels.rowPlace(activity) {
@@ -59,6 +61,7 @@ extension ActivityRow {
   fileprivate var spoken: String {
     switch style {
     case .recruiting: ActivityLabels.rowSpoken(activity)
+    case .mine: ActivityLabels.mineRowSpoken(activity)
     case .past(let today): ActivityLabels.pastRowSpoken(activity, today: today)
     }
   }
