@@ -171,15 +171,21 @@ struct ActivityDetailView: View {
         choice.map {
           before.subtracting($0.group.tracks.map(\.id)).union([$0.trackID])
         } ?? []
-      Task { await saving.choose(after, using: session) }
       // 요약만 있을 때(상세를 받기 전) 고르면 값이 아직 없어 알릴 것도 없다
-      guard let choice, case .loaded(let activity) = store.status,
-        let track = choice.group.tracks.first(where: { $0.id == choice.trackID })
-      else { return }
-      if let message = ActivityChoices.changeMessage(
-        activity, from: before, to: after, basis: "\(track.name) \(choice.group.name)")
-      {
-        toast = ToastMessage(message)
+      let message: String? =
+        if let choice, case .loaded(let activity) = store.status,
+          let track = choice.group.tracks.first(where: { $0.id == choice.trackID })
+        {
+          ActivityChoices.changeMessage(
+            activity, from: before, to: after, basis: "\(track.name) \(choice.group.name)")
+        } else {
+          nil
+        }
+      // 담긴 활동은 기록을 바꾼 뒤에 알린다(실패하면 되돌아가고 실패 토스트가 뜬다)
+      Task {
+        if await saving.choose(after, using: session), let message {
+          toast = ToastMessage(message)
+        }
       }
     }
   }

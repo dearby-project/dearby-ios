@@ -85,13 +85,16 @@ final class ActivitySaveModel {
     }
   }
 
-  /// 구분을 고른다. 담긴 활동이면 같은 담은 방식으로 다시 보내고, 실패하면 기록의 고른 구분으로 되돌린다
-  func choose(_ trackIDs: Set<String>, using session: SessionStore) async {
+  /// 구분을 고른다. 담긴 활동이면 같은 담은 방식으로 다시 보내고, 실패하면 기록의 고른 구분으로 되돌린다(false)
+  @discardableResult
+  func choose(_ trackIDs: Set<String>, using session: SessionStore) async -> Bool {
     chosen = trackIDs
-    guard let record, record.saveType != .unknown else { return }
-    if !(await put(record.saveType, trackIDs: trackIDs, using: session)) {
+    guard let record, record.saveType != .unknown else { return true }
+    guard await put(record.saveType, trackIDs: trackIDs, using: session) else {
       chosen = Set(self.record?.trackIds ?? [])
+      return false
     }
+    return true
   }
 
   private var path: String { "/v1/my-activities/\(activityID)" }
