@@ -14,7 +14,7 @@ struct QueueProgramCard: View {
   var body: some View {
     ZStack(alignment: .bottomLeading) {
       QueueCoverTile(program: program, logoSize: 76)
-        .padding(.bottom, 200)
+        .padding(.bottom, program.cover == nil ? 200 : 0)
       VStack(alignment: .leading, spacing: 8) {
         kindLine
         Text(program.title)
