@@ -108,15 +108,15 @@ nonisolated enum ActivityChoices {
 
   // MARK: 바뀐 칸 토스트
 
-  /// 항목을 고른 뒤 화면에 보이는 값이 달라진 칸을 알리는 글(시안 ③-i). 칸은 서버 칸 순서(장소 → 자격 → 참여비 → 혜택 → 활동 기간 → 일정)다.
-  /// 안내와 빈 값은 똑같이 "보이는 값 없음"이라 없음 → 없음은 바뀐 것이 아니다(Android와 같은 판정).
+  /// 항목을 고른 뒤 보이는 값이 있고 그 값이 전과 다른 칸을 알리는 글(시안 ③-i, Android와 같은 판정). 안내와 빈 값은 보이는 값이 아니다.
+  /// 칸은 서버 칸 순서(장소 → 자격 → 참여비 → 혜택 → 활동 기간 → 일정)다.
   /// `장소가 …`, `장소와 일정이 …`, 셋 이상은 `장소 외 2개 정보가 …` + `서울 캠퍼스 기준으로 바뀌었어요`. 바뀐 칸이 없으면 nil
   static func changeMessage(
     _ activity: Activity, from before: Set<String>, to after: Set<String>, basis: String
   ) -> String? {
     let old = shownFields(activity, before)
     let changed = shownFields(activity, after).enumerated().filter { index, field in
-      field.value != old[index].value
+      field.value != nil && field.value != old[index].value
     }.map(\.element.label)
     var labels: [String] = []
     for label in changed where !labels.contains(label) { labels.append(label) }
