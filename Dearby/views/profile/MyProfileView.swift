@@ -25,8 +25,7 @@ struct MyProfileView: View {
           signedInList
         }
       }
-      .navigationTitle("내 프로필")
-      .navigationBarTitleDisplayMode(.inline)
+      .dearbyLeadingTitle("내 프로필")
       .dearbyToast($toast)
       .toolbar {
         if session.userID != nil {

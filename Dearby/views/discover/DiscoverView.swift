@@ -6,8 +6,7 @@ struct DiscoverView: View {
     NavigationStack {
       ScrollView {}
         .background(Color(.screenBackground))
-        .navigationTitle("발견")
-        .navigationBarTitleDisplayMode(.inline)
+        .dearbyLeadingTitle("발견")
     }
   }
 }

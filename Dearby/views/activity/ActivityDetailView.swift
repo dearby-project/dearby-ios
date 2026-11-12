@@ -30,8 +30,7 @@ struct ActivityDetailView: View {
       }
     }
     .background(Color(.screenBackground))
-    .navigationTitle("활동")
-    .navigationBarTitleDisplayMode(.inline)
+    .dearbyLeadingTitle("활동")
     .toolbarVisibility(.hidden, for: .tabBar)
     .task { await store.load(using: session) }
   }

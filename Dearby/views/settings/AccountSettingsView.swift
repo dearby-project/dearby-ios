@@ -29,8 +29,7 @@ struct AccountSettingsView: View {
     .overlay {
       if model.isBusy { ProgressView() }
     }
-    .navigationTitle("계정")
-    .navigationBarTitleDisplayMode(.inline)
+    .dearbyLeadingTitle("계정")
     .toolbarVisibility(.hidden, for: .tabBar)
     .task(id: session.userID) { await model.load(using: session) }
     // 탈퇴 · 로그아웃으로 세션이 끝나면 위 화면이 닫히길 기대하지 않고 스스로 닫는다

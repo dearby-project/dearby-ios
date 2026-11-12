@@ -59,8 +59,7 @@ struct LoginSheet: View {
       .padding(.horizontal, DearbyMetrics.screenHorizontal)
       .padding(.top, 8)
       .frame(maxHeight: .infinity, alignment: .top)
-      .navigationTitle("로그인")
-      .navigationBarTitleDisplayMode(.inline)
+      .dearbyLeadingTitle("로그인")
       .toolbar {
         // 좁은 화면은 아래로 쓸어 닫고, 넓은 화면(가운데 시트)에만 닫기를 둔다
         if horizontalSizeClass == .regular {

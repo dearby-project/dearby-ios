@@ -6,8 +6,7 @@ struct CardsView: View {
     NavigationStack {
       ScrollView {}
         .background(Color(.screenBackground))
-        .navigationTitle("명함")
-        .navigationBarTitleDisplayMode(.inline)
+        .dearbyLeadingTitle("명함")
     }
   }
 }

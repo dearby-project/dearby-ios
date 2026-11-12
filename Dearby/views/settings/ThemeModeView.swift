@@ -17,8 +17,7 @@ struct ThemeModeView: View {
       .dearbyRowSurface()
     }
     .dearbyInsetList()
-    .navigationTitle("화면 모드")
-    .navigationBarTitleDisplayMode(.inline)
+    .dearbyLeadingTitle("화면 모드")
     .toolbarVisibility(.hidden, for: .tabBar)
   }
 }
