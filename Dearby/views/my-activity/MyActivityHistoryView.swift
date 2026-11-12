@@ -1,0 +1,179 @@
+import SwiftUI
+
+/// 내 활동 참여 이력(시안 ⑧-0 · ⑧-0b): 홈의 `내 활동 ›`로 들어오는 날짜별 목록. 활동 시작일(참여 중 · 끝남) 또는 다음 일정 날짜
+/// (대기 중 · 지원 · 찜)로 묶고(서버 `date`) 과거가 위, 처음에는 오늘 근처가 보인다. 고정 헤더는 보이는 맨 위 날짜이고
+/// 누르면 날짜 피커(`DatePicker(.graphical)` 말풍선)가 열려 고른 날짜로 스크롤한다. 날짜 소제목 오른쪽에는 앞으로의 날짜만 `D-5`를 붙인다.
+/// 행은 홈의 내 활동 행(`MyActivityRow`)이고 끝난 활동은 회색 `활동 종료` 줄이다. 로그인한 사용자의 목록이라 로그아웃하면 비운다.
+/// 아직 없는 것: 캘린더 구독(webcal, 서버 #105) · `내 활동 | 팔로우` 전환(서버 #107) · 지도 버튼(⑩)
+struct MyActivityHistoryView: View {
+  @Environment(SessionStore.self) private var session
+  @State private var store = MyActivitiesStore(query: .history)
+  @State private var model = MyActivityHistoryModel()
+  @State private var didScrollToToday = false
+
+  var body: some View {
+    let today = CalendarDay.today()
+    let groups = MyActivityLabels.groupByDate(store.items)
+    ScrollViewReader { proxy in
+      List {
+        switch store.status {
+        case .loaded where groups.isEmpty:
+          Section {
+            DearbyEmptyLine(text: "아직 담은 활동이 없어요", systemImage: "person.crop.rectangle.stack")
+          }
+        case .loaded:
+          ForEach(groups) { group in
+            Section {
+              MyActivityDayHeader(day: group.day, today: today)
+              ForEach(group.items) { item in
+                NavigationLink(value: ActivityDestination(item.activity)) {
+                  MyActivityRow(item: item)
+                }
+                .listRowInsets(.dearbyRow)
+                .onAppear { model.rowAppeared(in: group.id) }
+                .onDisappear { model.rowDisappeared(in: group.id) }
+              }
+            }
+            .id(group.id)
+          }
+        case .failed:
+          Section {
+            DearbyFailureRow(message: store.failureMessage ?? "", centered: true) {
+              Task { await store.load(using: session) }
+            }
+          }
+        case .idle, .loading:
+          Section {
+            ForEach(0..<3, id: \.self) { index in
+              ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
+            }
+          }
+        }
+      }
+      .listStyle(.plain)
+      .scrollContentBackground(.hidden)
+      .safeAreaInset(edge: .top, spacing: 0) {
+        if let day = topDay(in: groups) {
+          MyActivityTopDate(
+            day: day, today: today, showsPicker: $model.showsPicker,
+            select: { model.pick($0, in: groups) })
+        }
+      }
+      .refreshable { await store.load(using: session) }
+      .onChange(of: store.items, initial: true) { model.update(groups: groups) }
+      .onChange(of: store.status, initial: true) {
+        // 처음 받은 목록이 보일 때 한 번만 오늘 근처로 간다(새로 고침이 위치를 바꾸지 않게)
+        guard store.status == .loaded, !didScrollToToday else { return }
+        didScrollToToday = true
+        model.scrollToToday(in: groups, today: today)
+      }
+      .onChange(of: model.scrollTarget) {
+        guard let target = model.scrollTarget else { return }
+        model.scrollTarget = nil
+        // 목록이 그려진 다음 틱에 움직인다(방금 받은 목록은 아직 배치 전일 수 있다)
+        Task {
+          await Task.yield()
+          proxy.scrollTo(target, anchor: .top)
+        }
+      }
+    }
+    .background(Color(.screenBackground))
+    .navigationTitle("내 활동")
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbarVisibility(.hidden, for: .tabBar)
+    // 로그인 · 로그아웃 · 계정 바뀜에 맞춰 받는다. 상세에서 담기 · 빼기를 하고 돌아와도 다시 받는다
+    .task(id: session.userID) { await store.load(using: session) }
+  }
+
+  /// 고정 헤더의 날짜: 보이는 맨 위 묶음. 목록이 없으면 헤더도 없다
+  private func topDay(in groups: [MyActivityLabels.DayGroup]) -> CalendarDay? {
+    guard store.status == .loaded else { return nil }
+    return groups.first { $0.id == model.topGroupID }?.day ?? groups.first?.day
+  }
+}
+
+/// 날짜 소제목 줄(시안 `dh`): `11월 8일 일요일` + 앞으로의 날짜면 오른쪽에 청록 `D-5`(오늘은 `D-DAY`, 지난 날짜는 없음)
+private struct MyActivityDayHeader: View {
+  let day: CalendarDay
+  let today: CalendarDay
+
+  var body: some View {
+    let remaining = today.days(until: day)
+    HStack(alignment: .firstTextBaseline, spacing: 8) {
+      Text(day.text(.full, today: today))
+        .font(.dearby(.headline))
+        .foregroundStyle(Color(.textPrimary))
+      if remaining >= 0 {
+        Text(remaining == 0 ? "D-DAY" : "D-\(remaining)")
+          .font(.dearby(.badge))
+          .foregroundStyle(Color.accentColor)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isHeader)
+    .listRowInsets(
+      EdgeInsets(
+        top: 16, leading: DearbyMetrics.screenHorizontal, bottom: 4,
+        trailing: DearbyMetrics.screenHorizontal)
+    )
+    .listRowSeparator(.hidden)
+  }
+}
+
+/// 목록 위에 고정되는 보이는 맨 위 날짜(시안 `hh`, 22/700 + 작은 아래 꺾쇠). 누르면 날짜 피커 말풍선이 열린다
+private struct MyActivityTopDate: View {
+  let day: CalendarDay
+  let today: CalendarDay
+  @Binding var showsPicker: Bool
+  let select: (CalendarDay) -> Void
+
+  var body: some View {
+    HStack {
+      Button {
+        showsPicker = true
+      } label: {
+        HStack(spacing: 6) {
+          Text(day.text(.dated, today: today))
+            .font(.dearby(.section))
+            .foregroundStyle(Color(.textPrimary))
+          Image(systemName: "chevron.down")
+            .font(.footnote.weight(.bold))
+            .foregroundStyle(Color(.textSecondary))
+            .accessibilityHidden(true)
+        }
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("날짜 고르기, \(day.text(.dated, today: today))")
+      .popover(isPresented: $showsPicker) {
+        DatePicker(
+          "날짜", selection: pickerSelection, displayedComponents: .date
+        )
+        .datePickerStyle(.graphical)
+        .labelsHidden()
+        .environment(\.calendar, CalendarDay.seoul)
+        .environment(\.timeZone, CalendarDay.seoul.timeZone)
+        .padding(12)
+        .presentationCompactAdaptation(.popover)
+      }
+      Spacer(minLength: 0)
+    }
+    .padding(.horizontal, DearbyMetrics.screenHorizontal)
+    .padding(.vertical, 8)
+    .background(Color(.screenBackground))
+  }
+
+  /// 피커는 `Date`를 쓰고 우리는 서울 날짜를 쓴다. 날짜를 고르면 그 서울 날짜를 넘긴다
+  private var pickerSelection: Binding<Date> {
+    Binding(
+      get: { day.date(at: .startOfDay) },
+      set: { select(CalendarDay.today(now: $0)) })
+  }
+}
+
+#Preview {
+  NavigationStack {
+    MyActivityHistoryView()
+  }
+  .environment(SessionStore())
+}
