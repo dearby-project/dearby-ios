@@ -39,6 +39,8 @@ struct ActivityTrackMenu<Trigger: View>: View {
     } label: {
       trigger
     }
+    // 목록 줄 안에서 줄 전체가 아니라 이 글자만 눌리게 한다
+    .buttonStyle(.borderless)
   }
 
   /// 이 묶음에서 고르면 모든 묶음을 고른 것이 된다

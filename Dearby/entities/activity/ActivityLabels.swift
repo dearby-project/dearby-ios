@@ -212,9 +212,12 @@ nonisolated enum ActivityLabels {
   }
 
   /// 일정 한 줄의 장소 꼬리(시안 ③-g `면접 12월 1일 (화) 10:00 · 서울 캠퍼스`): 일정의 장소 한 줄(`placeLine`)과,
-  /// 온라인 링크가 있으면 `온라인`. 둘 다 없으면 활동의 장소를 따르므로 붙이지 않는다(웹 · Android와 같은 순서)
+  /// 온라인 링크가 있으면 `온라인`(장소 한 줄이 이미 `온라인`이면 한 번만). 둘 다 없으면 활동의 장소를 따르므로 붙이지 않는다
+  /// (웹 · Android와 같은 순서)
   static func schedulePlace(_ schedule: ActivitySchedule) -> [String] {
-    [placeLine(schedule.place), schedule.onlineUrl == nil ? nil : "온라인"].compactMap(\.self)
+    let place = placeLine(schedule.place)
+    let online = schedule.onlineUrl == nil || place == "온라인" ? nil : "온라인"
+    return [place, online].compactMap(\.self)
   }
 
   /// 모집 기간 점의 제목과 글. 양쪽을 알면 `모집`, 마감만 알면 `모집 마감`, 시작만 알면 `모집 시작`
