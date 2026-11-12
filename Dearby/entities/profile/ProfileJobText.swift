@@ -1,6 +1,6 @@
 import Foundation
 
-extension EmploymentStatus {
+nonisolated extension EmploymentStatus {
   /// 화면 글자. 무직의 글자(구직 중 · 쉬는 중)는 서버에서 아직 정해지지 않아(dearby-server#139) "무직"을 쓰고 정해지면 여기만 고친다
   var label: String {
     switch self {
@@ -15,14 +15,14 @@ extension EmploymentStatus {
   static let pickerOrder: [EmploymentStatus] = [.employed, .student, .freelance, .unemployed]
 }
 
-extension ProfileContent {
+nonisolated extension ProfileContent {
   /// 앱이 아는 지금 상태. 모르는 값이 오면 `nil`
   var knownEmploymentStatus: EmploymentStatus? {
     employmentStatus.flatMap(EmploymentStatus.init(rawValue:))
   }
 }
 
-extension MyProfile {
+nonisolated extension MyProfile {
   /// 직업 세 칸(지금 상태 · 현직업 · 희망 직무) 가운데 값이 있는 칸이 있다. 없으면 서버가 `jobPublic`을 늘 꺼 둔다
   var hasJobValues: Bool {
     employmentStatus != nil || !currentJobs.isEmpty || !desiredJobs.isEmpty

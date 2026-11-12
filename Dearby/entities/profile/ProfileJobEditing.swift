@@ -77,7 +77,7 @@ nonisolated struct CurrentJobDraft: Equatable, Sendable {
   }
 }
 
-extension ProfileEditing {
+nonisolated extension ProfileEditing {
   /// 현직업 한 줄을 더하거나(`key`가 `nil`) 바꾸는 본문. 바꿀 줄(`key` = `CurrentJob.id`)이 최신 프로필에 이미 없으면 `nil` = 보낼 것이 없다.
   /// 서버가 같은 조직 · 직무를 두 번 넣는 것과 6개째를 400으로 막으므로 여기서 미리 가리지 않는다
   static func settingCurrentJob(
