@@ -53,8 +53,8 @@ struct CredentialSource {
   /// 누를 때 nonce를 받아 Google SDK 창을 연다. 돌아온 주소는 앱의 `onOpenURL`이 SDK에 넘긴다
   @MainActor
   func google(clientID: String) async throws -> SignInCredential {
-    let nonce = try await session.nonce(for: .google)
     guard let presenting = Self.topViewController() else { throw OAuthError.invalidCallback }
+    let nonce = try await session.nonce(for: .google)
     GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
     let result: GIDSignInResult
     do {
@@ -65,6 +65,8 @@ struct CredentialSource {
     {
       throw OAuthError.cancelled
     }
+    // 서버에는 ID 토큰만 보내므로, SDK가 키체인에 남기는 Google 인증 상태는 바로 지운다
+    GIDSignIn.sharedInstance.signOut()
     guard let idToken = result.user.idToken?.tokenString else { throw OAuthError.invalidCallback }
     return .google(idToken: idToken, nonce: nonce)
   }
