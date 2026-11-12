@@ -29,6 +29,8 @@ struct HomeView: View {
         // 로그인 · 로그아웃 · 계정 바뀜에 맞춰, 그리고 상세에서 참여 · 취소하고 돌아올 때마다 다시 받는다
         // (보이던 목록은 받는 동안 그대로 둔다). 스택 안쪽에 붙어 있어야 홈이 다시 보일 때 돈다
         .task(id: session.userID) { await mine.load(using: session) }
+        // 계정이 바뀌면 대기열을 처음 상태로 돌린다(열려 있던 커버도 닫힌다)
+        .onChange(of: session.userID) { queue = MatchQueueModel() }
     }
     .task { await loadIfNeeded() }
   }

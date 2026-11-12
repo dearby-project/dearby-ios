@@ -16,6 +16,16 @@ nonisolated struct QueueProgram: Hashable, Identifiable, Sendable {
     let text: String
   }
 
+  /// 프로그램 화면의 "모집 중" 행으로 싣는 예시 활동. 서버에 없는 활동이라 행은 누를 수 없다(대기열이 서버로 바뀔 때까지 알려진 한계)
+  struct OpenActivity: Hashable, Identifiable, Sendable {
+    let id: String
+    let title: String
+    let hostLine: String
+    /// 모집 줄(날짜 소제목이 없는 목록이라 날짜까지 쓴다)
+    let recruitment: String
+    var place: String?
+  }
+
   let id: String
   /// 서버 프로그램 종류(`BOOTCAMP` 등)
   let kind: String
@@ -29,4 +39,10 @@ nonisolated struct QueueProgram: Hashable, Identifiable, Sendable {
   let reasons: [Reason]
   /// 카드의 마감 캡슐 글. 서버가 줄 값이라 예시는 만든 글을 그대로 둔다(모집 예정은 "D-55"처럼 마감 없이)
   var deadlineText: String?
+  /// 프로그램 화면의 분야 칩
+  var fields: [String] = []
+  var desc = ""
+  /// 모집 중 · 모집 예정 · 지난 활동 개수
+  var counts: [Int] = [0, 0, 0]
+  var openActivities: [OpenActivity] = []
 }

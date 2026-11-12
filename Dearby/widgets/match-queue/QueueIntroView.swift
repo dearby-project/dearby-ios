@@ -1,0 +1,53 @@
+import SwiftUI
+
+/// 맞춤 대기열 진입 화면(시안 ㉒-0): 오늘의 카드가 아래에서 올라와 겹쳐 쌓인다. 아래 카드부터 차례로 올라오고,
+/// 위로 갈수록 14씩 올라가고 4.5%씩 작아지며 번갈아 기운다. `programs`는 위에 놓일 카드부터(지금 볼 카드가 맨 위)다.
+/// 쌓이는 움직임은 `isStacked`가 켜질 때 일어난다(동작 줄이기면 부르는 쪽이 처음부터 켠다)
+struct QueueIntroView: View {
+  let programs: [QueueProgram]
+  let isStacked: Bool
+  let onStart: () -> Void
+
+  private static let rotations: [Double] = [0, -2, 2, -1.5, 1.5, -2, 2]
+  /// 모든 카드가 이 시간 안에 올라온다(웹과 같은 0.3초 안, 한 장이 올라오는 0.2초 + 카드 사이 간격 합 0.1초)
+  private static let staggerTotal = 0.1
+
+  var body: some View {
+    VStack(spacing: 34) {
+      Spacer(minLength: 0)
+      ZStack(alignment: .bottom) {
+        ForEach(Array(programs.enumerated().reversed()), id: \.element.id) { n, program in
+          card(program, n: n)
+        }
+      }
+      .frame(width: 220, height: 300)
+      .accessibilityHidden(true)
+      VStack(spacing: 6) {
+        Text("오늘 프로그램 \(programs.count)개를 골랐어요")
+          .font(.dearby(.section))
+          .foregroundStyle(Color(.textPrimary))
+        Text("관심사와 팔로우를 바탕으로")
+          .font(.dearby(.caption))
+          .foregroundStyle(Color(.textSecondary))
+      }
+      .multilineTextAlignment(.center)
+      Spacer(minLength: 0)
+      DearbyBottomCTAButton(title: "첫 카드 보기", action: onStart)
+    }
+    .frame(maxWidth: .infinity)
+  }
+
+  private func card(_ program: QueueProgram, n: Int) -> some View {
+    let delay =
+      Double(programs.count - 1 - n) * Self.staggerTotal / Double(max(programs.count - 1, 1))
+    return QueueCoverTile(program: program, logoSize: 64)
+      .frame(width: 220, height: 260)
+      .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+      .shadow(color: .black.opacity(0.16), radius: 14, y: 10)
+      .scaleEffect(1 - Double(n) * 0.045)
+      .rotationEffect(.degrees(Self.rotations[n % Self.rotations.count]))
+      .offset(y: isStacked ? Double(n) * -14 : 400)
+      .opacity(isStacked ? 1 : 0)
+      .animation(.easeOut(duration: 0.2).delay(delay), value: isStacked)
+  }
+}
