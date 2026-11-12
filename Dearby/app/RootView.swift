@@ -13,10 +13,12 @@ struct RootView: View {
   @State private var isLoginSheetOnScreen = false
   /// 로그인 직후 프로필이 없다고 나왔을 때 로그인 시트가 닫히면 만들기 시트를 연다
   @State private var createProfileAfterLogin = false
+  /// 로그아웃 상태에서 로그인이 필요한 탭을 눌러 로그인 시트를 올렸을 때, 로그인에 성공하면 갈 탭
+  @State private var tabAfterLogin: AppTab?
 
   var body: some View {
     @Bindable var router = router
-    TabView(selection: $router.selectedTab) {
+    TabView(selection: tabSelection) {
       Tab("홈", systemImage: "house", value: .home) { HomeView() }
       Tab("발견", systemImage: "magnifyingglass", value: .discover) { DiscoverView() }
       Tab("명함", systemImage: "person.crop.rectangle", value: .cards) { CardsView() }
@@ -34,12 +36,36 @@ struct RootView: View {
     .onChange(of: router.isLoginSheetPresented) { _, presented in
       if presented { isLoginSheetOnScreen = true }
     }
+    // 앱 링크가 탭을 직접 고른 경우에도 같은 규칙을 적용한다
+    .onChange(of: router.selectedTab) { previous, tab in
+      if requiresLogin(tab), session.userID == nil {
+        router.selectedTab = previous
+        tabAfterLogin = tab
+        router.isLoginSheetPresented = true
+      }
+    }
     .onChange(of: session.userID) { previous, current in
       Task { await sessionChanged(from: previous, to: current) }
     }
     // 저장된 세션으로 시작했으면 프로필을 물어 둔다(만들기 시트는 띄우지 않는다)
     .task { await profile.load() }
   }
+
+  /// 로그인이 필요한 탭(명함 · 내 프로필)을 로그아웃 상태에서 누르면 탭을 옮기지 않고 그 자리에서 로그인 시트를 올린다
+  private var tabSelection: Binding<AppTab> {
+    Binding(
+      get: { router.selectedTab },
+      set: { tab in
+        if requiresLogin(tab), session.userID == nil {
+          tabAfterLogin = tab
+          router.isLoginSheetPresented = true
+        } else {
+          router.selectedTab = tab
+        }
+      })
+  }
+
+  private func requiresLogin(_ tab: AppTab) -> Bool { tab == .cards || tab == .profile }
 
   private var openLogin: PresentAction {
     let router = router
@@ -61,6 +87,10 @@ struct RootView: View {
       if router.selectedTab == .profile { router.selectedTab = .home }
       return
     }
+    if let tab = tabAfterLogin {
+      tabAfterLogin = nil
+      router.selectedTab = tab
+    }
     await profile.load()
     // 로그인 직후(로그아웃 → 로그인)에만 띄운다. 앱을 다시 열어 이어진 세션은 내 프로필 탭의 버튼으로 연다
     guard previous == nil, session.userID == current, profile.status == .missing else { return }
@@ -73,6 +103,7 @@ struct RootView: View {
 
   private func loginSheetDismissed() {
     isLoginSheetOnScreen = false
+    if session.userID == nil { tabAfterLogin = nil }
     guard createProfileAfterLogin else { return }
     createProfileAfterLogin = false
     if session.userID != nil, profile.status == .missing {

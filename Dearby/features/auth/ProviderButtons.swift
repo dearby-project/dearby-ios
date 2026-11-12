@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// 로그인 버튼 높이. Apple 버튼과 같은 줄 맞춤으로 셋 모두 같은 높이의 캡슐이다
-let signInButtonHeight: CGFloat = 50
+let signInButtonHeight: CGFloat = 56
 
 /// Google 로그인 버튼(Google 브랜드 지침): 공식 "G"(asset `GoogleG`, 출처는 README "로그인")와 행동 문구.
-/// 바탕은 지침의 라이트 #FFFFFF · 다크 #131314만 쓴다(잘라 낸 G 그림의 모서리에 그 바탕색이 들어 있다).
+/// 테두리 없는 지침의 중립 버튼(#F2F2F2 바탕 · #1F1F1F 글자)을 라이트 · 다크 모두 쓴다(다크의 흰 Apple 버튼과 맞춘다).
 struct GoogleSignInButton: View {
   let action: () -> Void
 
@@ -18,9 +18,8 @@ struct GoogleSignInButton: View {
     }
     .buttonStyle(
       SignInButtonStyle(
-        background: Color(light: 0xFFFFFF, dark: 0x131314),
-        foreground: Color(light: 0x1F1F1F, dark: 0xE3E3E3),
-        border: Color(light: 0x747775, dark: 0x8E918F)))
+        background: Color(light: 0xF2F2F2, dark: 0xF2F2F2),
+        foreground: Color(light: 0x1F1F1F, dark: 0x1F1F1F)))
   }
 }
 
@@ -38,7 +37,7 @@ struct DiscordSignInButton: View {
     }
     .buttonStyle(
       SignInButtonStyle(
-        background: Color(light: 0x5865F2, dark: 0x5865F2), foreground: .white, border: nil))
+        background: Color(light: 0x5865F2, dark: 0x5865F2), foreground: .white))
   }
 }
 
@@ -46,18 +45,14 @@ struct DiscordSignInButton: View {
 private struct SignInButtonStyle: ButtonStyle {
   let background: Color
   let foreground: Color
-  let border: Color?
   @Environment(\.isEnabled) private var isEnabled
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.system(size: 17, weight: .semibold))
+      .font(.dearby(.headline))
       .foregroundStyle(foreground)
       .frame(maxWidth: .infinity, minHeight: signInButtonHeight)
       .background(background, in: .capsule)
-      .overlay {
-        if let border { Capsule().strokeBorder(border, lineWidth: 1) }
-      }
       .contentShape(.capsule)
       .opacity(configuration.isPressed || !isEnabled ? 0.6 : 1)
   }

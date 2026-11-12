@@ -18,6 +18,9 @@ struct LoginSheet: View {
   @Environment(\.dismiss) private var dismiss
 
   @State private var model = LoginModel()
+  /// 버튼 묶음의 높이와 시트 위아래 안전 영역(제목 줄 포함). 시트를 내용 높이에 맞춘다
+  @State private var contentHeight: CGFloat = 0
+  @State private var safeAreaHeight: CGFloat = 0
 
   var body: some View {
     NavigationStack {
@@ -57,8 +60,18 @@ struct LoginSheet: View {
         if model.isBusy { ProgressView() }
       }
       .padding(.horizontal, DearbyMetrics.screenHorizontal)
-      .padding(.top, 8)
+      .padding(.vertical, 8)
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.height
+      } action: {
+        contentHeight = $0
+      }
       .frame(maxHeight: .infinity, alignment: .top)
+      .onGeometryChange(for: CGFloat.self) {
+        $0.safeAreaInsets.top + $0.safeAreaInsets.bottom
+      } action: {
+        safeAreaHeight = $0
+      }
       .dearbyLeadingTitle("로그인")
       .toolbar {
         // 좁은 화면은 아래로 쓸어 닫고, 넓은 화면(가운데 시트)에만 닫기를 둔다
@@ -69,7 +82,12 @@ struct LoginSheet: View {
         }
       }
     }
-    .presentationDetents([.medium])
+    // 높이를 재기 전에는 중간 높이로 연다
+    .presentationDetents(
+      contentHeight > 0 ? [.height(contentHeight + safeAreaHeight)] : [.medium]
+    )
+    // 시스템 시트의 유리 · 회색 바탕 대신 흰색(다크는 검은색)
+    .presentationBackground(colorScheme == .dark ? Color.black : Color.white)
     .interactiveDismissDisabled(model.isBusy)
     .task(id: model.appleNonceRound) { await model.prepareAppleNonce(using: session) }
     .onChange(of: model.errorMessage) { _, message in
