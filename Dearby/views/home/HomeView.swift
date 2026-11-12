@@ -214,10 +214,21 @@ private struct HomeEmptyLine: View {
   let systemImage: String
 
   var body: some View {
-    ContentUnavailableView(text, systemImage: systemImage)
-      .frame(maxWidth: .infinity)
-      .listRowInsets(.dearbyRow)
-      .listRowSeparator(.hidden)
+    VStack(spacing: 8) {
+      Image(systemName: systemImage)
+        .font(.system(size: 36))
+        .foregroundStyle(Color(.textSecondary))
+        .accessibilityHidden(true)
+      Text(text)
+        .font(.dearby(.body))
+        .foregroundStyle(Color(.textSecondary))
+        .multilineTextAlignment(.center)
+    }
+    .padding(.vertical, 16)
+    .frame(maxWidth: .infinity)
+    .accessibilityElement(children: .combine)
+    .listRowInsets(.dearbyRow)
+    .listRowSeparator(.hidden)
   }
 }
 
