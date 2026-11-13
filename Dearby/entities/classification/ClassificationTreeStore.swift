@@ -7,12 +7,10 @@ import Observation
 final class ClassificationTreeStore {
   enum Kind {
     case job
-    case rank
 
     var path: String {
       switch self {
       case .job: "/v1/job-categories"
-      case .rank: "/v1/rank-categories"
       }
     }
 
@@ -20,7 +18,6 @@ final class ClassificationTreeStore {
     var subject: String {
       switch self {
       case .job: "직무 목록"
-      case .rank: "직급 목록"
       }
     }
   }

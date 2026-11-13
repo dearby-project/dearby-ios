@@ -5,7 +5,7 @@ import Foundation
 
 /// 지금 상태. 응답은 문자열로 받아(`MyProfile.employmentStatus`) 앱이 모르는 값이 와도 프로필 전체를 읽을 수 있게 하고,
 /// 보내는 쪽(`ProfilePatch`)만 이 종류를 쓴다
-nonisolated enum EmploymentStatus: String, Codable, CaseIterable, Sendable {
+nonisolated enum EmploymentStatus: String, Encodable, Sendable {
   case employed = "EMPLOYED"
   case student = "STUDENT"
   case unemployed = "UNEMPLOYED"

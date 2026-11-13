@@ -13,6 +13,8 @@ nonisolated struct Organization: Decodable, Hashable, Identifiable, Sendable {
   let initial: String?
   /// 상위 조직 사슬(최상위가 맨 앞). 최상위 조직이면 빈 목록
   let ancestors: [OrganizationSummary]
+  /// 종류(`SCHOOL` · `COMPANY` · `GOVERNMENT` · `CLUB`). 모르는 조직이면 `nil`. 문자열로 받아 앱이 모르는 종류가 와도 읽는다
+  let kind: String?
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -22,10 +24,11 @@ nonisolated struct Organization: Decodable, Hashable, Identifiable, Sendable {
     brandColor = try container.decodeIfPresent(String.self, forKey: .brandColor)
     initial = try container.decodeIfPresent(String.self, forKey: .initial)
     ancestors = try container.decodeIfPresent([OrganizationSummary].self, forKey: .ancestors) ?? []
+    kind = try container.decodeIfPresent(String.self, forKey: .kind)
   }
 
   private enum CodingKeys: String, CodingKey {
-    case id, name, logoUrl, brandColor, initial, ancestors
+    case id, name, logoUrl, brandColor, initial, ancestors, kind
   }
 
   var summary: OrganizationSummary {
@@ -53,10 +56,12 @@ nonisolated struct OrganizationSummary: Decodable, Hashable, Identifiable, Senda
   let ancestorNames: [String]
   /// 지역("서울 중랑구"). 상위가 없는 같은 이름 학교를 가른다. 못 읽은 주소면 `nil`
   let region: String?
+  /// 공정위 기업집단이다(목록 항목에만 온다). 화면이 "그룹"을 붙인다
+  let isBusinessGroup: Bool
 
   init(
     id: String, name: String, logoUrl: String?, brandColor: String?, initial: String?,
-    ancestorNames: [String] = [], region: String? = nil
+    ancestorNames: [String] = [], region: String? = nil, isBusinessGroup: Bool = false
   ) {
     self.id = id
     self.name = name
@@ -65,6 +70,7 @@ nonisolated struct OrganizationSummary: Decodable, Hashable, Identifiable, Senda
     self.initial = initial
     self.ancestorNames = ancestorNames
     self.region = region
+    self.isBusinessGroup = isBusinessGroup
   }
 
   init(from decoder: any Decoder) throws {
@@ -76,15 +82,19 @@ nonisolated struct OrganizationSummary: Decodable, Hashable, Identifiable, Senda
     initial = try container.decodeIfPresent(String.self, forKey: .initial)
     ancestorNames = try container.decodeIfPresent([String].self, forKey: .ancestorNames) ?? []
     region = try container.decodeIfPresent(String.self, forKey: .region)
+    isBusinessGroup = try container.decodeIfPresent(Bool.self, forKey: .isBusinessGroup) ?? false
   }
 
   private enum CodingKeys: String, CodingKey {
-    case id, name, logoUrl, brandColor, initial, ancestorNames, region
+    case id, name, logoUrl, brandColor, initial, ancestorNames, region, isBusinessGroup
   }
 
-  /// 이름 아래 보조 줄: 상위 조직이 있으면 "서울대학교 › 공과대학", 없으면 지역
+  /// 이름 아래 보조 줄: 상위 조직과 지역을 " · "로 잇는다("삼성 · 경기 수원시", "서울대학교 › 공과대학 · 서울 관악구").
+  /// 둘 다 없으면 `nil`
   var subtitle: String? {
-    ancestorNames.isEmpty ? region : ancestorNames.joined(separator: " › ")
+    let parts = [ancestorNames.isEmpty ? nil : ancestorNames.joined(separator: " › "), region]
+    let text = parts.compactMap { $0 }.joined(separator: " · ")
+    return text.isEmpty ? nil : text
   }
 }
 

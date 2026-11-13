@@ -6,7 +6,6 @@ import Foundation
 /// `GET /v1/organizations?q=`의 한 쪽
 nonisolated struct OrganizationSearchPage: Decodable, Sendable {
   let items: [OrganizationSummary]
-  let totalCount: Int
 }
 
 nonisolated enum OrganizationSearch {

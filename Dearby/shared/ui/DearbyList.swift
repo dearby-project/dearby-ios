@@ -40,6 +40,8 @@ extension View {
 struct DearbyBottomCTAButton: View {
   let title: String
   var isEnabled = true
+  /// `false`면 화면 좌우 여백과 아래 여백을 붙이지 않는다(다른 버튼과 한 줄에 놓을 때 부르는 쪽이 여백을 준다)
+  var insetsToScreen = true
   let action: () -> Void
 
   var body: some View {
@@ -53,8 +55,8 @@ struct DearbyBottomCTAButton: View {
     .controlSize(.large)
     .tint(Color(.tealFill))
     .disabled(!isEnabled)
-    .padding(.horizontal, DearbyMetrics.screenHorizontal)
-    .padding(.bottom, 8)
+    .padding(.horizontal, insetsToScreen ? DearbyMetrics.screenHorizontal : 0)
+    .padding(.bottom, insetsToScreen ? 8 : 0)
   }
 }
 
