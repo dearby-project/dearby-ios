@@ -65,6 +65,7 @@ struct RankPickerView: View {
   private var browse: some View {
     let own = model.own
     VStack(spacing: 0) {
+      ClassificationNoneRow(model: model.picker)
       if let own {
         VStack(alignment: .leading, spacing: 2) {
           Text(own.title)
