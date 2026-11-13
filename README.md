@@ -201,7 +201,7 @@ Dearby/
 | `Surface` | `#F1F1F4` | `#1A1D1F` | Surface, 시트·입력·검색 면 |
 | `Card` | `#FFFFFF` | `#202427` | Card, 카드 면(바탕보다 한 단계 밝게) |
 | `TextPrimary` | `#111113` | `#F2F4F5` | Label, 글자 |
-| `TextSecondary` | `#86868B` | `#9AA3A8` | SecondaryLabel, 보조 글자 |
+| `TextSecondary` | `#6E6E73` | `#9AA3A8` | SecondaryLabel, 보조 글자 |
 | `Divider` | `#D8D8DC` | 흰색 8% | Separator, 구분선 |
 | `AccentColor` | `#007F80` | `#2FB3B4` | 청록(글자·아이콘·테두리). 앱 tint |
 | `TealFill` | `#007F80` | `#007F80` | 청록 채움 면(CTA·D-day 배지·선택 칩). 두 모드 같고 흰 글자 |
@@ -212,6 +212,7 @@ Dearby/
 | `CardShadow` | 검정 계열 8% | 투명 | 카드·컨트롤 그림자 |
 | `CardBorder` | 검정 3% | 흰색 6% | 카드·컨트롤 0.5pt 테두리 |
 
+* `TextSecondary` 라이트만 시안 값과 다릅니다: 시안 `#86868B`는 흰 바탕 대비가 약 3.6:1이라 본문 글자 기준 4.5:1에 못 미쳐 `#6E6E73`(약 5.1:1)으로 바꿨습니다(2026-11-13).
 * asset 이름을 시안 이름(`Background`·`Label`·`SecondaryLabel`·`Separator`·`Red`)과 다르게 한 까닭: Xcode가 만드는 `Color(.label)` 같은 심볼이 `UIColor.label`·`UIColor.red`와 겹쳐 컴파일러가 고르지 못하고, `background`는 SwiftUI의 `ShapeStyle.background`와 겹쳐 `.fill(.background)` 같은 곳에서 엉뚱하게 풀립니다. Android·웹과 대응할 때는 위 표의 시안 역할 이름 열을 기준으로 합니다.
 * 그림자 대신 테두리: `dearbyCardSurface()`(`shared/ui/DearbySurface.swift`)가 `CardShadow`와 `CardBorder`를 함께 쓰고, 다크에서는 그림자 색이 투명이라 0.5pt 테두리만 남습니다. 모드를 코드에서 나누지 않습니다.
 * 시안이 정하지 않은 값(토스트, 꺼진 스위치 같은 것)은 필요한 화면에서 시안 기준으로 더합니다.
