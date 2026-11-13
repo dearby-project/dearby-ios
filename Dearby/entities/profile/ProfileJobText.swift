@@ -21,12 +21,20 @@ nonisolated extension ProfileContent {
   var knownEmploymentStatus: EmploymentStatus? {
     employmentStatus.flatMap(EmploymentStatus.init(rawValue:))
   }
+
+  var isJobSeeking: Bool { jobSeeking ?? false }
+
+  /// 구직 중이면 직업 줄에 붙는 글자: 재직 + 구직 중은 "이직 중", 그 밖의 구직 중은 "구직 중"(서버 profile.md "직업 줄의 글자")
+  var seekingText: String? {
+    guard isJobSeeking else { return nil }
+    return knownEmploymentStatus == .employed ? "이직 중" : "구직 중"
+  }
 }
 
 nonisolated extension MyProfile {
-  /// 직업 세 칸(지금 상태 · 현직업 · 희망 직무) 가운데 값이 있는 칸이 있다. 없으면 서버가 `jobPublic`을 늘 꺼 둔다
+  /// 직업 네 칸(지금 상태 · 현직업 · 희망 직무 · 구직 중) 가운데 값이 있는 칸이 있다. 없으면 서버가 `jobPublic`을 늘 꺼 둔다
   var hasJobValues: Bool {
-    employmentStatus != nil || !currentJobs.isEmpty || !desiredJobs.isEmpty
+    employmentStatus != nil || !currentJobs.isEmpty || !desiredJobs.isEmpty || isJobSeeking
   }
 }
 
@@ -48,16 +56,18 @@ nonisolated enum ProfileJobText {
 
   /// 프로필 머리와 프로필 수정 "직업" 줄에 보이는 한 줄: 첫 현직업 `조직 · 직무 · 직급`과 나머지 개수(` 외 1`).
   /// 첫 현직업이 학교 안의 단위(단과대학 · 학과)면 학교 이름을 앞에 붙인다(`서울대학교 컴퓨터공학부`).
-  /// 직무도 직급도 없는데 학생이면 `학생`을 붙이고, 현직업이 없으면 지금 상태 글자만 보인다. 보일 것이 없으면 `nil`
+  /// 직무도 직급도 없는데 학생이면 `학생`을 붙이고, 구직 중이면 끝에 `이직 중` / `구직 중`을 붙인다.
+  /// 현직업이 없으면 구직 중 글자만(꺼져 있으면 지금 상태 글자만) 보인다. 보일 것이 없으면 `nil`
   static func summary(for profile: any ProfileContent) -> String? {
     let status = profile.knownEmploymentStatus
-    guard let first = profile.currentJobs.first else { return status?.label }
+    guard let first = profile.currentJobs.first else { return profile.seekingText ?? status?.label }
     var parts = [organizationName(of: first.organization)]
     if let name = first.job?.name { parts.append(name) }
     if let name = first.rank?.name { parts.append(name) }
     if parts.count == 1, status == .student { parts.append(EmploymentStatus.student.label) }
     let others = profile.currentJobs.count - 1
     return parts.joined(separator: " · ") + (others > 0 ? " 외 \(others)" : "")
+      + (profile.seekingText.map { " · \($0)" } ?? "")
   }
 
   private static func organizationName(of organization: Organization) -> String {

@@ -16,7 +16,12 @@ final class ProfileJobModel {
     }
   }
 
-  /// 직업(지금 상태 · 현직업 · 희망 직무) 공개를 바꾼다
+  /// 구직 중을 켜고 끈다(지금 상태가 무엇이든 켤 수 있고 현직업은 그대로다)
+  func setSeeking(_ isSeeking: Bool, using store: MyProfileStore) {
+    save(using: store) { _ in ProfilePatch(jobSeeking: isSeeking) }
+  }
+
+  /// 직업(지금 상태 · 현직업 · 희망 직무 · 구직 중) 공개를 바꾼다
   func setPublic(_ isPublic: Bool, using store: MyProfileStore) {
     save(using: store) { _ in ProfilePatch(jobPublic: isPublic) }
   }

@@ -117,6 +117,19 @@ struct ProfileJobView: View {
         .accessibilityLabel("지금 상태 \(me.knownEmploymentStatus?.label ?? "선택 안 함")")
       }
       .buttonStyle(.plain)
+      DearbyGroupRow {
+        Text("구직 중")
+          .font(.dearby(.body))
+          .foregroundStyle(Color(.textPrimary))
+          .lineLimit(1)
+      } trailing: {
+        Toggle(
+          "구직 중",
+          isOn: Binding(
+            get: { me.isJobSeeking }, set: { model.setSeeking($0, using: store) })
+        )
+        .labelsHidden()
+      }
     }
     .padding(.top, 8)
   }
