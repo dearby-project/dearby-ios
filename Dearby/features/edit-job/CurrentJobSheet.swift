@@ -4,6 +4,7 @@ import SwiftUI
 private enum CurrentJobRoute: Hashable {
   case organization
   case job
+  case rank
 }
 
 /// 현직업 시트(시안 "현직업 시트", 추가 · 고치기): 조직 · 직무 줄을 누르면 시트 안에서 고르기 화면이 열리고,
@@ -36,6 +37,9 @@ struct CurrentJobSheet: View {
             }
             NavigationLink(value: CurrentJobRoute.job) {
               DearbyValueRow(title: "직무", value: model.draft.job?.name)
+            }
+            NavigationLink(value: CurrentJobRoute.rank) {
+              DearbyValueRow(title: "직급", value: model.draft.rank?.name)
             }
           }
           .buttonStyle(.plain)
@@ -76,6 +80,15 @@ struct CurrentJobSheet: View {
               kind: .job, selection: model.draft.job.map { [$0] } ?? [], limit: 1)
           ) { picked in
             model.draft.job = picked.first
+            model.clearError()
+            path.removeAll()
+          }
+        case .rank:
+          RankPickerView(
+            model: RankPickerModel(
+              organizationID: model.draft.organization?.listedID, current: model.draft.rank)
+          ) { picked in
+            model.draft.rank = picked
             model.clearError()
             path.removeAll()
           }

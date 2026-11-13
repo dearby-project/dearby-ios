@@ -43,17 +43,7 @@ struct ClassificationPickerView: View {
 
   @ViewBuilder
   private var content: some View {
-    switch model.tree.status {
-    case .loading:
-      ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
-    case .failed(let message):
-      ContentUnavailableView {
-        Label(message, systemImage: "wifi.exclamationmark")
-      } actions: {
-        Button("다시 불러오기") { Task { await model.tree.load(using: session) } }
-          .buttonStyle(.borderedProminent)
-      }
-    case .loaded:
+    ClassificationTreeContent(store: model.tree) {
       if model.isSearching, model.groups.isEmpty {
         ContentUnavailableView.search(text: model.trimmedQuery)
       } else {
@@ -68,6 +58,29 @@ struct ClassificationPickerView: View {
           }
         }
       }
+    }
+  }
+}
+
+/// 분류 나무를 받는 동안 · 받지 못했을 때의 화면. 받으면 `loaded`를 보인다(직무 고르기와 직급 고르기가 함께 쓴다)
+struct ClassificationTreeContent<Loaded: View>: View {
+  @Environment(SessionStore.self) private var session
+  let store: ClassificationTreeStore
+  @ViewBuilder let loaded: Loaded
+
+  var body: some View {
+    switch store.status {
+    case .loading:
+      ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+    case .failed(let message):
+      ContentUnavailableView {
+        Label(message, systemImage: "wifi.exclamationmark")
+      } actions: {
+        Button("다시 불러오기") { Task { await store.load(using: session) } }
+          .buttonStyle(.borderedProminent)
+      }
+    case .loaded:
+      loaded
     }
   }
 }

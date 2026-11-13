@@ -18,6 +18,11 @@ nonisolated struct CurrentJobDraft: Equatable, Sendable {
       }
     }
 
+    /// 목록에서 고른 조직의 id. 이름으로 새로 더하는 조직이면 `nil`
+    var listedID: String? {
+      if case .listed(let id, _) = self { id } else { nil }
+    }
+
     /// 같은 조직인가: 목록의 조직은 id로, 새로 더하는 조직은 이름으로 가른다(사슬 글자는 같은 조직도 출처에 따라 다를 수 있다)
     func isSame(as other: Organization) -> Bool {
       switch (self, other) {
