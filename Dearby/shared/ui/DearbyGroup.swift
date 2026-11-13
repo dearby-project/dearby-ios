@@ -49,7 +49,7 @@ struct DearbyChevron: View {
   var body: some View {
     Image(systemName: "chevron.right")
       .font(.footnote.weight(.semibold))
-      .foregroundStyle(Color(.divider))
+      .foregroundStyle(Color(.textSecondary))
       .accessibilityHidden(true)
   }
 }
