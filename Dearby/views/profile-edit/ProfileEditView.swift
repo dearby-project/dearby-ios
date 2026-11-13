@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// 프로필 수정(시안 ㉗-b, 설정 맨 위 카드와 내 프로필의 `수정`에서 push): 사진 원과 사진 바꾸기 → 핸들 → 기본(이름 · 직업 · 소개와 직업 · 소개 공개) →
-/// 연락처 → SNS → 링크.
+/// 프로필 수정(시안 ㉗-b, 설정 맨 위 카드와 내 프로필의 `수정`에서 push): 사진 원과 사진 바꾸기 → 핸들 → 기본(이름 · 직업 줄 · 소개와 소개 공개) →
+/// 연락처 → SNS → 링크. 직업 줄은 직업 화면(`ProfileJobView`)으로 가고, 거기서 고를 때마다 바로 저장한다.
 /// * 사진은 고르는 즉시 올려 저장한다(`ProfilePhotoModel`, 완료와 따로)
-/// * 이름 · 직업 · 소개와 공개 스위치 둘은 이 화면의 초안이고 `완료`가 한 번에 저장한다(서버가 이 다섯 칸만 보낸다)
+/// * 이름 · 소개와 소개 공개 스위치는 이 화면의 초안이고 `완료`가 한 번에 저장한다
 /// * 연락처 · SNS · 링크 항목은 줄을 누르면 열리는 시트에서 바로 저장한다(화면의 완료와 따로). 스와이프로도 지운다
 /// * 편집 화면이라 뒤로 가기 대신 `취소 | 완료`를 둔다. 초안이 바뀌었으면 취소가 한 번 묻는다
 struct ProfileEditView: View {
@@ -193,10 +193,14 @@ private struct ProfileEditForm: View {
       fieldRow("이름 *", accessibility: "이름, 필수") {
         TextField("이름", text: $model.draft.name)
       }
-      fieldRow(
-        "직업", accessibility: "직업", isPublic: $model.draft.jobPublic, isEmpty: model.isEmpty(\.job)
-      ) {
-        TextField("선택", text: $model.draft.job)
+      NavigationLink {
+        ProfileJobView()
+      } label: {
+        LabeledContent("직업") {
+          if let summary = ProfileJobText.summary(for: profile) {
+            Text(summary).foregroundStyle(Color(.textSecondary)).lineLimit(1)
+          }
+        }
       }
       fieldRow(
         "소개", accessibility: "소개", isPublic: $model.draft.bioPublic, isEmpty: model.isEmpty(\.bio)
@@ -215,7 +219,6 @@ private struct ProfileEditForm: View {
     }
     .dearbyRowSurface()
     .onChange(of: model.draft.name) { model.fixName() }
-    .onChange(of: model.draft.job) { model.fixJob() }
     .onChange(of: model.draft.bio) { model.fixBio() }
   }
 

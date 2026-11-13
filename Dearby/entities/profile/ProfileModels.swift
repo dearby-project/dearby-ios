@@ -46,7 +46,11 @@ nonisolated struct Contact: Decodable, Equatable, Sendable {
 nonisolated protocol ProfileContent {
   var handle: String { get }
   var name: String { get }
-  var job: String? { get }
+  var employmentStatus: String? { get }
+  var currentJobs: [CurrentJob] { get }
+  var desiredJobs: [ClassificationRef] { get }
+  /// 구직 중(지금 상태와 따로 켠다). 칸이 없는 서버면 `nil` = 구직 중이 아니다
+  var jobSeeking: Bool? { get }
   var bio: String? { get }
   var socialLinks: [SocialLink] { get }
   var links: [ProfileLink] { get }
@@ -60,8 +64,13 @@ nonisolated protocol ProfileContent {
 nonisolated struct MyProfile: ProfileContent, Decodable, Equatable, Sendable {
   let handle: String
   let name: String
-  let job: String?
+  /// 직업(지금 상태 · 현직업 · 희망 직무)을 함께 공개한다
   let jobPublic: Bool
+  /// 지금 상태(`EMPLOYED` · `STUDENT` · `UNEMPLOYED` · `FREELANCE`), 비어 있으면 `nil`
+  let employmentStatus: String?
+  let currentJobs: [CurrentJob]
+  let desiredJobs: [ClassificationRef]
+  let jobSeeking: Bool?
   let bio: String?
   let bioPublic: Bool
   let socialLinks: [SocialLink]
@@ -76,7 +85,10 @@ nonisolated struct MyProfile: ProfileContent, Decodable, Equatable, Sendable {
 nonisolated struct PublicProfile: ProfileContent, Decodable, Equatable, Sendable {
   let handle: String
   let name: String
-  let job: String?
+  let employmentStatus: String?
+  let currentJobs: [CurrentJob]
+  let desiredJobs: [ClassificationRef]
+  let jobSeeking: Bool?
   let bio: String?
   let socialLinks: [SocialLink]
   let links: [ProfileLink]

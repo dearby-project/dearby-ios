@@ -1,29 +1,23 @@
 import Observation
 import SwiftUI
 
-/// 이름 · 직업 · 소개와 공개 둘의 초안
+/// 이름 · 소개와 소개 공개의 초안(직업은 따로 화면이 있고 고를 때마다 바로 저장한다)
 struct ProfileEditDraft: Equatable {
   var name: String
-  var job: String
-  var jobPublic: Bool
   var bio: String
   var bioPublic: Bool
 
   init(_ profile: MyProfile) {
     name = profile.name
-    job = profile.job ?? ""
-    jobPublic = profile.jobPublic
     bio = profile.bio ?? ""
     bioPublic = profile.bioPublic
   }
 
-  /// 앞뒤 공백을 지우고 값이 없는 직업 · 소개의 공개는 끈다(서버 규칙과 같다). 바뀐 것을 가를 때와 보낼 때 쓴다
+  /// 앞뒤 공백을 지우고 값이 없는 소개의 공개는 끈다(서버 규칙과 같다). 바뀐 것을 가를 때와 보낼 때 쓴다
   var normalized: ProfileEditDraft {
     var copy = self
     copy.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    copy.job = job.trimmingCharacters(in: .whitespacesAndNewlines)
     copy.bio = bio.trimmingCharacters(in: .whitespacesAndNewlines)
-    if copy.job.isEmpty { copy.jobPublic = false }
     if copy.bio.isEmpty { copy.bioPublic = false }
     return copy
   }
@@ -59,13 +53,6 @@ final class ProfileEditModel {
     if fixed != draft.name { draft.name = fixed }
   }
 
-  func fixJob() {
-    let fixed = ProfileInput.line(draft.job, max: ProfileLimits.job)
-    if fixed != draft.job { draft.job = fixed }
-    // 값을 비우면 공개는 꺼진다(서버 규칙). 다시 넣으면 꺼진 채 시작한다
-    if isEmpty(\.job) { draft.jobPublic = false }
-  }
-
   func fixBio() {
     let fixed = ProfileInput.bio(draft.bio)
     if fixed != draft.bio { draft.bio = fixed }
@@ -82,9 +69,7 @@ final class ProfileEditModel {
       let next = draft.normalized
       do {
         try await store.update { _ in
-          ProfilePatch(
-            name: next.name, job: next.job, jobPublic: next.jobPublic, bio: next.bio,
-            bioPublic: next.bioPublic)
+          ProfilePatch(name: next.name, bio: next.bio, bioPublic: next.bioPublic)
         }
         dismiss()
       } catch SessionError.signedOut {
@@ -145,7 +130,7 @@ final class ProfileEditModel {
         dismiss()
       }
     } else if ProfileSaveFailure.isStaleContact(error) {
-      // 입력 중인 이름 · 직업 · 소개 초안이 있는 화면이라 닫지 않고 다시 불러와 줄만 맞춘다
+      // 입력 중인 이름 · 소개 초안이 있는 화면이라 닫지 않고 다시 불러와 줄만 맞춘다
       Task { await store.load() }
     } else {
       failure = ProfileSaveFailure.message(for: error)

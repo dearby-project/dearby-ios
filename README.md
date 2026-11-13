@@ -88,7 +88,7 @@ Config/             서버 주소 · 로그인 · GitHub client id(Debug·Releas
 Dearby.xcodeproj/   프로젝트. Dearby 폴더를 통째로 앱 타깃에 연결한다(폴더 동기화)
 Dearby/
   app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink)
-  views/            탭 루트 화면 네 개(home·discover·cards·profile). 발견 · 명함은 빈 자리이고 home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), program에 프로그램 화면(ProgramDetailView · 머리 ProgramHeadView)과 상세 도착지 셋을 한 번에 다는 `dearbyDetailDestinations`(DetailDestinations), organization에 조직 화면(OrganizationDetailView · 머리 OrganizationHeadView · 프로그램 행과 하위 조직 행 OrganizationRows), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), settings에 설정 화면들
+  views/            탭 루트 화면 네 개(home·discover·cards·profile). 발견 · 명함은 빈 자리이고 home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), program에 프로그램 화면(ProgramDetailView · 머리 ProgramHeadView)과 상세 도착지 셋을 한 번에 다는 `dearbyDetailDestinations`(DetailDestinations), organization에 조직 화면(OrganizationDetailView · 머리 OrganizationHeadView · 프로그램 행과 하위 조직 행 OrganizationRows), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), profile-job에 직업 화면(ProfileJobView), settings에 설정 화면들
   widgets/
     activity-list/  활동 목록 행(ActivityRow, 모집 줄을 쓰는 모양과 지난 활동 모양)과 불러오는 중 자리 표시 행(ActivityRowPlaceholder). 홈 · 프로그램 화면이 행을, 조직 화면이 자리 표시 행을 쓴다
     profile-header/ 프로필 머리(ProfileHeaderSection: 이름 · 소개 · 로고 줄)와 이메일 · 전화 묶음(ProfileContactSection). 내 프로필과 다른 사람 프로필이 함께 쓴다
@@ -97,21 +97,23 @@ Dearby/
     auth/           로그인 시트(LoginSheet)·제공자 버튼·Google(SDK) · 디스코드(WebSignIn) 흐름·client id(SignInProviderConfig)
     create-profile/ 처음 프로필 만들기 시트(CreateProfileSheet)
     change-handle/  핸들 바꾸기 시트(ChangeHandleSheet)
+    edit-job/       직업 화면의 저장 모델(ProfileJobModel)·현직업 시트(CurrentJobSheet)·조직 고르기(OrganizationPickerView)·직무 · 희망 직무 고르기(ClassificationPickerView)·희망 직무 시트(DesiredJobsSheet)
     edit-profile/   프로필 수정의 항목 시트: 연락처 · SNS(ProfileEntrySheet) · 링크(ProfileLinkSheet) · 연결된 GitHub · 디스코드(ConnectedEntrySheet)
     edit-project/   프로젝트 시트(ProjectSheet)·링크로 앱 추가(AppAddSheet)·GitHub 저장소 추가(RepositoryAddSheet)·GitHub 인가 요청(GitHubAuthorization)
     inquiry/        지원팀 문의 시트(InquirySheet)
     theme-mode/     화면 모드 값(ThemeMode)
   entities/
+    classification/ 직무 · 직급 분류 나무 모델(ClassificationModels)·나무 불러오기(ClassificationTreeStore)·이름 · 별칭 검색(ClassificationSearch)
     activity/       공개 활동 목록 상태(ActivityFeedStore: 홈은 모집 상태별, 프로그램 화면은 `programId`로 100개씩)·상세 상태(ActivityDetailStore)·응답 모델(ActivityModels)·행 · 머리 글과 날짜 묶기 · 남은 시간(ActivityLabels)·상세로 가는 값(ActivityDestination)·머리 값(ActivityHead)
-    organization/   조직 응답 모델(OrganizationModels: 조직 · 요약 · 쪽)·조직 화면으로 가는 값(OrganizationDestination)·하위 조직 상태(OrganizationChildrenStore)·썸네일(OrganizationThumbnail). 프로그램이 조직을 참조하고 조직은 프로그램을 모른다
+    organization/   조직 응답 모델(OrganizationModels: 조직 · 요약 · 쪽)·조직 이름 검색(OrganizationSearch)·조직 화면으로 가는 값(OrganizationDestination)·하위 조직 상태(OrganizationChildrenStore)·썸네일(OrganizationThumbnail). 프로그램이 조직을 참조하고 조직은 프로그램을 모른다
     program/        프로그램 응답 모델(ProgramModels)·종류 글과 아이콘(ProgramKind · 라벨 ProgramKindLabel)·썸네일(ProgramThumbnail)·커버(ProgramCover)·화면으로 가는 값(ProgramDestination)·개수 줄 · 최근 활동 · 공유 주소 글(ProgramLabels)·조직의 프로그램 목록 상태(OrganizationProgramsStore)
     session/        세션(SessionStore)·토큰 없이 한 건 읽기(PublicDetailStore: 프로그램 · 조직 조회)·토큰(SessionTokens)·키체인(SessionKeychain)·제공자 증표(SignInCredential)
-    profile/        내 프로필 상태(MyProfileStore)·다른 사람 프로필(PublicProfileStore)·모델(ProfileModels)·아이콘 줄과 주소 만들기(ProfileLinks)·핸들 규칙(HandleRule)·수정 본문과 입력 정리(ProfileEdit)·수정 종류(ProfileEntryKind)·서비스 로고(ProfileServiceLogo)
+    profile/        내 프로필 상태(MyProfileStore)·다른 사람 프로필(PublicProfileStore)·모델(ProfileModels)·아이콘 줄과 주소 만들기(ProfileLinks)·핸들 규칙(HandleRule)·수정 본문과 입력 정리(ProfileEdit)·직업 모델(ProfileJobs)과 표시 글(ProfileJobText)·현직업 저장 본문(ProfileJobEditing)·수정 종류(ProfileEntryKind)·서비스 로고(ProfileServiceLogo)
     project/        내 프로젝트 목록 상태(ProjectsStore)·모델(ProjectModels)·폼 값과 요청 본문(ProjectEdit)·조회(ProjectLookups)·GitHub 저장소 목록(GitHubRepositoryCatalog)·기여 수 세기(ContributionCounter)·실패 문구(ProjectFailure)·글(ProjectLabels)·줄 내용(ProjectRowLabels)·관련 앱 아이콘(RelatedAppIcon)
   shared/
     api/            서버 주소(AppConfig)·API 클라이언트(APIClient)·오류(APIError, ProblemDetail)·불러오기 실패 문구(LoadFailure)
     lib/            바깥으로 여는 웹 주소 검사(WebURL, 링크 줄의 호스트 `displayHost` 포함)·유니코드 문자 수로 자르기(StringClamp)·OAuth 인가 요청(OAuthAuthorization)과 인증 브라우저로 코드 받기(WebAuthorize)·연 · 월(YearMonth)·서울 달력의 날짜와 시각(CalendarDay · ClockTime)
-    ui/             글자 계층(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)·`#RRGGBB` 색(HexColor)·메타 줄(DearbyMetaLine)·로고 또는 첫 글자 썸네일(DearbyLogoTile)·개수 줄(DearbyCountLine)·태그 칩(DearbyTagChips)·바깥 링크 줄(DearbyLinkRow)·목록 큰 제목 · 날짜 소제목 · 실패 줄 · 이어 받기 줄(DearbyListRows)
+    ui/             직업 화면 묶음(DearbyGroup: 선 묶음 · 줄 · 라디오 DearbyRadio)·글자 계층(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)·`#RRGGBB` 색(HexColor)·메타 줄(DearbyMetaLine)·로고 또는 첫 글자 썸네일(DearbyLogoTile)·개수 줄(DearbyCountLine)·태그 칩(DearbyTagChips)·바깥 링크 줄(DearbyLinkRow)·목록 큰 제목 · 날짜 소제목 · 실패 줄 · 이어 받기 줄(DearbyListRows)
     assets/fonts/   Pretendard 글꼴과 라이선스
   Assets.xcassets   색 역할(Any·Dark)·강조 색·앱 아이콘·로그인 버튼 로고(GoogleG·DiscordSymbol)·서비스 로고(Logo…)
 ```
@@ -257,6 +259,7 @@ let profile: MyProfile = try await session.send(APIRequest(method: .get, path: "
 ```
 
 * 오류는 `APIError`입니다. `http(status:problem:)`은 서버 ProblemDetail(`status`·`detail`·`code`)을 담고, 앱은 상태 코드와 `code`로 나눕니다. 네트워크 오류는 `transport`, 본문이 기대와 다르면 `decoding`입니다. 작업이 취소되면 `CancellationError`입니다.
+* 모든 요청에 `Accept-Language: ko`를 붙입니다. 서버가 헤더로 직무 · 직급 이름의 언어를 고르고 헤더가 없으면 영어 이름을 먼저 주는데, 앱 문구가 한국어뿐이라 기기 언어를 따르지 않습니다(웹 · Android와 같게).
 * 시각은 ISO 8601로 읽고 보냅니다. `2026-11-10T09:07:24.584065+09:00` · `…25.1033+09:00` · `…28Z`(서버 문서 예시의 세 모양)가 모두 읽히는 것을 확인했습니다. 연 · 월(`2025-03`)이나 날짜만(`yyyy-MM-dd`) 있는 칸은 `Date`로 받을 수 없으니 그 모델은 `String`이나 별도 타입으로 둡니다.
 * 토큰 보관, 401일 때 refresh 한 번, 동시 요청의 refresh 합치기는 세션(`SessionStore`)이 이 위에 얹습니다([로그인](#로그인)). 로그인·refresh·nonce 요청에는 `accessToken`을 주지 않습니다.
 * 로그인이 필요한 호출은 `SessionStore.send`를 거치고, 화면(뷰)에서 `APIClient`를 직접 부르지 않습니다(401 refresh를 한 곳에서 하려고).
@@ -331,7 +334,7 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 * 아이콘 줄: 연락처 묶음(디스코드 · LINE · WhatsApp) 다음 SNS 묶음(GitHub · LinkedIn · Behance · Pinterest · Threads · TikTok · Facebook · X · Instagram · Notion, 끝에 사용자가 넣은 링크는 링크 기호)입니다. 메신저 · 통화가 주류면 연락처, 피드에 콘텐츠를 공유하면 SNS이고(2026-11-10 사용자 결정) Instagram은 API에서는 연락처지만 화면에서는 SNS입니다. 항목이 없는 묶음은 라벨도 그리지 않습니다. 분류와 순서는 `ProfileService`(`entities/profile/ProfileLinks.swift`) 한 곳에 있고 종류가 늘면 case 하나를 더합니다.
 * 주소는 서버가 아니라 앱이 붙입니다(`ProfileLinks`): 사용자 이름은 `encodeURIComponent`와 같은 규칙으로 인코딩하고 Threads · TikTok은 `@`가 붙습니다. LINE은 `https://line.me/R/ti/p/~{ID}`, WhatsApp은 `https://wa.me/{숫자}`, 디스코드는 사용자 이름 주소가 없어 `externalId`로 `https://discord.com/users/{id}`(id가 없으면 아이콘을 그리지 않음), 이메일은 `mailto:`, 전화는 숫자와 `+`만 남긴 `tel:`입니다. 바깥 링크는 `Link`(시스템 `openURL`)로 열고 Notion과 사용자 링크는 http · https만 엽니다(`URL.web`). 서버 문서대로 이메일 · 전화 · 입력 종류는 본인 확인을 하지 않으니 확인 표시를 붙이지 않습니다.
 * 이메일 · 전화 줄은 값을 누르면 복사하고 앱 안 토스트(`dearbyToast`, 2초)로 "복사했어요"를 알리며, 오른쪽 ↗가 메일 쓰기 · 전화 걸기입니다. 목록 줄 안의 버튼은 `.buttonStyle(.borderless)`로 자기만 눌리게 합니다.
-* 내 프로필은 주인이라 직업 · 소개를 공개 여부와 상관없이 모두 보입니다(공개 여부 스위치는 [프로필 수정](#프로필-수정)). 모델은 `type`을 문자열로 받아 앱이 모르는 소셜 링크 · 연락처 종류가 와도 프로필 전체가 깨지지 않고 그 항목만 빠집니다.
+* 내 프로필은 주인이라 직업 · 소개를 공개 여부와 상관없이 모두 보입니다(공개 여부 스위치는 직업은 [직업 화면](#직업), 소개는 [프로필 수정](#프로필-수정)). 모델은 `type`을 문자열로 받아 앱이 모르는 소셜 링크 · 연락처 종류가 와도 프로필 전체가 깨지지 않고 그 항목만 빠집니다.
 * 프로젝트 목록은 프로필과 따로 불러옵니다(`ProjectsStore`, 앱 루트가 하나 가지고 내 프로필 탭과 프로필 수정이 함께 씁니다. 로그아웃 · 계정 전환 때 `RootView`가 비웁니다): 목록이 실패해도 프로필은 보이고 `프로젝트를 다시 불러오기`가 나옵니다. 프로젝트가 없으면 묶음 자체를 그리지 않습니다(추가는 프로필 수정에서 하므로 이 화면에는 빈 상태 글을 두지 않음). 행은 이름 · 기간 · 관련 앱 아이콘 3개까지 · 저장소 수(시안 ㉙-u0)이고 누르면 읽기 전용 상세입니다. 역할 · 확인됨 · 기여 수는 시안의 행에 없어 상세에 둡니다. 시안의 분할 전환 활동 | 팔로우 | 프로젝트는 팔로우 서버 API가 없어 `활동 | 프로젝트`만 있고(네이티브 분할 `Picker`, 처음은 활동), 팔로우는 서버 API가 생기면 가운데에 더합니다(#23). 활동 탭은 `GET /v1/profiles/me/activities`(참가자인 활동만, 서버 participation.md)의 두 섹션 `참여 중`(다음 일정이 가까운 순) → `지난 활동`(끝난 날이 최근인 순)이고 순서는 서버가 정합니다. 행은 홈의 내 활동 행(`MyActivityRow`)이며 누르면 활동 상세로 갑니다. 비어 있는 섹션은 그리지 않고 둘 다 비면 `아직 참여한 활동이 없어요` 한 줄입니다(찜 · 선발 중 · 탈락한 활동은 어느 섹션에도 없음). 상세의 관련 앱 줄에는 시안 ㉙-u7처럼 `출시` · `직접 입력` 캡슐이 붙습니다.
 * 로그아웃은 설정 화면에 있습니다(내 프로필 탭 우상단 톱니).
 
@@ -355,7 +358,7 @@ LINE · WhatsApp이 요구하는 MIT 고지는 `Dearby/shared/assets/BootstrapIc
 | --- | --- | --- |
 | 이니셜 원 | 눌리지 않는다(사진 바꾸기는 업로드가 붙은 뒤) | 없음 |
 | 핸들 | 줄을 누르면 `ChangeHandleSheet`(view 계층에서 조립) | `PATCH /v1/profiles/me`의 `handle` |
-| 기본 | 이름 * · 직업 · 소개(작은 라벨 위, 값 아래). 직업 · 소개 줄 오른쪽 끝에 공개 스위치(값이 비면 꺼지고 눌리지 않는다). `완료`가 이 다섯 칸을 한 번에 저장하고 닫는다 | `PATCH /v1/profiles/me`의 `name` `job` `jobPublic` `bio` `bioPublic` |
+| 기본 | 이름 * · 직업 · 소개. 이름 · 소개는 작은 라벨 위, 값 아래이고 소개 줄 오른쪽 끝에 공개 스위치(값이 비면 꺼지고 눌리지 않는다). `완료`가 이름 · 소개 · 소개 공개를 한 번에 저장하고 닫는다. `직업` 줄은 값(`조직 · 직무 · 직급 외 N`)을 보이고 [직업 화면](#직업)으로 간다 | `PATCH /v1/profiles/me`의 `name` `bio` `bioPublic` |
 | 연락처 | 이메일 · 전화 · 디스코드 · LINE · WhatsApp | `contacts` 배열 |
 | SNS | GitHub · LinkedIn · Behance · Pinterest · Threads · TikTok · Facebook · X · Instagram · Notion | `socialLinks` 배열(Instagram만 `contacts`) |
 | 링크 | 개인 사이트 · 블로그, 5개까지 | `links` 배열 |
@@ -363,12 +366,27 @@ LINE · WhatsApp이 요구하는 MIT 고지는 `Dearby/shared/assets/BootstrapIc
 * 항목 묶음은 넣은 것만 줄(아이콘 · 값, 비공개면 자물쇠)이고 아래에 "추가" 줄이 있습니다. 추가 줄은 아직 안 넣은 종류를 `Menu`로 고르고(남은 종류가 하나면 바로 시트) 줄을 누르면 고치기 시트입니다. 줄을 밀면 빨간 `지우기`가 나오고 그것을 누르는 것이 확인입니다. 시트 안의 지우기는 한 번 더 묻습니다.
 * 항목 시트는 값 + 공개 스위치 → `추가` · `저장`입니다. 입력이 바뀌면 아래로 쓸어 닫지 못하고 취소가 한 번 묻습니다. 저장은 그 배열만 바로 보내고(화면의 `완료`와 따로) 성공하면 닫습니다. 새로 넣은 항목은 비공개로 시작합니다.
 * 편집 화면이라 뒤로 가기를 숨기고 `취소 | 완료`를 둡니다. 쓸어 뒤로가기도 함께 막힙니다. 초안이 바뀌었을 때만 취소가 확인을 묻습니다.
-* 서버 규칙: 배열은 통째로 바뀌므로 한 항목을 바꿔도 나머지를 지금의 공개 여부와 함께 다시 보냅니다(`ProfileEditing`). `socialLinks`에서 github, `contacts`에서 discord는 빼고 보냅니다(넣으면 400). 앱이 모르는 종류는 지우지 않고 그대로 돌려보냅니다. 링크와 Notion 페이지 주소는 스킴이 없으면 `https://`를 붙이고(서버는 붙여 주지 않아 400) 링크 고치기 · 지우기는 보내는 순간 주소로 다시 찾습니다. 직업 · 소개를 비울 때는 빈 문자열을 보냅니다.
+* 서버 규칙: 배열은 통째로 바뀌므로 한 항목을 바꿔도 나머지를 지금의 공개 여부와 함께 다시 보냅니다(`ProfileEditing`). `socialLinks`에서 github, `contacts`에서 discord는 빼고 보냅니다(넣으면 400). 앱이 모르는 종류는 지우지 않고 그대로 돌려보냅니다. 링크와 Notion 페이지 주소는 스킴이 없으면 `https://`를 붙이고(서버는 붙여 주지 않아 400) 링크 고치기 · 지우기는 보내는 순간 주소로 다시 찾습니다. 소개를 비울 때는 빈 문자열을 보냅니다. 옛 자유 글 `job`은 서버가 읽지 않아 보내지 않습니다.
 * 입력 정리는 앱이 입력 도중 바로 고칠 수 있는 것만 합니다: 길이(유니코드 문자 수), 소개 3줄, 줄바꿈 · 제어 문자 빼기, 프로필 주소를 통째로 붙여 넣으면 사용자 이름만 남기기(`linkedin.com/in/` 등. 옛 주소 `threads.net/@` `twitter.com/` `line.me/ti/p/~`, Facebook `profile.php?id=`, 퍼센트 인코딩 풀기 포함). 서비스별 사용자 이름 규칙과 LINE 소문자 · WhatsApp 숫자만 같은 정리는 서버가 하고 400의 `detail`을 그대로 보입니다.
 * GitHub · 디스코드는 연결돼 있을 때만 줄이 나오고 시트에서 공개 여부만 바꿉니다(`PATCH /v1/social-links/github` · `PATCH /v1/contacts/discord`, 응답이 항목 하나뿐이라 프로필은 로컬에서 치환). 디스코드 연결 · 해제는 설정 › 계정입니다. GitHub는 프로젝트의 저장소 추가에서 연결하며 끊기는 아직 없습니다.
 * 저장은 `MyProfileStore.update`가 한 번에 하나만 보냅니다(가는 중이면 `ProfileUpdateError.busy`, 화면도 그동안 입력을 막습니다). 프로필이 바뀔 때마다 세대 번호를 올려 늦게 온 옛 `GET`이 새 프로필을 덮지 않게 합니다.
 * 저장 실패 문구(`ProfileSaveFailure`): 네트워크 "인터넷 연결을 확인하고 다시 시도해 주세요", 400 서버 `detail`(없으면 "입력한 내용을 확인해 주세요"), 401 "로그인이 만료됐어요. 다시 로그인해 주세요"(세션이 refresh로 먼저 흡수해 거의 닿지 않고, 끝난 세션은 화면을 닫습니다), 404(프로필이 사라졌거나 GitHub · 디스코드 연결이 끊김)는 프로필을 다시 불러온 뒤 닫습니다(프로필이 없어지면 수정 화면도 닫힙니다), 409 서버 `detail`, 429 "요청이 너무 많아요", 나머지 "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요". 시트 안은 빨간 글과 화면 읽기 낭독, 화면(완료 · 밀어 지우기)은 알림창입니다.
 * 아직 없는 것: 사진 바꾸기(업로드 #130), 활동 이력 · 내 정보(시안 ㉗-b의 나머지). 프로젝트는 아래 [프로젝트](#프로젝트)에 있습니다.
+
+## 직업
+
+프로필 수정의 `직업` 줄에서 push하는 화면입니다(`views/profile-job`). 서버 [프로필 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md) "직업" · [직무 분류](https://github.com/fixabley/dearby-server/blob/main/docs/api/job-category.md) · [조직](https://github.com/fixabley/dearby-server/blob/main/docs/api/organization.md) "GET /v1/organizations"를 따르고, 시안(2026-11-13 직업 섹션 시안)에 맞춰 흰 바탕 + 선 묶음(`DearbyGroup`)으로 그립니다. 고를 때마다 바로 저장하고(프로필 수정의 `완료`와 따로) 가는 중이면 화면을 막습니다.
+
+| 묶음 | 동작 | API |
+| --- | --- | --- |
+| 지금 상태 · 구직 중 | 메뉴로 재직 · 학생 · 프리랜서 · 무직 · 선택 안 함을 고르고, 구직 중은 지금 상태와 따로 켭니다(재직 + 구직 중은 직업 줄에 "이직 중"). 무직으로 바꿀 때 현직업이 있으면 한 번 묻고 함께 지웁니다(서버 규칙, 취소하면 선택이 그대로) | `employmentStatus` `jobSeeking` (`currentJobs: []`) |
+| 현직업 | 줄(`삼성 › 삼성전자` / `백엔드 · 대리`)을 누르면 시트. 5개까지. 무직이면 묶음을 숨김 | `currentJobs`(통째) |
+| 희망 직무 | 고른 직무 줄(누르는 곳 없음), `희망 직무 추가`를 누르면 고른 것이 체크된 고르기(5개까지, 체크를 풀어 뺌) | `desiredJobIds`(통째) |
+| 공개 | 지금 상태 · 현직업 · 희망 직무 · 구직 중을 함께 공개. 직업이 하나도 없으면 줄을 숨김(서버가 늘 끈다) | `jobPublic` |
+
+* 현직업 시트(`CurrentJobSheet`): 조직 · 직무 줄을 누르면 시트 안에서 고르기 화면이 push되고(그동안 시트는 큰 크기), 아래에 (고치기면 왼쪽 휴지통과) `저장` · `추가`입니다. 조직은 이름 검색(`GET /v1/organizations?q=`, 300ms 멈춘 뒤, 20개씩, 이름 아래 `상위 › 상위 · 지역`)으로 고르고, 목록에 없으면 검색어를 `이름으로 넣기`로 새 조직(`organizationName`, 미확인 조직)을 만듭니다(같은 이름의 결과가 있으면 그 줄은 숨김). 직무는 직무 나무(`GET /v1/job-categories`)에서 이름 · 별칭으로 검색해 하나를 고르고 맨 위 `선택 안 함`으로 비웁니다. 조직을 다른 조직으로 바꾸면 직급은 비우고 직무는 둡니다. 서버의 400(같은 조직 · 직무 두 번, 6개째)은 안내문을 시트 안에 그대로 보입니다.
+* 현직업은 배열을 통째로 보내므로 한 줄을 바꿔도 나머지 줄의 `organizationId` · `jobId` · `rankId`를 지금 값 그대로 다시 보냅니다(`rankId`를 빼면 직급이 지워집니다). 줄은 보내는 순간의 최신 프로필에서 (조직, 직무)로 다시 찾고(`ProfileEditing`), 이미 없으면 프로필을 다시 불러온 뒤 닫습니다.
+* 직업 줄의 글(`ProfileJobText`, 프로필 머리와 프로필 수정이 같이 씁니다): 첫 현직업 `조직 · 직무 · 직급 외 N`(상위 사슬 없음, 학교 안 단위면 `서울대학교 컴퓨터공학부`처럼 학교 이름을 앞에), 구직 중이면 끝에 ` · 이직 중` / ` · 구직 중`, 현직업이 없으면 구직 중 글자만(꺼져 있으면 지금 상태 글자). 분류 이름은 `Accept-Language: ko`로 받습니다(앱 문구가 한국어뿐인 동안 모든 요청에 붙입니다).
 
 ## 프로젝트
 

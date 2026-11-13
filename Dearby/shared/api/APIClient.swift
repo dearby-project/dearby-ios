@@ -80,6 +80,9 @@ nonisolated struct APIClient: Sendable {
     var urlRequest = URLRequest(url: url)
     urlRequest.httpMethod = request.method.rawValue
     urlRequest.setValue("application/json", forHTTPHeaderField: "Accept")
+    // 앱 문구가 한국어뿐인 동안 분류 이름(직무 · 직급)도 한국어로 받는다. 서버는 헤더가 없으면 영어 이름을 먼저 준다.
+    // 기기 언어(URLSession이 자동으로 붙인다)를 따르면 문구는 한국어인데 이름만 영어로 섞인다
+    urlRequest.setValue("ko", forHTTPHeaderField: "Accept-Language")
     if let accessToken = request.accessToken {
       urlRequest.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
     }
