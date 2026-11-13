@@ -32,11 +32,10 @@ struct CurrentJobSheet: View {
         VStack(spacing: 12) {
           DearbyGroup {
             NavigationLink(value: CurrentJobRoute.organization) {
-              DearbyValueRow(
-                title: "조직", value: model.draft.organization?.name, showsChevron: true)
+              DearbyValueRow(title: "조직", value: model.draft.organization?.name)
             }
             NavigationLink(value: CurrentJobRoute.job) {
-              DearbyValueRow(title: "직무", value: model.draft.job?.name, showsChevron: true)
+              DearbyValueRow(title: "직무", value: model.draft.job?.name)
             }
           }
           .buttonStyle(.plain)

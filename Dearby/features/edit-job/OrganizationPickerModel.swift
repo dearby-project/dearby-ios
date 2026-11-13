@@ -40,7 +40,7 @@ final class OrganizationPickerModel {
   var namedChoice: CurrentJobDraft.Organization { .named(trimmedQuery) }
 
   func isSelected(_ item: OrganizationSummary) -> Bool {
-    if case .listed(let id, _, _) = selection { id == item.id } else { false }
+    if case .listed(let id, _) = selection { id == item.id } else { false }
   }
 
   var isNamedSelected: Bool {
@@ -48,7 +48,7 @@ final class OrganizationPickerModel {
   }
 
   func select(_ item: OrganizationSummary) {
-    selection = .listed(id: item.id, name: item.name, ancestors: item.ancestorNames)
+    selection = .listed(id: item.id, name: item.name)
   }
 
   func selectNamed() {

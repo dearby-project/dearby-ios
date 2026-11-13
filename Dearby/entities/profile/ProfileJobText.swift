@@ -40,11 +40,6 @@ nonisolated enum ProfileJobText {
     return names.joined(separator: " › ") + " › "
   }
 
-  /// 조직 사슬 한 줄(`삼성 › 삼성전자`)
-  static func chain(ancestors: [String], organization: String) -> String {
-    (chainPrefix(ancestors: ancestors) ?? "") + organization
-  }
-
   /// 현직업 한 줄의 둘째 글(`백엔드 · 대리`). 직무도 직급도 없으면 `nil`
   static func detail(of job: CurrentJob) -> String? {
     let text = [job.job?.name, job.rank?.name].compactMap { $0 }.joined(separator: " · ")

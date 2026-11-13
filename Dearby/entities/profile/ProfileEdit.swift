@@ -85,8 +85,6 @@ nonisolated enum ProfileLimits {
   /// 현직업 · 희망 직무는 각각 5개까지(서버 profile.md "직업")
   static let currentJobs = 5
   static let desiredJobs = 5
-  /// 목록에 없는 조직을 이름으로 더할 때 이름 길이(한 줄 100자까지)
-  static let organizationName = 100
 }
 
 /// 입력 정리. 서버가 정리하는 것(앞 `@` 떼기, LINE 소문자, WhatsApp 숫자만)과 사용자 이름 규칙은 서버가 보고

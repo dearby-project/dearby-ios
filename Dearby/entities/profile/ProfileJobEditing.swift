@@ -6,30 +6,22 @@ import Foundation
 /// 시트에서 편집 중인 현직업 한 줄
 nonisolated struct CurrentJobDraft: Equatable, Sendable {
   enum Organization: Equatable, Sendable {
-    /// 목록에서 고른 조직(미확인 조직 포함). `ancestors`는 최상위부터 바로 위 상위 조직까지의 이름이다
-    case listed(id: String, name: String, ancestors: [String])
+    /// 목록에서 고른 조직(미확인 조직 포함)
+    case listed(id: String, name: String)
     /// 목록에 없어 이름으로 새로 더하는 조직(id 없음, 서버가 미확인 조직으로 만든다)
     case named(String)
 
     var name: String {
       switch self {
-      case .listed(_, let name, _): name
+      case .listed(_, let name): name
       case .named(let name): name
-      }
-    }
-
-    /// 상위 사슬 앞부분 글(`삼성 › `). 새로 더하는 조직은 사슬이 없다
-    var chainPrefix: String? {
-      switch self {
-      case .listed(_, _, let ancestors): ProfileJobText.chainPrefix(ancestors: ancestors)
-      case .named: nil
       }
     }
 
     /// 같은 조직인가: 목록의 조직은 id로, 새로 더하는 조직은 이름으로 가른다(사슬 글자는 같은 조직도 출처에 따라 다를 수 있다)
     func isSame(as other: Organization) -> Bool {
       switch (self, other) {
-      case (.listed(let id, _, _), .listed(let otherID, _, _)): id == otherID
+      case (.listed(let id, _), .listed(let otherID, _)): id == otherID
       case (.named(let name), .named(let otherName)): name == otherName
       default: false
       }
@@ -50,9 +42,7 @@ nonisolated struct CurrentJobDraft: Equatable, Sendable {
 
   /// 저장된 줄을 고치기 위해 연다. 기존 줄은 미확인 조직이어도 늘 id로 가리킨다
   init(_ job: CurrentJob) {
-    organization = .listed(
-      id: job.organization.id, name: job.organization.name,
-      ancestors: job.organization.ancestors.map(\.name))
+    organization = .listed(id: job.organization.id, name: job.organization.name)
     self.job = job.job
     rank = job.rank
   }
@@ -66,7 +56,7 @@ nonisolated struct CurrentJobDraft: Equatable, Sendable {
   /// 보낼 줄. 조직이 없으면 `nil`
   var input: CurrentJobInput? {
     switch organization {
-    case .listed(let id, _, _):
+    case .listed(let id, _):
       CurrentJobInput(organizationId: id, jobId: job?.id, rankId: rank?.id)
     case .named(let name):
       CurrentJobInput(organizationName: name, jobId: job?.id, rankId: rank?.id)

@@ -59,13 +59,12 @@ struct ClassificationPickerView: View {
       } else {
         VStack(spacing: 0) {
           ForEach(model.groups) { group in
-            if let title = group.title { DearbyGroupTitle(title) }
             DearbyGroup {
               ForEach(group.rows) { row in
                 ClassificationRowButton(row: row, model: model, showsPath: model.isSearching)
               }
             }
-            .padding(.bottom, group.title == nil ? 12 : 0)
+            .padding(.bottom, 12)
           }
         }
       }

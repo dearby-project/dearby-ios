@@ -75,7 +75,6 @@ struct DearbyGroupRow<Leading: View, Trailing: View>: View {
 struct DearbyValueRow: View {
   let title: String
   let value: String?
-  var showsChevron = true
 
   var body: some View {
     DearbyGroupRow {
@@ -90,7 +89,7 @@ struct DearbyValueRow: View {
           .foregroundStyle(Color(.textSubdued))
           .lineLimit(1)
       }
-      if showsChevron { DearbyChevron() }
+      DearbyChevron()
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(value.map { "\(title) \($0)" } ?? title)
@@ -100,7 +99,6 @@ struct DearbyValueRow: View {
 /// `+` 아이콘 | 제목(강조색) | `>` 줄(추가)
 struct DearbyAddRow: View {
   let title: String
-  var showsChevron = true
 
   var body: some View {
     DearbyGroupRow {
@@ -109,7 +107,7 @@ struct DearbyAddRow: View {
         .foregroundStyle(Color.accentColor)
         .lineLimit(1)
     } trailing: {
-      if showsChevron { DearbyChevron() }
+      DearbyChevron()
     }
   }
 }
