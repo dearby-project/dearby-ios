@@ -106,7 +106,7 @@ struct ProfileJobView: View {
         } trailing: {
           Text(me.knownEmploymentStatus?.label ?? "선택 안 함")
             .font(.dearby(.body))
-            .foregroundStyle(Color(.textSubdued))
+            .foregroundStyle(Color(.textSecondary))
             .lineLimit(1)
           Image(systemName: "chevron.up.chevron.down")
             .font(.footnote.weight(.semibold))

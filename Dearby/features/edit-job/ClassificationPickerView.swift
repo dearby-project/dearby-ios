@@ -126,7 +126,7 @@ struct ClassificationRowButton: View {
           if showsPath, !row.match.ancestors.isEmpty {
             Text(row.match.ancestors.map(\.name).joined(separator: " › "))
               .font(.dearby(.caption))
-              .foregroundStyle(Color(.textSubdued))
+              .foregroundStyle(Color(.textSecondary))
               .lineLimit(1)
           }
         }
