@@ -58,6 +58,7 @@ struct ClassificationPickerView: View {
         ContentUnavailableView.search(text: model.trimmedQuery)
       } else {
         VStack(spacing: 0) {
+          if model.isSingle, !model.isSearching { ClassificationNoneRow(model: model) }
           ForEach(model.groups) { group in
             DearbyGroup {
               ForEach(group.rows) { row in
@@ -69,6 +70,31 @@ struct ClassificationPickerView: View {
         }
       }
     }
+  }
+}
+
+/// 하나를 고르는 고르기의 맨 위 `선택 안 함` 줄(고른 값을 비운다)
+struct ClassificationNoneRow: View {
+  let model: ClassificationPickerModel
+
+  var body: some View {
+    let isSelected = model.selection.isEmpty
+    DearbyGroup {
+      Button {
+        model.clear()
+      } label: {
+        DearbyGroupRow {
+          Text("선택 안 함")
+            .font(.dearby(.body))
+            .foregroundStyle(Color(.textPrimary))
+        } trailing: {
+          DearbyRadio(isSelected: isSelected)
+        }
+      }
+      .buttonStyle(.plain)
+      .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+    .padding(.bottom, 12)
   }
 }
 
