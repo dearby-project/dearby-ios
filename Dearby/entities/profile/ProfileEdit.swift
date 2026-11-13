@@ -51,11 +51,12 @@ nonisolated struct ContactInput: Encodable, Equatable, Sendable {
   }
 }
 
-/// `PATCH /v1/profiles/me` 본문. 값이 `nil`인 칸은 보내지 않는다(= 그대로). 직업 · 소개를 비울 때는 빈 문자열을 보낸다.
-/// `jobPublic` · `bioPublic`을 빼면 그대로이고, 값이 없는 직업 · 소개의 공개 여부는 서버가 늘 꺼 둔다
+/// `PATCH /v1/profiles/me` 본문. 값이 `nil`인 칸은 보내지 않는다(= 그대로). 소개를 비울 때는 빈 문자열을 보낸다.
+/// `jobPublic` · `bioPublic`을 빼면 그대로이고, 값이 없는 직업 · 소개의 공개 여부는 서버가 늘 꺼 둔다.
+/// 옛 자유 글 `job`은 서버가 읽지 않아 보내지 않는다
 nonisolated struct ProfilePatch: Encodable, Equatable, Sendable {
   var name: String?
-  var job: String?
+  /// 직업(지금 상태 · 현직업 · 희망 직무) 공개. 값이 없으면 서버가 늘 끈다
   var jobPublic: Bool?
   /// 지금 상태. 빼면 그대로이고, `.some(nil)`은 null을 보내 비운다(`imageUploadId`와 같다)
   var employmentStatus: EmploymentStatus??
@@ -76,7 +77,6 @@ nonisolated struct ProfilePatch: Encodable, Equatable, Sendable {
 /// 서버 규칙의 길이(서버 profile.md "항목"). 글자 수는 유니코드 문자(code point) 기준이다
 nonisolated enum ProfileLimits {
   static let name = 30
-  static let job = 40
   static let bio = 150
   static let bioLines = 3
   static let linkTitle = 30
@@ -280,7 +280,7 @@ extension MyProfile {
   /// GitHub(소셜 링크) 또는 디스코드(연락처)의 공개 여부만 바꾼 프로필. 두 곳은 항목 하나만 돌려주는 따로 부르는 API라서 로컬에서 치환한다
   nonisolated func settingPublic(_ isPublic: Bool, for service: ProfileService) -> MyProfile {
     MyProfile(
-      handle: handle, name: name, job: job, jobPublic: jobPublic,
+      handle: handle, name: name, jobPublic: jobPublic,
       employmentStatus: employmentStatus,
       currentJobs: currentJobs, desiredJobs: desiredJobs, bio: bio, bioPublic: bioPublic,
       socialLinks: service == .github

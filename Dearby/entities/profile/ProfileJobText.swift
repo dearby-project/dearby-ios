@@ -1,10 +1,11 @@
 import Foundation
 
 nonisolated extension EmploymentStatus {
-  /// 화면 글자. 무직의 글자(구직 중 · 쉬는 중)는 서버에서 아직 정해지지 않아(dearby-server#139) "무직"을 쓰고 정해지면 여기만 고친다
+  /// 화면 글자(시안). 무직의 글자(구직 중 · 쉬는 중)는 서버에서 아직 정해지지 않아(dearby-server#139) "무직"을 쓴다.
+  /// 정해지면 여기만 고친다
   var label: String {
     switch self {
-    case .employed: "재직"
+    case .employed: "재직 중"
     case .student: "학생"
     case .freelance: "프리랜서"
     case .unemployed: "무직"
@@ -29,37 +30,45 @@ nonisolated extension MyProfile {
   }
 }
 
-/// 현직업 한 줄의 글(서버 profile.md "표시 규칙", 세 플랫폼 공통): `[상위 조직 › ] 조직 · 직무 · 직급`.
-/// 직무나 직급이 없으면 그 부분만 뺀다. 직무도 직급도 없을 때 지금 상태가 학생이면 `OO대학교 · 학생`을 보인다
+/// 직업을 보이는 글(서버 profile.md "표시 규칙", 세 플랫폼 공통)
 nonisolated enum ProfileJobText {
-  /// 조직 사슬(최상위 → 바로 위 → 조직). 상위 조직이 3곳 이상이면 가운데를 줄여 `맨 위 › … › 바로 위 › 조직`.
-  /// 글자 폭을 재지 않는 정해진 규칙이다
+  /// 조직 사슬 앞부분 글: 상위 조직이 3곳 이상이면 가운데를 줄여 `맨 위 › … › 바로 위 › `, 아니면 `상위 › 상위 › `.
+  /// 상위가 없으면 `nil`. 글자 폭을 재지 않는 정해진 규칙이다
+  static func chainPrefix(ancestors: [String]) -> String? {
+    guard let first = ancestors.first, let last = ancestors.last else { return nil }
+    let names = ancestors.count >= 3 ? [first, "…", last] : ancestors
+    return names.joined(separator: " › ") + " › "
+  }
+
+  /// 조직 사슬 한 줄(`삼성 › 삼성전자`)
   static func chain(ancestors: [String], organization: String) -> String {
-    let names: [String]
-    if ancestors.count >= 3, let first = ancestors.first, let last = ancestors.last {
-      names = [first, "…", last, organization]
-    } else {
-      names = ancestors + [organization]
-    }
-    return names.joined(separator: " › ")
+    (chainPrefix(ancestors: ancestors) ?? "") + organization
   }
 
-  static func line(for job: CurrentJob, status: EmploymentStatus?) -> String {
-    var parts = [
-      chain(ancestors: job.organization.ancestors.map(\.name), organization: job.organization.name)
-    ]
-    if let name = job.job?.name { parts.append(name) }
-    if let name = job.rank?.name { parts.append(name) }
-    if parts.count == 1, status == .student { parts.append(EmploymentStatus.student.label) }
-    return parts.joined(separator: " · ")
+  /// 현직업 한 줄의 둘째 글(`백엔드 · 대리`). 직무도 직급도 없으면 `nil`
+  static func detail(of job: CurrentJob) -> String? {
+    let text = [job.job?.name, job.rank?.name].compactMap { $0 }.joined(separator: " · ")
+    return text.isEmpty ? nil : text
   }
 
-  /// 프로필 머리에 줄로 보이는 직업 글. 현직업이 있으면 줄 하나씩(고른 순서), 없으면 지금 상태 한 줄, 그것도 없으면 빈 목록
-  static func lines(for profile: any ProfileContent) -> [String] {
+  /// 프로필 머리와 프로필 수정 "직업" 줄에 보이는 한 줄: 첫 현직업 `조직 · 직무 · 직급`과 나머지 개수(` 외 1`).
+  /// 첫 현직업이 학교 안의 단위(단과대학 · 학과)면 학교 이름을 앞에 붙인다(`서울대학교 컴퓨터공학부`).
+  /// 직무도 직급도 없는데 학생이면 `학생`을 붙이고, 현직업이 없으면 지금 상태 글자만 보인다. 보일 것이 없으면 `nil`
+  static func summary(for profile: any ProfileContent) -> String? {
     let status = profile.knownEmploymentStatus
-    if !profile.currentJobs.isEmpty {
-      return profile.currentJobs.map { line(for: $0, status: status) }
+    guard let first = profile.currentJobs.first else { return status?.label }
+    var parts = [organizationName(of: first.organization)]
+    if let name = first.job?.name { parts.append(name) }
+    if let name = first.rank?.name { parts.append(name) }
+    if parts.count == 1, status == .student { parts.append(EmploymentStatus.student.label) }
+    let others = profile.currentJobs.count - 1
+    return parts.joined(separator: " · ") + (others > 0 ? " 외 \(others)" : "")
+  }
+
+  private static func organizationName(of organization: Organization) -> String {
+    if organization.kind == "SCHOOL", let school = organization.ancestors.first {
+      return "\(school.name) \(organization.name)"
     }
-    return status.map { [$0.label] } ?? []
+    return organization.name
   }
 }

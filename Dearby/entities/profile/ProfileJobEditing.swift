@@ -18,12 +18,11 @@ nonisolated struct CurrentJobDraft: Equatable, Sendable {
       }
     }
 
-    /// 상위 사슬을 포함한 글. 새로 더하는 조직은 사슬이 없다
-    var chainText: String {
+    /// 상위 사슬 앞부분 글(`삼성 › `). 새로 더하는 조직은 사슬이 없다
+    var chainPrefix: String? {
       switch self {
-      case .listed(_, let name, let ancestors):
-        ProfileJobText.chain(ancestors: ancestors, organization: name)
-      case .named(let name): name
+      case .listed(_, _, let ancestors): ProfileJobText.chainPrefix(ancestors: ancestors)
+      case .named: nil
       }
     }
 

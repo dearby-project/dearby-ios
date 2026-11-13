@@ -21,8 +21,8 @@ struct ProfileHeaderSection: View {
             Text("@\(profile.handle)")
               .font(.dearby(.caption))
               .foregroundStyle(Color(.textSecondary))
-            if let job = profile.job {
-              Text(job).font(.dearby(.body)).padding(.top, 2)
+            if let job = ProfileJobText.summary(for: profile) {
+              Text(job).font(.dearby(.body)).lineLimit(1).padding(.top, 2)
             }
           }
           .accessibilityElement(children: .combine)

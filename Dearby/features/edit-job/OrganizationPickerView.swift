@@ -1,0 +1,123 @@
+import SwiftUI
+
+/// 조직 고르기(시안 "조직 고르기"): 검색창 → 결과 묶음(로고 · 이름 · 위치, 오른쪽 라디오) → 검색어를 이름으로 넣는 줄 → 아래 `고르기`.
+/// 하나를 골라 `고르기`를 누르면 `onPick`으로 돌려준다
+struct OrganizationPickerView: View {
+  @Environment(SessionStore.self) private var session
+  @State private var model: OrganizationPickerModel
+  let onPick: (CurrentJobDraft.Organization) -> Void
+
+  init(
+    current: CurrentJobDraft.Organization?, onPick: @escaping (CurrentJobDraft.Organization) -> Void
+  ) {
+    _model = State(initialValue: OrganizationPickerModel(current: current))
+    self.onPick = onPick
+  }
+
+  var body: some View {
+    ScrollView {
+      VStack(spacing: 12) {
+        if !model.items.isEmpty {
+          DearbyGroup {
+            ForEach(model.items) { item in
+              Button {
+                model.select(item)
+              } label: {
+                OrganizationResultRow(item: item, isSelected: model.isSelected(item))
+              }
+              .buttonStyle(.plain)
+              .accessibilityAddTraits(model.isSelected(item) ? .isSelected : [])
+              .task { await model.loadMoreIfNeeded(after: item, using: session) }
+            }
+          }
+        }
+        if model.offersNamedRow {
+          DearbyGroup {
+            Button {
+              model.selectNamed()
+            } label: {
+              DearbyGroupRow(minHeight: 48) {
+                Label("'\(model.trimmedQuery)' 이름으로 넣기", systemImage: "plus.circle")
+                  .font(.dearby(.body))
+                  .foregroundStyle(Color.accentColor)
+                  .lineLimit(1)
+              } trailing: {
+                DearbyRadio(isSelected: model.isNamedSelected)
+              }
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(model.isNamedSelected ? .isSelected : [])
+          }
+        }
+        if case .failed(let message) = model.status {
+          Text(message)
+            .font(.dearby(.body))
+            .foregroundStyle(Color(.danger))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+        }
+      }
+      .padding(.horizontal, DearbyMetrics.screenHorizontal)
+      .padding(.top, 12)
+    }
+    .scrollDismissesKeyboard(.interactively)
+    .background(Color(.screenBackground))
+    .searchable(
+      text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "조직 검색"
+    )
+    .overlay {
+      if case .searching = model.status, model.items.isEmpty { ProgressView() }
+    }
+    .task(id: model.query) { await model.search(using: session) }
+    .safeAreaInset(edge: .bottom) {
+      DearbyBottomCTAButton(title: "고르기", isEnabled: model.selection != nil) {
+        if let selection = model.selection { onPick(selection) }
+      }
+    }
+    .dearbyLeadingTitle("조직")
+  }
+}
+
+/// 조직 검색 결과 한 줄: 로고 타일 34 | 이름(기업집단이면 `그룹` 표시) + 위치 | 라디오
+private struct OrganizationResultRow: View {
+  let item: OrganizationSummary
+  let isSelected: Bool
+
+  var body: some View {
+    DearbyGroupRow(minHeight: 52) {
+      HStack(spacing: 12) {
+        OrganizationThumbnail(organization: item, size: 34)
+        VStack(alignment: .leading, spacing: 1) {
+          HStack(spacing: 6) {
+            Text(item.name)
+              .font(.dearby(.innerTitle))
+              .foregroundStyle(Color(.textPrimary))
+              .lineLimit(1)
+            if item.isBusinessGroup {
+              Text("그룹")
+                .font(.dearby(.micro))
+                .foregroundStyle(Color(.textSubdued))
+                .padding(.horizontal, 8)
+                .frame(height: 20)
+                .overlay { Capsule().strokeBorder(Color(.divider), lineWidth: 1) }
+                .fixedSize()
+            }
+          }
+          if let subtitle = item.subtitle {
+            Text(subtitle)
+              .font(.dearby(.caption))
+              .foregroundStyle(Color(.textSubdued))
+              .lineLimit(1)
+          }
+        }
+        .padding(.vertical, 8)
+      }
+    } trailing: {
+      DearbyRadio(isSelected: isSelected)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(
+      [item.name, item.isBusinessGroup ? "그룹" : nil, item.subtitle].compactMap { $0 }.joined(
+        separator: ", "))
+  }
+}
