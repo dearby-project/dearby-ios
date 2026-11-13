@@ -1,7 +1,7 @@
 import Foundation
 
 // 직무 · 직급 분류 응답 모델(서버 job-category.md · rank-category.md). 두 분류는 같은 모양의 나무라 한 모델을 쓴다.
-// 이름은 요청의 `Accept-Language`로 고른 글 하나다. URLSession이 기기 언어로 자동으로 붙인다
+// 이름은 요청의 `Accept-Language`로 고른 글 하나다. `APIClient`가 모든 요청에 `ko`를 붙인다(앱 문구가 한국어뿐인 동안)
 
 /// 분류 한 노드의 언어별 이름. 한국어는 늘 있고 영어는 없을 수 있다
 nonisolated struct ClassificationNames: Decodable, Hashable, Sendable {

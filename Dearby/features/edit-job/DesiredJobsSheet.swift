@@ -27,6 +27,16 @@ struct DesiredJobsSheet: View {
         }
       }
     }
+    // 시트가 떠 있는 동안에는 아래 화면의 알림이 뜨지 못하므로 시트에서 직접 알린다
+    .alert(
+      "저장하지 못했어요",
+      isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
+      presenting: model.failure
+    ) { _ in
+      Button("확인", role: .cancel) {}
+    } message: {
+      Text($0)
+    }
     .presentationDetents([.large])
     .interactiveDismissDisabled(model.isSaving || picker.hasChanges)
     .disabled(model.isSaving)

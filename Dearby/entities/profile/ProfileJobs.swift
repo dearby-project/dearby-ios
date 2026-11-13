@@ -1,7 +1,7 @@
 import Foundation
 
 // 프로필의 직업 네 칸: 지금 상태 · 현직업 · 희망 직무 · 구직 중(서버 profile.md "직업"). 넷은 `jobPublic` 하나로 함께 공개한다.
-// 분류 이름은 요청의 `Accept-Language`로 고른 글 하나다(URLSession이 기기 언어로 자동으로 붙인다)
+// 분류 이름은 요청의 `Accept-Language`로 고른 글 하나다(`APIClient`가 모든 요청에 `ko`를 붙인다)
 
 /// 지금 상태. 응답은 문자열로 받아(`MyProfile.employmentStatus`) 앱이 모르는 값이 와도 프로필 전체를 읽을 수 있게 하고,
 /// 보내는 쪽(`ProfilePatch`)만 이 종류를 쓴다
