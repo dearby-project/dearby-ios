@@ -64,6 +64,8 @@ nonisolated struct ProfilePatch: Encodable, Equatable, Sendable {
   var currentJobs: [CurrentJobInput]?
   /// 희망 직무(분류 id, 고른 순서). 통째로 바꾸고 빈 배열이면 모두 지운다
   var desiredJobIds: [String]?
+  /// 구직 중. 지금 상태와 따로 켠다
+  var jobSeeking: Bool?
   var bio: String?
   var bioPublic: Bool?
   var socialLinks: [SocialLinkInput]?
@@ -280,7 +282,8 @@ extension MyProfile {
     MyProfile(
       handle: handle, name: name, jobPublic: jobPublic,
       employmentStatus: employmentStatus,
-      currentJobs: currentJobs, desiredJobs: desiredJobs, bio: bio, bioPublic: bioPublic,
+      currentJobs: currentJobs, desiredJobs: desiredJobs, jobSeeking: jobSeeking, bio: bio,
+      bioPublic: bioPublic,
       socialLinks: service == .github
         ? socialLinks.map {
           $0.type == service.rawValue
