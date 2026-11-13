@@ -67,26 +67,21 @@ struct RankPickerView: View {
     VStack(spacing: 0) {
       ClassificationNoneRow(model: model.picker)
       if let own {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(own.title)
-            .font(.dearby(.headline))
-            .foregroundStyle(Color(.textPrimary))
-            .accessibilityAddTraits(.isHeader)
-          if let note = own.note {
-            Text(note).font(.dearby(.caption)).foregroundStyle(Color(.textSubdued))
-          }
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 20)
-        .padding(.bottom, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        Text(own.title)
+          .font(.dearby(.innerTitle))
+          .foregroundStyle(Color(.textPrimary))
+          .padding(.horizontal, 16)
+          .padding(.top, 20)
+          .padding(.bottom, 8)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .accessibilityAddTraits(.isHeader)
         DearbyGroup {
           ForEach(own.rows) { row in
             ClassificationRowButton(row: row, model: model.picker)
           }
         }
         Text("다른 직급")
-          .font(.dearby(.headline))
+          .font(.dearby(.innerTitle))
           .foregroundStyle(Color(.textPrimary))
           .padding(.horizontal, 16)
           .padding(.top, 28)

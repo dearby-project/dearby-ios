@@ -2,7 +2,8 @@ import Foundation
 import Observation
 
 /// 직급 고르기(시안 "직급 고르기")의 묶음 만들기. 하나를 고른다.
-/// 조직 id가 있으면 그 조직에서 쓸 직급(`GET /v1/organizations/{id}/rank-categories`)을 위에 먼저 보이고(제목 `○○에서 쓰는 직급`, 아래 출처 줄),
+/// 조직 id가 있으면 그 조직에서 쓸 직급(`GET /v1/organizations/{id}/rank-categories`)을 위에 먼저 보이고(제목이 곧 출처: `○○에서 쓰는 직급`,
+/// 종류 기본값이면 갈래 이름),
 /// 그 아래 `다른 직급`에 나머지 갈래를 모두 보인다(같은 갈래는 위에 있어 뺀다). 쓸 직급이 없거나(null) 못 받았거나
 /// 조직을 이름으로 더하는 중(id 없음)이면 위 묶음 없이 갈래마다 묶음으로 전체를 보인다.
 /// 갈래(맨 위 노드)는 소제목이라 고르지 않는다. 자식이 없는 맨 위 노드(운영자가 잎 하나만 붙인 경우)는 고를 수 있는 줄이다.
@@ -17,10 +18,9 @@ final class RankPickerModel {
     var id: String { title ?? rows.first?.id ?? "" }
   }
 
-  /// 위에 먼저 보이는 조직의 직급: 제목 · 출처 줄 · 줄
+  /// 위에 먼저 보이는 조직의 직급: 제목 · 줄
   struct Own {
     let title: String
-    let note: String?
     let rows: [ClassificationPickerModel.Row]
     /// 이 직급이 든 맨 위 갈래의 id(아래 `다른 직급`에서 뺀다)
     let rootID: String?
@@ -42,8 +42,7 @@ final class RankPickerModel {
       let title = ranks.sourceText
     else { return nil }
     let rootID = picker.tree.roots.first { Self.contains(root.id, in: $0) }?.id
-    return Own(
-      title: title, note: ranks.sourceNote, rows: Self.rows(of: root), rootID: rootID)
+    return Own(title: title, rows: Self.rows(of: root), rootID: rootID)
   }
 
   /// 검색어가 없을 때 아래에 보이는 갈래 묶음들

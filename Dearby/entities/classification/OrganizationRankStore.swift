@@ -27,7 +27,8 @@ nonisolated struct OrganizationRankCategories: Decodable, Sendable {
   let sourceOrganization: OrganizationRankSourceOrganization?
   let rankCategory: ClassificationNode?
 
-  /// 묶음 제목(예: "삼성에서 쓰는 직급", "회사 직급"). 쓸 직급이 없거나 모르는 출처면 `nil`
+  /// 묶음 제목이자 출처(시안): 조직이나 상위 조직에 붙인 직급이면 "삼성에서 쓰는 직급", 종류 기본값이면 갈래 이름("회사").
+  /// 쓸 직급이 없거나 모르는 출처면 `nil`
   var sourceText: String? {
     guard let rankCategory, let source, let known = OrganizationRankSource(rawValue: source) else {
       return nil
@@ -36,16 +37,8 @@ nonisolated struct OrganizationRankCategories: Decodable, Sendable {
     case .selfAttached, .ancestor:
       return sourceOrganization.map { "\($0.name)에서 쓰는 직급" }
     case .default:
-      return "\(rankCategory.name) 직급"
+      return rankCategory.name
     }
-  }
-
-  /// 제목 아래 출처 줄("출처: 회사 직급 분류"). 조직이나 상위 조직에 붙인 직급일 때만 있고, 종류 기본값은 제목이 이미 출처다
-  var sourceNote: String? {
-    guard let rankCategory, let source, OrganizationRankSource(rawValue: source) != .default,
-      sourceText != nil
-    else { return nil }
-    return "출처: \(rankCategory.name) 직급 분류"
   }
 }
 
