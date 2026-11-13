@@ -103,7 +103,7 @@ private struct OrganizationResultRow: View {
             if item.isBusinessGroup {
               Text("그룹")
                 .font(.dearby(.micro))
-                .foregroundStyle(Color(.textSubdued))
+                .foregroundStyle(Color(.textSecondary))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .overlay { Capsule().strokeBorder(Color(.divider), lineWidth: 1) }
@@ -113,7 +113,7 @@ private struct OrganizationResultRow: View {
           if let subtitle = item.subtitle {
             Text(subtitle)
               .font(.dearby(.caption))
-              .foregroundStyle(Color(.textSubdued))
+              .foregroundStyle(Color(.textSecondary))
               .lineLimit(1)
           }
         }

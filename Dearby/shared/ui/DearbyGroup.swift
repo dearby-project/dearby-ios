@@ -35,7 +35,7 @@ struct DearbyGroupTitle: View {
   var body: some View {
     Text(title)
       .font(.dearby(.caption))
-      .foregroundStyle(Color(.textSubdued))
+      .foregroundStyle(Color(.textSecondary))
       .padding(.horizontal, 16)
       .padding(.top, 22)
       .padding(.bottom, 6)
@@ -86,7 +86,7 @@ struct DearbyValueRow: View {
       if let value {
         Text(value)
           .font(.dearby(.body))
-          .foregroundStyle(Color(.textSubdued))
+          .foregroundStyle(Color(.textSecondary))
           .lineLimit(1)
       }
       DearbyChevron()
@@ -123,14 +123,14 @@ struct DearbyTitledRow: View {
   var body: some View {
     DearbyGroupRow {
       VStack(alignment: .leading, spacing: 1) {
-        (Text(prefix ?? "").font(.dearby(.body)).foregroundStyle(Color(.textSubdued))
+        (Text(prefix ?? "").font(.dearby(.body)).foregroundStyle(Color(.textSecondary))
           + Text(title).font(.dearby(.innerTitle)).foregroundStyle(Color(.textPrimary)))
           .lineLimit(1)
           .truncationMode(.middle)
         if let detail {
           Text(detail)
             .font(.dearby(.caption))
-            .foregroundStyle(Color(.textSubdued))
+            .foregroundStyle(Color(.textSecondary))
             .lineLimit(1)
         }
       }

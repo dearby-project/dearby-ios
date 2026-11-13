@@ -198,7 +198,7 @@ private struct ProfileEditForm: View {
       } label: {
         LabeledContent("직업") {
           if let summary = ProfileJobText.summary(for: profile) {
-            Text(summary).foregroundStyle(Color(.textSubdued)).lineLimit(1)
+            Text(summary).foregroundStyle(Color(.textSecondary)).lineLimit(1)
           }
         }
       }
