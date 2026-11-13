@@ -27,8 +27,15 @@ struct OrganizationPickerView: View {
               }
               .buttonStyle(.plain)
               .accessibilityAddTraits(model.isSelected(item) ? .isSelected : [])
-              .task { await model.loadMoreIfNeeded(after: item, using: session) }
             }
+          }
+          // 목록 끝이 화면에 들어오면 다음 쪽을 받는다(줄마다 걸면 끝 줄이 바로 만들어져 모든 쪽을 한꺼번에 받는다)
+          if model.hasMore {
+            Color.clear
+              .frame(height: 1)
+              .onScrollVisibilityChange(threshold: 0.1) { isVisible in
+                if isVisible { Task { await model.loadMore(using: session) } }
+              }
           }
         }
         if model.offersNamedRow {
@@ -68,9 +75,9 @@ struct OrganizationPickerView: View {
     .overlay {
       if case .searching = model.status, model.items.isEmpty { ProgressView() }
     }
-    .task(id: model.query) { await model.search(using: session) }
+    .task(id: model.trimmedQuery) { await model.search(using: session) }
     .safeAreaInset(edge: .bottom) {
-      DearbyBottomCTAButton(title: "고르기", isEnabled: model.selection != nil) {
+      DearbyBottomCTAButton(title: "고르기", isEnabled: model.canPick) {
         if let selection = model.selection { onPick(selection) }
       }
     }
@@ -98,7 +105,7 @@ private struct OrganizationResultRow: View {
                 .font(.dearby(.micro))
                 .foregroundStyle(Color(.textSubdued))
                 .padding(.horizontal, 8)
-                .frame(height: 20)
+                .padding(.vertical, 3)
                 .overlay { Capsule().strokeBorder(Color(.divider), lineWidth: 1) }
                 .fixedSize()
             }

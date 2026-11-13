@@ -19,6 +19,7 @@ final class OrganizationPickerModel {
   private(set) var hasMore = false
   private(set) var selection: CurrentJobDraft.Organization?
   @ObservationIgnored private var page = 0
+  @ObservationIgnored private var isLoadingMore = false
   @ObservationIgnored private var generation = 0
 
   init(current: CurrentJobDraft.Organization?) {
@@ -38,6 +39,15 @@ final class OrganizationPickerModel {
   }
 
   var namedChoice: CurrentJobDraft.Organization { .named(trimmedQuery) }
+
+  /// `고르기`를 누를 수 있다: 고른 것이 지금 화면에 보일 때만(검색어를 바꿔 결과에서 사라졌거나 옛 이름으로 넣기를 고른 채 검색어를 고친 보이지 않는 선택으로는 누르지 못한다)
+  var canPick: Bool {
+    switch selection {
+    case .listed(let id, _): items.contains { $0.id == id }
+    case .named: isNamedSelected && offersNamedRow
+    case nil: false
+    }
+  }
 
   func isSelected(_ item: OrganizationSummary) -> Bool {
     if case .listed(let id, _) = selection { id == item.id } else { false }
@@ -75,11 +85,12 @@ final class OrganizationPickerModel {
     await fetch(page: 0, replacing: true, started: started, using: session)
   }
 
-  /// 마지막 줄이 보이면 다음 쪽을 받는다
-  func loadMoreIfNeeded(after item: OrganizationSummary, using session: SessionStore) async {
-    guard hasMore, item.id == items.last?.id, case .loaded = status else { return }
-    let started = generation
-    await fetch(page: page + 1, replacing: false, started: started, using: session)
+  /// 목록 끝이 보이면 다음 쪽을 받는다(한 번에 한 쪽, 실패하면 끝이 다시 보일 때 다시 시도한다)
+  func loadMore(using session: SessionStore) async {
+    guard hasMore, !isLoadingMore, case .loaded = status else { return }
+    isLoadingMore = true
+    defer { isLoadingMore = false }
+    await fetch(page: page + 1, replacing: false, started: generation, using: session)
   }
 
   private func fetch(page next: Int, replacing: Bool, started: Int, using session: SessionStore)
@@ -102,7 +113,12 @@ final class OrganizationPickerModel {
       hasMore = result.items.count == OrganizationSearch.pageSize
       status = .loaded
     case .failure(let error):
-      if replacing { status = .failed(LoadFailure.message(for: error, subject: "조직 목록")) }
+      // 첫 쪽이 실패하면 이전 검색어의 결과를 새 검색어 아래에 남기지 않는다. 다음 쪽 실패는 받은 목록을 그대로 둔다
+      if replacing {
+        items = []
+        hasMore = false
+        status = .failed(LoadFailure.message(for: error, subject: "조직 목록"))
+      }
     }
   }
 

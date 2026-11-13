@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 분류 나무 고르기(직무): 검색창 → 맨 위 분류마다 묶음(들여쓴 줄, 오른쪽 라디오 · 체크) → 아래 `고르기`.
 /// 검색어가 있으면 맞는 줄만 평평하게 보이고 이름 아래에 위쪽 분류 사슬을 붙여 같은 이름을 가른다.
-/// 하나를 고르는 곳은 눌러서 고르고 한 번 더 눌러서 빼며, 여럿은 `limit`개까지 체크한다
+/// 하나를 고르는 곳은 눌러서 고르고 맨 위 `선택 안 함`으로 비우며, 여럿은 `limit`개까지 체크하고 다시 눌러 뺀다
 struct ClassificationPickerView: View {
   @Environment(SessionStore.self) private var session
   @State private var model: ClassificationPickerModel
@@ -117,6 +117,9 @@ struct ClassificationRowButton: View {
   let model: ClassificationPickerModel
   var showsPath = false
 
+  /// 여럿 고르는데 가득 찼고 이 줄은 고르지 않았다
+  private var isBlocked: Bool { !model.isSingle && model.isFull && !model.isSelected(row) }
+
   private var spoken: String {
     guard showsPath, !row.match.ancestors.isEmpty else { return row.match.node.name }
     return "\(row.match.node.name), \(row.match.ancestors.map(\.name).joined(separator: " › "))"
@@ -151,7 +154,8 @@ struct ClassificationRowButton: View {
       }
     }
     .buttonStyle(.plain)
-    .disabled(!model.isSingle && model.isFull && !isSelected)
+    .disabled(isBlocked)
+    .opacity(isBlocked ? 0.4 : 1)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(spoken)
     .accessibilityAddTraits(isSelected ? .isSelected : [])

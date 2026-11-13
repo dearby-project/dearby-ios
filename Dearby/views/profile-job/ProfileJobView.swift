@@ -223,7 +223,9 @@ struct ProfileJobView: View {
     .padding(.top, 22)
   }
 
+  /// 시트가 떠 있으면 시트가 알린다(아래 화면의 알림은 시트 위에 뜨지 못한다)
   private var failureBinding: Binding<Bool> {
-    Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })
+    Binding(
+      get: { model.failure != nil && sheet == nil }, set: { if !$0 { model.failure = nil } })
   }
 }
