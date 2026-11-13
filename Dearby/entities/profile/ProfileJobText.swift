@@ -5,7 +5,7 @@ nonisolated extension EmploymentStatus {
   /// 정해지면 여기만 고친다
   var label: String {
     switch self {
-    case .employed: "재직 중"
+    case .employed: "재직"
     case .student: "학생"
     case .freelance: "프리랜서"
     case .unemployed: "무직"
