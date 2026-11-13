@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// 분류 나무(직무 · 직급) 고르기의 검색 · 고른 값. 하나(`limit` 1) 또는 여럿을 고른다. 한 번 더 누르면 뺀다.
+/// 분류 나무(직무 · 직급) 고르기의 검색 · 고른 값. 하나(`limit` 1) 또는 여럿을 고른다. 여럿은 한 번 더 누르면 빼고, 하나는 `선택 안 함`으로 비운다.
 /// 검색은 받아 둔 나무 안에서 이름과 별칭으로 거른다
 @Observable
 final class ClassificationPickerModel {
@@ -42,9 +42,15 @@ final class ClassificationPickerModel {
     selection.contains { $0.id == row.id }
   }
 
+  /// 하나 고르는 곳의 `선택 안 함`
+  func clear() {
+    selection = []
+  }
+
   func toggle(_ row: Row) {
     if let index = selection.firstIndex(where: { $0.id == row.id }) {
-      selection.remove(at: index)
+      // 하나를 고르는 곳은 고른 줄을 다시 눌러도 그대로고, 비우려면 `선택 안 함`을 누른다
+      if !isSingle { selection.remove(at: index) }
     } else if isSingle {
       selection = [row.match.ref]
     } else if !isFull {
