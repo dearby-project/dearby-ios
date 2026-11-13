@@ -97,13 +97,13 @@ Dearby/
     auth/           로그인 시트(LoginSheet)·제공자 버튼·Google(SDK) · 디스코드(WebSignIn) 흐름·client id(SignInProviderConfig)
     create-profile/ 처음 프로필 만들기 시트(CreateProfileSheet)
     change-handle/  핸들 바꾸기 시트(ChangeHandleSheet)
-    edit-job/       직업 화면의 저장 모델(ProfileJobModel)·현직업 시트(CurrentJobSheet)·조직 고르기(OrganizationPickerView)·직무 · 희망 직무 고르기(ClassificationPickerView)·희망 직무 시트(DesiredJobsSheet)
+    edit-job/       직업 화면의 저장 모델(ProfileJobModel)·현직업 시트(CurrentJobSheet)·조직 고르기(OrganizationPickerView)·직무 · 희망 직무 고르기(ClassificationPickerView)·직급 고르기(RankPickerView)·희망 직무 시트(DesiredJobsSheet)
     edit-profile/   프로필 수정의 항목 시트: 연락처 · SNS(ProfileEntrySheet) · 링크(ProfileLinkSheet) · 연결된 GitHub · 디스코드(ConnectedEntrySheet)
     edit-project/   프로젝트 시트(ProjectSheet)·링크로 앱 추가(AppAddSheet)·GitHub 저장소 추가(RepositoryAddSheet)·GitHub 인가 요청(GitHubAuthorization)
     inquiry/        지원팀 문의 시트(InquirySheet)
     theme-mode/     화면 모드 값(ThemeMode)
   entities/
-    classification/ 직무 · 직급 분류 나무 모델(ClassificationModels)·나무 불러오기(ClassificationTreeStore)·이름 · 별칭 검색(ClassificationSearch)
+    classification/ 직무 · 직급 분류 나무 모델(ClassificationModels)·나무 불러오기(ClassificationTreeStore)·이름 · 별칭 검색(ClassificationSearch)·조직에서 쓸 직급(OrganizationRankStore)
     activity/       공개 활동 목록 상태(ActivityFeedStore: 홈은 모집 상태별, 프로그램 화면은 `programId`로 100개씩)·상세 상태(ActivityDetailStore)·응답 모델(ActivityModels)·행 · 머리 글과 날짜 묶기 · 남은 시간(ActivityLabels)·상세로 가는 값(ActivityDestination)·머리 값(ActivityHead)
     organization/   조직 응답 모델(OrganizationModels: 조직 · 요약 · 쪽)·조직 이름 검색(OrganizationSearch)·조직 화면으로 가는 값(OrganizationDestination)·하위 조직 상태(OrganizationChildrenStore)·썸네일(OrganizationThumbnail). 프로그램이 조직을 참조하고 조직은 프로그램을 모른다
     program/        프로그램 응답 모델(ProgramModels)·종류 글과 아이콘(ProgramKind · 라벨 ProgramKindLabel)·썸네일(ProgramThumbnail)·커버(ProgramCover)·화면으로 가는 값(ProgramDestination)·개수 줄 · 최근 활동 · 공유 주소 글(ProgramLabels)·조직의 프로그램 목록 상태(OrganizationProgramsStore)
@@ -384,7 +384,8 @@ LINE · WhatsApp이 요구하는 MIT 고지는 `Dearby/shared/assets/BootstrapIc
 | 희망 직무 | 고른 직무 줄(누르는 곳 없음), `희망 직무 추가`를 누르면 고른 것이 체크된 고르기(5개까지, 체크를 풀어 뺌) | `desiredJobIds`(통째) |
 | 공개 | 지금 상태 · 현직업 · 희망 직무 · 구직 중을 함께 공개. 직업이 하나도 없으면 줄을 숨김(서버가 늘 끈다) | `jobPublic` |
 
-* 현직업 시트(`CurrentJobSheet`): 조직 · 직무 줄을 누르면 시트 안에서 고르기 화면이 push되고(그동안 시트는 큰 크기), 아래에 (고치기면 왼쪽 휴지통과) `저장` · `추가`입니다. 조직은 이름 검색(`GET /v1/organizations?q=`, 300ms 멈춘 뒤, 20개씩, 이름 아래 `상위 › 상위 · 지역`)으로 고르고, 목록에 없으면 검색어를 `이름으로 넣기`로 새 조직(`organizationName`, 미확인 조직)을 만듭니다(같은 이름의 결과가 있으면 그 줄은 숨김). 직무는 직무 나무(`GET /v1/job-categories`)에서 이름 · 별칭으로 검색해 하나를 고르고 맨 위 `선택 안 함`으로 비웁니다. 조직을 다른 조직으로 바꾸면 직급은 비우고 직무는 둡니다. 서버의 400(같은 조직 · 직무 두 번, 6개째)은 안내문을 시트 안에 그대로 보입니다.
+* 현직업 시트(`CurrentJobSheet`): 조직 · 직무 줄을 누르면 시트 안에서 고르기 화면이 push되고(그동안 시트는 큰 크기), 아래에 (고치기면 왼쪽 휴지통과) `저장` · `추가`입니다. 조직은 이름 검색(`GET /v1/organizations?q=`, 300ms 멈춘 뒤, 20개씩, 이름 아래 `상위 › 상위 · 지역`)으로 고르고, 목록에 없으면 검색어를 `이름으로 넣기`로 새 조직(`organizationName`, 미확인 조직)을 만듭니다(같은 이름의 결과가 있으면 그 줄은 숨김). 직무는 직무 나무(`GET /v1/job-categories`)에서 이름 · 별칭으로 검색해 하나를 고르고 맨 위 `선택 안 함`으로 비웁니다. 직급은 같은 모양의 직급 나무(`GET /v1/rank-categories`)에서 고릅니다. 조직을 다른 조직으로 바꾸면 직급은 비우고 직무는 둡니다. 서버의 400(같은 조직 · 직무 두 번, 6개째)은 안내문을 시트 안에 그대로 보입니다.
+* 직급 고르기(`RankPickerView`): 맨 위 검색(이름 · 별칭, 전체 나무에서 찾고 이름 아래 갈래 사슬) → `선택 안 함` → 조직 id가 있으면 그 조직에서 쓸 직급(`GET /v1/organizations/{id}/rank-categories`)을 먼저 보입니다. 제목이 곧 출처입니다: 조직이나 상위 조직에 붙인 직급이면 `○○에서 쓰는 직급`, 종류 기본값이면 갈래 이름(`회사`)이고 제목은 15/600입니다. 그 아래 `다른 직급`에 나머지 갈래(정부기관 · 대학교 · 학교 · 동아리 …)를 소제목으로 나눠 보입니다. 위 묶음에 나온 줄만 뺍니다: 갈래 전체가 위에 나왔으면 그 갈래가 통째로 빠지고, 조직에 잎 하나(인턴)만 붙었으면 같은 갈래의 나머지 직급(사원 · 대리 · 부장 …)은 남아 그 조직에서도 고를 수 있습니다. 쓸 직급이 없거나(null) 불러오지 못했거나 조직을 이름으로 더하는 중(id 없음)이면 위 묶음 없이 갈래별로 전체를 보입니다. 갈래(맨 위 노드)는 소제목이라 고르지 않고, 자식이 없는 맨 위 노드는 고를 수 있는 줄입니다.
 * 현직업은 배열을 통째로 보내므로 한 줄을 바꿔도 나머지 줄의 `organizationId` · `jobId` · `rankId`를 지금 값 그대로 다시 보냅니다(`rankId`를 빼면 직급이 지워집니다). 줄은 보내는 순간의 최신 프로필에서 (조직, 직무)로 다시 찾고(`ProfileEditing`), 이미 없으면 프로필을 다시 불러온 뒤 닫습니다.
 * 직업 줄의 글(`ProfileJobText`, 프로필 머리와 프로필 수정이 같이 씁니다): 첫 현직업 `조직 · 직무 · 직급 외 N`(상위 사슬 없음, 학교 안 단위면 `서울대학교 컴퓨터공학부`처럼 학교 이름을 앞에), 구직 중이면 끝에 ` · 이직 중` / ` · 구직 중`, 현직업이 없으면 구직 중 글자만(꺼져 있으면 지금 상태 글자). 분류 이름은 `Accept-Language: ko`로 받습니다(앱 문구가 한국어뿐인 동안 모든 요청에 붙입니다).
 
