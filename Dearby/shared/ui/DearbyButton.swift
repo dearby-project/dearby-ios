@@ -9,7 +9,7 @@ struct DearbyButtonStyle: ButtonStyle {
     case primary
     /// 민트 채움 + 민트 위 청록 글자(`MintForeground`)
     case mint
-    /// 화면 바탕 + 글자색, 카드와 같은 그림자(다크는 가는 테두리)
+    /// 조작 면(`Control`: 라이트 흰색, 다크 `#1F2325`) + 글자색. 라이트는 카드와 같은 그림자, 다크는 가는 테두리와 위쪽 밝은 선
     case outline
   }
 
@@ -45,6 +45,10 @@ struct DearbyButtonStyle: ButtonStyle {
       }
       .overlay {
         if kind != .primary { shape.strokeBorder(Color(.cardBorder), lineWidth: 0.5) }
+      }
+      // 다크에서 민트 · 조작 면 버튼의 위쪽에 밝은 선을 얹어 바탕과 카드 위에서 윤곽을 낸다(청록 채움은 그대로다)
+      .overlay {
+        if kind != .primary { Color.clear.dearbyTopHighlight(in: shape) }
       }
       .frame(minHeight: 44)
       .contentShape(.rect)
@@ -87,7 +91,7 @@ struct DearbyButtonStyle: ButtonStyle {
     switch kind {
     case .primary: Color(.tealFill)
     case .mint: Color(.mintSolid)
-    case .outline: Color(.screenBackground)
+    case .outline: Color(.control)
     }
   }
 

@@ -125,7 +125,7 @@ struct CurrentJobSheet: View {
             .font(.system(size: 22))
             .foregroundStyle(Color(.danger))
             .frame(width: 52, height: 52)
-            .dearbyCardSurface(cornerRadius: DearbyRadius.cta)
+            .dearbyControlSurface(cornerRadius: DearbyRadius.cta)
         }
         .buttonStyle(.plain)
         .disabled(isBusy)

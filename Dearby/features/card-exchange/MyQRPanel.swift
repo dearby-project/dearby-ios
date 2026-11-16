@@ -78,7 +78,7 @@ struct MyQRPanel: View {
       .buttonStyle(.plain)
       .accessibilityElement(children: .combine)
       .accessibilityHint("만난 곳으로 남길 활동을 골라요")
-      .dearbyCardSurface(cornerRadius: DearbyRadius.section)
+      .dearbyControlSurface(cornerRadius: DearbyRadius.section)
 
       Text("이 화면에서는 밝기가 자동으로 올라가요")
         .dearbyText(.caption)
