@@ -115,6 +115,9 @@ struct NotificationsView: View {
     switch item.target {
     case .activity(let id):
       openedActivity = PushedActivity(destination: ActivityDestination(id: id))
+    case .assignment(let id, let assignmentID):
+      openedActivity = PushedActivity(
+        destination: ActivityDestination(id: id, assignmentID: assignmentID))
     case .receivedCard(let id): router.openReceived(id: id)
     case .profile(let handle): router.openProfile(handle: handle)
     case .qr: router.selectedTab = .qr

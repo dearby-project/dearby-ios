@@ -21,10 +21,44 @@
     case timetable, timetableAll, myTimetable
     /// 수료 묶음과 내 활동 행(`DEARBY_FIXTURE_MINE=completed`면 본인이 수료를 기록한 모습)
     case completion
+    /// 챕터와 과제 묶음 · 과제 시트(`DEARBY_FIXTURE_ASSIGNMENT=as-4`처럼 과제 id, 기본은 아직 안 낸 과제)
+    case curriculum, assignment
   }
 
   nonisolated private struct TimelineFixtureList: Decodable {
     let items: [Activity]
+  }
+
+  /// 챕터와 과제 묶음만(머리 아래라 스크롤 없이 보려고 따로 띄운다)
+  private struct CurriculumPreview: View {
+    let showsSheet: Bool
+    @Environment(SessionStore.self) private var session
+    @State private var store = CurriculumStore(activityID: DebugFixtures.curriculumActivityID)
+    @State private var opened: ActivityAssignment?
+
+    var body: some View {
+      NavigationStack {
+        List {
+          if store.isLoaded {
+            CurriculumSection(store: store, schedules: []) { opened = $0 }
+              .dearbyRowSurface()
+          }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color(.screenBackground))
+        .dearbyLeadingTitle("활동")
+      }
+      .task {
+        await store.load(using: session)
+        if showsSheet {
+          opened = store.assignment(DebugFixtures.value("ASSIGNMENT") ?? "as-5")
+        }
+      }
+      .sheet(item: $opened) {
+        AssignmentSheet(assignment: $0, chapterName: "3주차 · 트랜잭션", store: store, session: session)
+      }
+    }
   }
 
   struct DebugScreenView: View {
@@ -76,6 +110,7 @@
         }
       case .myTimetable: NavigationStack { MyTimetableView().dearbyDetailDestinations() }
       case .completion: completionPreview
+      case .curriculum, .assignment: CurriculumPreview(showsSheet: screen == .assignment)
       case .trackSheet:
         if let timeline = fixtureTimeline {
           TrackChoiceSheet(choice: timeline.trackChoice) { _ in }

@@ -216,6 +216,8 @@ struct RootView: View {
     }
     switch payload.target {
     case .activity(let id): router.presentedDetail = .activity(id)
+    case .assignment(let id, let assignmentID):
+      router.presentedDetail = .assignment(activityID: id, assignmentID: assignmentID)
     case .receivedCard(let id): router.openReceived(id: id)
     case .profile(let handle): router.openProfile(handle: handle)
     case .qr: router.selectedTab = .qr
@@ -266,6 +268,8 @@ private struct LinkedDetailSheet: View {
       Group {
         switch detail {
         case .activity(let id): ActivityDetailView(destination: ActivityDestination(id: id))
+        case .assignment(let id, let assignmentID):
+          ActivityDetailView(destination: ActivityDestination(id: id, assignmentID: assignmentID))
         case .program(let id): ProgramDetailView(destination: ProgramDestination(id: id))
         case .organization(let id):
           OrganizationDetailView(destination: OrganizationDestination(id: id))

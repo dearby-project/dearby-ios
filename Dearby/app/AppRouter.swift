@@ -11,12 +11,15 @@ struct ProfileTarget: Identifiable, Equatable {
 /// 링크로 연 상세 화면 하나(활동 · 프로그램 · 조직). 루트가 시트로 띄운다
 enum LinkedDetail: Identifiable, Equatable {
   case activity(String)
+  /// 활동 상세와 그 위의 과제 시트(과제 알림)
+  case assignment(activityID: String, assignmentID: String)
   case program(String)
   case organization(String)
 
   var id: String {
     switch self {
     case .activity(let id): "activity-\(id)"
+    case .assignment(let id, let assignmentID): "assignment-\(id)-\(assignmentID)"
     case .program(let id): "program-\(id)"
     case .organization(let id): "organization-\(id)"
     }

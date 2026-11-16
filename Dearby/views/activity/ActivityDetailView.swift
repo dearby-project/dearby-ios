@@ -18,6 +18,11 @@ struct ActivityDetailView: View {
   @State private var isChoosingTrack = false
   /// 시간표가 있으면 "시간표" 묶음에서 시간표 화면으로 간다
   @State private var timetable: ActivityTimetableStore
+  /// 챕터와 과제
+  @State private var curriculum: CurriculumStore
+  @State private var openedAssignment: ActivityAssignment?
+  /// 열자마자 띄울 과제(과제 알림). 과제를 받으면 한 번 띄우고 비운다
+  @State private var pendingAssignmentID: String?
   @State private var program: PushedProgram?
   @State private var toast: ToastMessage?
   /// 선발 결과를 남긴 지원함을 빼기 전에 묻는다
@@ -32,6 +37,8 @@ struct ActivityDetailView: View {
     _saving = State(initialValue: ActivitySaveModel(activityID: destination.id))
     _timeline = State(initialValue: ActivityTimelineStore(activityID: destination.id))
     _timetable = State(initialValue: ActivityTimetableStore(activityID: destination.id))
+    _curriculum = State(initialValue: CurriculumStore(activityID: destination.id))
+    _pendingAssignmentID = State(initialValue: destination.assignmentID)
     summary = destination.summary
   }
 
@@ -73,8 +80,14 @@ struct ActivityDetailView: View {
       async let alerted = RecruitmentAlert.isSet(activityID: store.id, using: session)
       async let progress: Void = timeline.load(using: session)
       async let table: Void = timetable.load(using: session)
+      async let chapters: Void = curriculum.load(using: session)
       await saving.load(using: session)
       await table
+      await chapters
+      if let id = pendingAssignmentID, let assignment = curriculum.assignment(id) {
+        pendingAssignmentID = nil
+        openedAssignment = assignment
+      }
       isAlerted = await alerted
       await progress
     }
@@ -82,6 +95,12 @@ struct ActivityDetailView: View {
     .onChange(of: saving.saveType) { Task { await timeline.load(using: session) } }
     .onChange(of: saving.chosen) {
       if saving.saveType != nil { Task { await timeline.load(using: session) } }
+    }
+    .sheet(item: $openedAssignment) { assignment in
+      AssignmentSheet(
+        assignment: curriculum.assignment(assignment.id) ?? assignment,
+        chapterName: curriculum.chapters.first { $0.id == assignment.chapterId }?.name,
+        store: curriculum, session: session)
     }
     .sheet(isPresented: $isChoosingTrack) {
       if let current = timeline.timeline {
@@ -142,6 +161,11 @@ struct ActivityDetailView: View {
           }
           if timetable.hasItems, let table = timetable.timetable {
             timetableSection(table)
+          }
+          if curriculum.isLoaded, !curriculum.isEmpty {
+            CurriculumSection(store: curriculum, schedules: activity.schedules) {
+              openedAssignment = $0
+            }
           }
           // 지원함에 담은 외부 활동: 선발 단계마다 본인이 합격 · 불합격을 남긴다(계약 "본인 기록")
           if activity.joinMode == .external, let mine = saving.record, mine.saveType == .applied,
