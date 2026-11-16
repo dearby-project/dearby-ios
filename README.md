@@ -42,6 +42,7 @@ open Dearby.xcodeproj
 | 개발 언어 | 한국어(`ko`) | 한국어 앱이라 원본 언어를 한국어로 둔다 |
 | 서버 주소 | Debug는 로컬, Release는 운영 | [서버 주소](#서버-주소) |
 | URL 스킴 | `dearby` | [딥 링크](#딥-링크) |
+| 유니버설 링크 | `Config/Dearby.entitlements`의 `applinks:dearby.wid.io.kr` | [딥 링크](#딥-링크) |
 | 카메라 권한 문구 | `NSCameraUsageDescription`(`Config/Info.plist`): `상대의 QR을 찍어 명함을 교환할 때 카메라를 써요.` | [명함 탭](#명함-탭)의 찍기 |
 | 앱 아이콘 바로가기 | `UIApplicationShortcutItems`(`Config/Info.plist`): `QR 교환` | [명함 탭](#명함-탭) |
 | Sign in with Apple | `Config/Dearby.entitlements`(`CODE_SIGN_ENTITLEMENTS`) | [로그인](#로그인) |
@@ -355,15 +356,23 @@ Dearby/
 
 ## 딥 링크
 
-`dearby` URL 스킴을 Info.plist에 등록하고, `DearbyApp`의 `onOpenURL`이 `AppRouter.open(_:)`으로 넘깁니다.
+앱이 받는 주소는 둘이고 같은 경로를 같은 화면으로 잇습니다(`app/DeepLink.swift` → `AppRouter.open(_:)`).
 
-| 주소 | 동작 |
+* **유니버설 링크**: `https://dearby.wid.io.kr/…`. Associated Domains(`Config/Dearby.entitlements`의 `applinks:dearby.wid.io.kr`)와 웹의 `/.well-known/apple-app-site-association`(appID `4V9FVN3VQF.io.wid.dearby`)이 맞으면 기본 카메라 · 메모 · 메시지에서 그 주소를 열 때 앱이 열립니다. 앱이 없으면 웹이 열립니다. `onContinueUserActivity(NSUserActivityTypeBrowsingWeb)`와 장면 대리자(`LinkInbox`: 앱이 꺼져 있다가 링크로 켜졌을 때)가 받습니다.
+* **`dearby://` 스킴**: 호스트가 첫 조각입니다(`dearby://activities/{id}`). `onOpenURL`이 받습니다.
+
+| 경로 | 가는 곳 |
 | --- | --- |
-| `dearby://home` · `discover` · `cards` · `profile` | 그 탭으로 이동 |
-| 그 밖의 `dearby://…`(`cards/{id}`, `activities/{id}/timetable?tab=mine`, 서버가 소셜 링크 콜백으로 쓰는 `social-links/github` 등) | `AppRouter.pendingLink`에 `.unrecognized(url)`로 보관. 그 경로를 처리하는 화면이 읽고 `nil`로 비운다 |
+| `/x#<코드>`(명함 QR) | 명함 탭으로 옮겨 찍은 뒤와 같은 확인 시트. 로그아웃이면 로그인한 뒤, 프로필이 없으면 만든 뒤에 이어 뜬다. 코드 모양은 공용 코어 `exchangeCodeFromUrl`이 본다 |
+| `/activities/{id}` · `/programs/{id}` · `/organizations/{id}` | 그 상세를 루트의 시트로(닫기 버튼, 그 안에서 이어지는 상세는 시트 안에서 push) |
+| `/users/{handle}` | 그 사람의 프로필 시트 |
+| `/discover` · `/cards` · `/profile` · `/`(`/home`) | 그 탭(명함 · 내 프로필은 로그아웃이면 로그인 시트) |
+| 그 밖(`/cards/…`, 모르는 경로, 모양이 틀린 id) | 가장 가까운 탭의 첫 화면. Safari로 넘기지 않는다(웹이 다시 앱을 열어 왕복하지 않게) |
 
-* 로그인은 `dearby://` 딥 링크를 쓰지 않습니다. 디스코드의 돌아오는 주소는 `ASWebAuthenticationSession`이 직접 받고 Google의 돌아오는 주소는 `onOpenURL`이 SDK에 넘기며([로그인](#로그인)), 서버의 `dearby://auth/apple`은 Android 웹 방식 전용입니다.
-* 새 경로를 받을 때는 `DeepLink`에 case를 더하고 `init?(url:)`이 나눕니다. 유니버설 링크(`https://` 웹 주소로 앱 열기)는 공유 링크 형식이 정해지면 따로 합니다.
+* 받는 호스트는 운영 웹(`dearby.wid.io.kr`)과 빌드의 `DEARBY_WEB_ORIGIN` 호스트입니다. Debug 빌드(웹 주소 localhost)도 운영 호스트의 링크를 받지만 API가 다른 서버면 그 코드나 id는 그 서버에 없을 수 있습니다(교환은 `쓸 수 없는 QR이에요`, 상세는 `찾을 수 없는…`). 다른 호스트의 https 주소는 받지 않습니다.
+* 같은 주소가 두 길(`onContinueUserActivity`와 장면 대리자)로 함께 와도 1초 안의 같은 주소는 한 번만 엽니다.
+* 로그인은 `dearby://` 딥 링크를 쓰지 않습니다. 디스코드의 돌아오는 주소는 `ASWebAuthenticationSession`이 직접 받고 Google의 돌아오는 주소는 `onOpenURL`이 SDK에 넘기며([로그인](#로그인)), 서버의 `dearby://auth/apple`은 Android 웹 방식 전용입니다. GitHub 인가 콜백(`dearby://social-links/…`)은 라우터가 버립니다.
+* 확인: 시뮬레이터에서는 `xcrun simctl openurl booted "dearby://x#<코드>"`처럼 스킴 주소로 화면 이동을 봅니다. `https://` 주소는 웹의 연결 파일이 운영에 있어야 앱으로 오고, 없으면 Safari가 엽니다. 개발 중 연결 파일을 바로 읽게 하는 `applinks:…?mode=developer`는 넣지 않았습니다(기기의 개발자 설정 "연결된 도메인 개발"을 켠 기기에서만 뜻이 있고 배포 빌드에서는 무시됩니다. 연결 파일이 CDN에 늦게 반영될 때만 잠깐 넣어 봅니다).
 
 ## API 클라이언트
 

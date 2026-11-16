@@ -11,6 +11,7 @@ struct RootView: View {
   @Environment(ProjectsStore.self) private var projects
   @Environment(CardsStore.self) private var cards
   @State private var quickActions = QuickActionInbox.shared
+  @State private var links = LinkInbox.shared
   @AppStorage(ThemeMode.storageKey) private var themeMode = ThemeMode.system
   /// 로그인 시트가 화면에 있는 동안(닫히는 중 포함). 두 시트가 겹쳐 뜨지 않게 한다
   @State private var isLoginSheetOnScreen = false
@@ -42,6 +43,18 @@ struct RootView: View {
     .environment(\.openCreateProfile, openCreateProfile)
     .environment(\.openQRExchange, openQRExchange)
     .environment(\.qrExchangeRequest, router.qrExchangeRequest)
+    .environment(\.incomingExchange, router.incomingExchange)
+    .environment(\.consumeIncomingExchange, consumeIncomingExchange)
+    .sheet(item: $router.presentedDetail) { LinkedDetailSheet(detail: $0) }
+    // 유니버설 링크(웹 주소로 앱이 열림). 앱이 꺼져 있다가 링크로 켜졌을 때는 장면 대리자가 맡아 둔 주소를 여기서 받는다
+    .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+      if let url = activity.webpageURL { router.open(url) }
+    }
+    .onChange(of: links.pending, initial: true) { _, url in
+      guard let url else { return }
+      links.pending = nil
+      router.open(url)
+    }
     // 앱 아이콘 바로가기(길게 누르기 › QR 교환). 앱이 꺼져 있다가 바로가기로 켜졌을 때도 여기서 받는다
     .onChange(of: quickActions.pending, initial: true) { _, action in
       guard let action else { return }
@@ -106,6 +119,11 @@ struct RootView: View {
         router.qrExchangeRequest += 1
       }
     }
+  }
+
+  private var consumeIncomingExchange: PresentAction {
+    let router = router
+    return PresentAction { router.incomingExchange = nil }
   }
 
   private var openCreateProfile: PresentAction {
@@ -182,4 +200,30 @@ struct RootView: View {
     .environment(ProjectsStore(session: session))
     .environment(CardsStore(session: session))
     .preferredColorScheme(.dark)
+}
+
+/// 링크로 연 상세 화면(활동 · 프로그램 · 조직)을 시트로 띄운다. 그 안에서 이어지는 상세는 시트의 `NavigationStack`에 push된다
+private struct LinkedDetailSheet: View {
+  let detail: LinkedDetail
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    NavigationStack {
+      Group {
+        switch detail {
+        case .activity(let id): ActivityDetailView(destination: ActivityDestination(id: id))
+        case .program(let id): ProgramDetailView(destination: ProgramDestination(id: id))
+        case .organization(let id):
+          OrganizationDetailView(destination: OrganizationDestination(id: id))
+        }
+      }
+      .dearbyDetailDestinations()
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button(role: .close) { dismiss() }
+        }
+      }
+    }
+    .font(.dearby(.bodyLarge))
+  }
 }

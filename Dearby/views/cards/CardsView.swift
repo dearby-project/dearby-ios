@@ -25,6 +25,8 @@ struct CardsView: View {
   @Environment(\.openCreateProfile) private var openCreateProfile
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.qrExchangeRequest) private var qrExchangeRequest
+  @Environment(\.incomingExchange) private var incomingExchange
+  @Environment(\.consumeIncomingExchange) private var consumeIncomingExchange
 
   @State private var path: [CardsRoute] = []
   #if DEBUG
@@ -144,6 +146,8 @@ struct CardsView: View {
       sheet = nil
       mode = .mine
     }
+    // 링크로 받은 교환 코드: 로그인했고 프로필이 있을 때 확인 시트를 띄운다(그 전에는 로그인 · 프로필 만들기가 먼저다)
+    .onChange(of: incomingKey, initial: true) { receiveIncomingExchange() }
     .onChange(of: cards.cards) { _, list in
       qr.sync(with: list)
       scan.sync(with: list)
@@ -153,6 +157,23 @@ struct CardsView: View {
       guard profile.status.isLoaded else { return }
       await received.load(using: session)
     }
+  }
+
+  /// 받은 코드와, 그것을 받을 수 있는 상태(로그인 · 프로필)가 바뀔 때마다 다시 본다
+  private var incomingKey: String {
+    "\(incomingExchange?.id.uuidString ?? "")|\(session.userID ?? "")|\(profile.status.isLoaded)"
+  }
+
+  private func receiveIncomingExchange() {
+    guard let incoming = incomingExchange, session.userID != nil, profile.status.isLoaded else {
+      return
+    }
+    consumeIncomingExchange()
+    path = []
+    sheet = nil
+    isZoomed = false
+    scan.receive(code: incoming.code)
+    Task { await scan.loadCard(using: session) }
   }
 
   // MARK: 목록

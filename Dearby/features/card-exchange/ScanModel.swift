@@ -71,6 +71,13 @@ final class ScanModel {
     }
   }
 
+  /// 링크로 받은 코드(기기 카메라로 QR을 찍어 앱이 열렸을 때). 찍은 뒤와 같은 확인 시트를 띄운다
+  func receive(code: String) {
+    errorMessage = nil
+    needsRescan = false
+    pending = ScannedCode(code: code)
+  }
+
   /// "교환": 성공하면 방금 받은 명함을 돌려준다
   func exchange(using session: SessionStore) async -> ReceivedCard? {
     guard let pending, !isExchanging else { return nil }
