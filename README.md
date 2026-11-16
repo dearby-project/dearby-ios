@@ -278,6 +278,7 @@ Dearby/
   * 트랙 고르기(`trackChoice.required`): 트랙을 고르기 전(`datesHidden`)이면 단계 이름 `서류 → 코딩테스트 → 면접`과 `트랙을 고르면 일정을 볼 수 있어요` · `트랙 고르기`. 시트 `트랙 고르기`는 구분마다 묶음, 고른 줄은 민트 면과 라디오, 지원자의 트랙에 `내 트랙`, 모두 골라야 `일정 보기`. 고르면 카드 위에 `서울 · AI 과정 … 바꾸기 ›` 줄. 고른 트랙은 UserDefaults `dearby-tracks-{활동 id}`에 기억합니다. 어느 트랙으로 받는지는 웹과 같습니다(이 화면에서 고른 것 → 로그인했으면 내 기록의 구분, 담지 않은 활동이면 기억한 것 → 로그아웃이면 기억한 것). 머리의 구분 메뉴(장소 · 자격 등 해석)와는 따로입니다(웹도 따로).
   * 홈 내 활동 행의 진행 막대는 웹이 아직 넣지 않아 넣지 않았습니다.
   * 가짜 상태: `DEARBY_FIXTURE_TIMELINE=visitor|selecting|failed|confirmed|hidden`(활동 상세 · `DEARBY_FIXTURE_SCREEN=activityTimeline`(이 묶음만, `DEARBY_FIXTURE_EXPAND=1`이면 펼침) · `trackSheet`). 주지 않으면 옛 일정 묶음입니다.
+* 선발 결과(계약 02 "본인 기록", 2026-11-17): 지원함에 담은 외부 활동(`joinMode` `EXTERNAL`)이면 선발 과정 · 일정 다음에 `선발 결과` 묶음을 둡니다. 내 기록(`GET /v1/my-activities/{id}`)의 해석된 선발 일정 가운데 합격 · 불합격 선택지가 있는 것마다 `합격` · `불합격` 단추(고른 것은 청록 채움, 다시 누르면 지움)와 남긴 단계의 `본인이 기록함` 배지, 아래 `본인이 남기는 기록이에요. Dearby가 확인하지 않고, 언제든 고치거나 지울 수 있어요.`. 단추는 선택지를 종류(`PASSED` · `FAILED`)로 찾아 `PUT /v1/stage-records/{scheduleId} {statusOptionId}`, 지우기는 `DELETE`이고, 돌려받은 내 활동으로 상태를 바꾼 뒤 타임라인을 다시 받습니다. 409 `NOT_APPLIED` · `STAGE_NOT_IN_MY_SCHEDULES`는 토스트로 알립니다. 시스템 알림 `STAGE_QUESTION`의 `통과` · `탈락` 행동(카테고리를 등록해 둠)도 같은 요청을 보내고 활동 상세를 엽니다. 가짜 상태 `DEARBY_FIXTURE_MINE=applied`(첫 활동을 지원함으로 담은 모습, 서류는 합격으로 기록됨). 수집 정보에 단계가 없을 때 본인이 단계를 더하는 것은 서버에 없어 넣지 않았습니다.
 * 그리지 않는 것: 소개 글(서버에 칸이 없음), 분야 태그(분야 화면은 서버가 없음), 내 활동에 추가 · 캘린더 연동 · 겹침 확인 · 지도(#19), 선발 결과 선택지(`statusOptions`, 내 활동).
 
 ## 프로그램 화면
@@ -468,7 +469,8 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 * 설정 › 알림(`NotificationSettingsView`): 권한이 아직이면 `알림 받기`, 꺼져 있으면 `알림이 꺼져 있어요 · 설정 열기`(시스템 알림 설정), 아래 `새 모집 알림` · `선발 결과 묻기` 스위치(`PATCH /v1/notification-settings/me`에 바꾼 칸만). `eventInProgress`는 Android 진행 중 알림 스위치라 iOS에는 그리지 않습니다.
 * **실제로 오려면** Firebase 프로젝트에 APNs 인증 키가 올라가 있어야 하고(서버 #100) 서버에 `FCM_SERVICE_ACCOUNT_PATH`가 있어야 합니다. 앱 쪽 Push Notifications는 자동 서명이 `aps-environment`를 받아 들입니다(2026-11-17 Release 기기 빌드의 프로필에 `aps-environment` 확인). 엔타이틀먼트 값은 `development`이고 배포용 내보내기에서 Xcode가 `production`으로 바꿉니다.
 * 가짜 상태: `DEARBY_FIXTURE_SCREEN=notifications` · `notificationSettings`(+ `DEARBY_FIXTURE_PUSH=denied`), `DEARBY_FIXTURE_NOTIFICATIONS=empty`. 홈 종 배지도 가짜 목록의 안 읽은 수입니다.
-* 아직 없는 것: `STAGE_QUESTION`의 시스템 알림 행동 버튼(통과 · 탈락, 서버 #112가 보내기 시작하면), 세션 이동 알림(기기 로컬), 푸시 그림(Notification Service Extension), 앱 아이콘 배지 수.
+* `STAGE_QUESTION`의 시스템 알림 행동 `통과` · `탈락`은 [활동 상세](#활동-상세)의 선발 결과와 같은 요청을 보냅니다(서버 #112가 보내기 시작하면 쓰인다).
+* 아직 없는 것: 세션 이동 알림(기기 로컬), 푸시 그림(Notification Service Extension), 앱 아이콘 배지 수.
 
 ## 설정 화면
 

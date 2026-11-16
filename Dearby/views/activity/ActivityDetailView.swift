@@ -135,6 +135,21 @@ struct ActivityDetailView: View {
           case .unavailable:
             EmptyView()
           }
+          // 지원함에 담은 외부 활동: 선발 단계마다 본인이 합격 · 불합격을 남긴다(계약 "본인 기록")
+          if activity.joinMode == .external, let mine = saving.record, mine.saveType == .applied,
+            case let schedules = StageRecords.recordable(mine), !schedules.isEmpty
+          {
+            StageRecordSection(schedules: schedules, today: today, isBusy: saving.isBusy) {
+              scheduleID, optionID in
+              Task {
+                if await saving.recordStage(
+                  scheduleID: scheduleID, optionID: optionID, using: session)
+                {
+                  await timeline.load(using: session)
+                }
+              }
+            }
+          }
           ActivityDetailSections(
             activity: activity, resolved: activity.resolved(chosen), picker: trackPicker,
             today: today, showsSchedule: timeline.status == .unavailable)
