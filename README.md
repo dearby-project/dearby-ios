@@ -263,6 +263,19 @@ Dearby/
 * 오른쪽 위 달력 단추는 [캘린더 구독](#캘린더-구독)입니다.
 * 아직 없는 것: 행 밀기로 캘린더에 추가(후속 이슈) · `내 활동 | 팔로우` 전환(#23, 서버 #107) · 지도 버튼(#22). 자리는 고정 헤더 아래 `safeAreaInset`과 화면 우상단 툴바입니다.
 
+## 시간표
+
+서버 [시간표 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/timetable.md), 계약 02 "활동의 시간표" · "내 시간표" · "홈의 오늘과 내 활동", 시안 Grid · Mine · MyApps(구성만). `entities/timetable`(모델 · `ActivityTimetableStore` · `TodayTimetableStore` · `MyWeekTimetableStore` · 글), `views/timetable`(화면), 홈의 `TodayTimetableSection`.
+
+* 활동 시간표(`ActivityTimetableView`): 활동 상세의 `시간표` 묶음(`시간표 보기`, 항목 수 · 담은 수)에서 들어갑니다. 확정된 참가자(`participant`)면 `내 일정 | 전체` 분할이 있고 처음 보기는 담은 항목이 있으면 내 일정, 아니면 전체입니다. 여러 날 · 여러 일정이면 날짜 칩.
+  * 전체: 호스트의 기본 보기(`view`)로 격자 또는 목록, 오른쪽 위 분할로 바꿉니다. 격자는 일간 타임라인(`TimetableGridView`): 왼쪽 시간 열과 위 트랙 머리는 고정, 가운데를 가로 · 세로로 밀고 머리는 본문의 가로 위치를 따라갑니다(`onScrollGeometryChange` → `ScrollPosition`). 열은 활동 `trackGroups` 가운데 항목 대상에 가장 많이 쓰인 묶음, 칸은 항목의 `trackIds`로 놓고 공통 항목은 모든 열에 걸치며 쉬는 시간은 열마다 둡니다. 높이는 분에 비례하고 큰 글씨에서 함께 늘어납니다. 트랙이 없으면 목록만입니다.
+  * 칸이나 줄을 누르면 항목 시트(시각 · 대상 · 장소 · 접속 링크 · 소개 · 발표자 · 원문 보기)에서 `내 일정에 담기` · `빼기`(`PUT · DELETE /v1/timetable-picks/{itemId}`). `overlapItemIds`가 있으면 `담았어요. 내 다른 일정과 시간이 겹쳐요`. 목록 모양은 줄 오른쪽 `담기` · `담음`.
+  * 내 일정(`…/timetable/mine`): 공통 · 내 구분 · 담은 항목과 겹치면 `겹쳐요`, 고를 것이 남은 시간대는 제목 없이 `고를 항목 n개 · 고르기`이고 누르면 전체의 그 날 · 그 시각으로 갑니다. 고르는 화면(전체)이 아닌 곳에서는 고를 항목의 제목을 보이지 않습니다(계약).
+* 홈의 오늘(`GET /v1/timetables/me/today`의 `cards`가 있을 때만): 맨 위에 빠른 단추 `오늘 시간표`(진행 중이면 빨간 점)와 `오늘` 카드 둘까지(활동 이름 · 시각 · 장소, `LIVE`, `지금` · `다음`, 고르기는 `고를 항목 n개 · 고르기`). 없으면 둘 다 없습니다.
+* 내 시간표(`MyTimetableView`, `GET /v1/timetables/me?from=&to=` 월~일): 주 이동, 요일 줄(칸이 있는 날에 점), 고른 날의 칸(겹치면 `겹쳐요`)과 내 일정 줄. 누르면 그 활동의 시간표.
+* 가짜 상태: `DEARBY_FIXTURE_SCREEN=timetable`(내 일정) · `timetableAll`(+ `DEARBY_FIXTURE_LAYOUT=list`, 격자를 민 모습 `DEARBY_FIXTURE_GRIDX=220`) · `myTimetable`, 홈은 오늘 카드가 기본이고 `DEARBY_FIXTURE_TODAY=none`이면 없습니다.
+* 아직 없는 것: 태그 걸러 보기, 여러 날을 잇는 주간 격자(내 시간표는 날마다 목록), 반복 일정의 회차별 날짜(첫 회차 기준).
+
 ## 캘린더 구독
 
 계약 02 "캘린더로 내보내기", 서버 [캘린더 내보내기 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/calendar-feed.md). 설정 › 환경설정 › `캘린더 구독`, 내 활동(참여 이력) 오른쪽 위 달력 단추, 활동 상세에서 선발 중인 지원자의 `합격하면 일정이 내 캘린더에 자동으로 들어가요` 줄이 같은 화면(`views/calendar-feed/CalendarSubscriptionView`)으로 갑니다.

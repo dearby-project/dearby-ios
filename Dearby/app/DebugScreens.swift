@@ -17,6 +17,8 @@
     /// 활동 상세의 선발 과정 · 일정 묶음만(`DEARBY_FIXTURE_TIMELINE`, 펼치려면 `DEARBY_FIXTURE_EXPAND=1`). 머리 아래라 스크롤 없이 보려고 따로 띄운다
     case activityTimeline, trackSheet
     case calendarFeed
+    /// 시간표: 전체(`timetableAll`, `DEARBY_FIXTURE_LAYOUT`은 쓰지 않고 호스트 기본 격자) · 내 일정(`timetable`) · 내 시간표 주간(`myTimetable`)
+    case timetable, timetableAll, myTimetable
   }
 
   nonisolated private struct TimelineFixtureList: Decodable {
@@ -63,6 +65,14 @@
       case .settings: NavigationStack { SettingsView() }
       case .activityTimeline: timelineSections
       case .calendarFeed: NavigationStack { CalendarSubscriptionView() }
+      case .timetable, .timetableAll:
+        NavigationStack {
+          ActivityTimetableView(
+            destination: ActivityTimetableDestination(
+              activityID: DebugFixtures.timetableActivityID,
+              startsWithAll: screen == .timetableAll ? true : nil))
+        }
+      case .myTimetable: NavigationStack { MyTimetableView().dearbyDetailDestinations() }
       case .trackSheet:
         if let timeline = fixtureTimeline {
           TrackChoiceSheet(choice: timeline.trackChoice) { _ in }

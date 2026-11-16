@@ -17,6 +17,9 @@ struct HomeView: View {
   /// 지금 모집 중인 줄(프로그램마다 대표 회차 하나). 홈은 처음 다섯 줄만 받고 나머지는 "모두 보기"의 전체 목록이 받는다
   @State private var open = DiscoverFeedStore(recruitmentStatus: .open, pageSize: Self.openPreview)
   @State private var mine = MyActivitiesStore()
+  /// 오늘 걸친 내 시간표 칸(없으면 오늘 카드와 "오늘 시간표" 단추가 없다)
+  @State private var today = TodayTimetableStore()
+  @State private var showsMyTimetable = false
   @State private var queue = MatchQueueModel()
   @State private var toast: ToastMessage?
   @Namespace private var zoomSource
@@ -37,10 +40,15 @@ struct HomeView: View {
           NotificationsView()
         }
         .toolbar { bell }
+        .navigationDestination(isPresented: $showsMyTimetable) { MyTimetableView() }
         .dearbyToast($toast)
         // 로그인 · 로그아웃 · 계정 바뀜에 맞춰, 그리고 상세에서 참여 · 취소하고 돌아올 때마다 다시 받는다
         // (보이던 목록은 받는 동안 그대로 둔다). 스택 안쪽에 붙어 있어야 홈이 다시 보일 때 돈다
-        .task(id: session.userID) { await mine.load(using: session) }
+        .task(id: session.userID) {
+          async let todayCards: Void = today.load(using: session)
+          await mine.load(using: session)
+          await todayCards
+        }
         // 계정이 바뀌면 대기열을 처음 상태로 돌린다(열려 있던 커버도 닫힌다)
         .onChange(of: session.userID) { queue = MatchQueueModel() }
         // 종 배지: 홈이 보일 때, 앱이 앞으로 올 때, 앱이 앞에 있는 동안 알림이 올 때 다시 센다
@@ -98,7 +106,10 @@ struct HomeView: View {
   private var content: some View {
     List {
       Group {
-        // 빠른 단추 `오늘 시간표`(계약 02 "홈의 오늘과 내 활동")는 시간표가 생기면 맨 위에 더한다. QR 교환은 QR 탭이 맡는다
+        // 오늘(계약 02 "홈의 오늘과 내 활동"): 오늘 걸친 시간표 칸이 있을 때만 빠른 단추 `오늘 시간표`와 카드. QR 교환은 QR 탭이 맡는다
+        if !today.cards.isEmpty {
+          TodayTimetableSection(cards: today.cards) { showsMyTimetable = true }
+        }
         // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 내 활동이 하나도 없을 때만 함께 보인다(로그아웃 상태의 로그인 안내 포함)
         if session.userID == nil || (mine.status == .loaded && mine.items.isEmpty) {
           queueEntry
@@ -229,7 +240,8 @@ struct HomeView: View {
     let hadMine = !mine.items.isEmpty
     async let first = open.refresh(using: session)
     async let second = mine.load(using: session)
-    let (openSucceeded, mineSucceeded) = await (first, second)
+    async let third: Void = today.load(using: session)
+    let (openSucceeded, mineSucceeded, _) = await (first, second, third)
     if (!openSucceeded && hadOpen) || (!mineSucceeded && hadMine) {
       toast = ToastMessage("새로 고치지 못했어요. 잠시 뒤 다시 시도해 주세요")
     }
