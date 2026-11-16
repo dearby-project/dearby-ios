@@ -166,7 +166,8 @@ struct ActivityDetailView: View {
           switch timeline.status {
           case .loaded(let progress):
             ActivityTimelineSections(
-              activity: activity, timeline: progress, holidays: holidays, today: today, now: .now
+              activity: activity, timeline: progress, holidays: holidays, today: today,
+              now: .now, onFileFailure: { toast = ToastMessage($0) }
             ) { isChoosingTrack = true }
           case .loading:
             Section {

@@ -17,6 +17,8 @@ nonisolated struct APIRequest: Sendable {
   var body: (any Encodable & Sendable)?
   /// 로그인한 사용자용 경로에만 붙인다. 로그인·refresh·nonce에는 만료된 토큰이라도 붙이지 않는다(서버가 401을 낸다)
   var accessToken: String?
+  /// 받을 모양(`Accept`). 파일을 받는 경로만 바꾼다(캘린더 파일은 `text/calendar`)
+  var accept = "application/json"
 }
 
 /// 서버 API 클라이언트. 오류는 `APIError`로 던진다.
@@ -45,6 +47,11 @@ nonisolated struct APIClient: Sendable {
   /// 본문이 없는 성공 응답(204 등)
   func send(_ request: APIRequest) async throws {
     _ = try await perform(request)
+  }
+
+  /// 본문을 해석하지 않고 그대로 받는다(파일)
+  func data(_ request: APIRequest) async throws -> Data {
+    try await perform(request)
   }
 
   private func perform(_ request: APIRequest) async throws -> Data {
@@ -79,7 +86,7 @@ nonisolated struct APIClient: Sendable {
 
     var urlRequest = URLRequest(url: url)
     urlRequest.httpMethod = request.method.rawValue
-    urlRequest.setValue("application/json", forHTTPHeaderField: "Accept")
+    urlRequest.setValue(request.accept, forHTTPHeaderField: "Accept")
     // 앱 문구가 한국어뿐인 동안 분류 이름(직무 · 직급)도 한국어로 받는다. 서버는 헤더가 없으면 영어 이름을 먼저 준다.
     // 기기 언어(URLSession이 자동으로 붙인다)를 따르면 문구는 한국어인데 이름만 영어로 섞인다
     urlRequest.setValue("ko", forHTTPHeaderField: "Accept-Language")
