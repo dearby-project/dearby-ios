@@ -1,0 +1,312 @@
+import SwiftUI
+
+/// 활동 상세의 고른 트랙 줄 → 선발 과정 → 일정(계약 "선발 단계" · "트랙마다 다른 선발 과정", 웹 docs/flows/activity.md).
+/// 지금의 "일정" 묶음 자리에 놓인다. 같은 내용을 두 곳에 두지 않는다: 선발 과정이 앞, 일정에는 활동의 일정만이다.
+/// * 선발 과정: 방문자 · 다른 트랙을 둘러보는 지원자는 날짜 목록, 선발 중 · 탈락한 지원자는 접힌 모습(진행 막대 · 상태 한 줄 · 다음 날짜)이고
+///   `날짜 보기`로 그 자리에서 펼친다. 확정된 참가자에게는 없다. 트랙을 고르기 전이면 단계 이름만과 `트랙 고르기`
+/// * 일정: `활동` 아래 개강 → 활동 일정(반복은 `정규 일정`) → 수료. 선발 중인 지원자에게는 아래에 캘린더 안내 줄
+struct ActivityTimelineSections: View {
+  let activity: Activity
+  let timeline: ActivityTimeline
+  let today: CalendarDay
+  let now: Date
+  /// 트랙 고르기 시트를 연다
+  let choose: () -> Void
+
+  var body: some View {
+    let choice = timeline.trackChoice
+    let chosen = ActivityTimelineLabels.chosenTrackText(choice)
+    if choice.required, !chosen.isEmpty {
+      Section {
+        Button(action: choose) {
+          HStack(spacing: 10) {
+            Image(systemName: "square.3.layers.3d")
+              .foregroundStyle(Color.accentColor)
+              .accessibilityHidden(true)
+            Text(chosen)
+              .dearbyText(.innerTitle)
+              .foregroundStyle(Color(.textPrimary))
+              .frame(maxWidth: .infinity, alignment: .leading)
+            if choice.mine, choice.myTrackIds != nil {
+              DearbyBadge("내 트랙", kind: .mint)
+            }
+            HStack(spacing: 2) {
+              Text("바꾸기")
+              DearbyChevron()
+            }
+            .dearbyText(.controlLabel)
+            .foregroundStyle(Color(.textSecondary))
+          }
+          .frame(minHeight: 44)
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("트랙 \(chosen)")
+        .accessibilityHint("눌러서 트랙을 바꿔요")
+        .listRowInsets(.dearbyRow)
+        .listRowSeparator(.hidden, edges: .top)
+      }
+    }
+    if !ActivityTimelineLabels.isConfirmed(timeline.selection) {
+      TimelineSelectionSection(
+        activity: activity, timeline: timeline, today: today, now: now, choose: choose
+      )
+      // 트랙을 바꾸면 펼친 것을 접고 처음 모습부터 다시 보인다
+      .id(choice.trackIds.joined(separator: ","))
+    }
+    scheduleSection
+  }
+
+  @ViewBuilder
+  private var scheduleSection: some View {
+    let rows = ActivityTimelineLabels.activityRows(
+      period: timeline.period, schedules: timeline.schedules, today: today)
+    let links = timeline.schedules.compactMap { schedule in
+      URL.web(schedule.onlineUrl).map { (id: schedule.id, title: schedule.title, url: $0) }
+    }
+    if !rows.isEmpty {
+      Section {
+        DearbyBadge("활동", kind: .mint)
+          .listRowSeparator(.hidden)
+        ForEach(rows) { TimelineRowView(row: $0) }
+        if ActivityTimelineLabels.isSelecting(timeline.selection) {
+          Text("합격하면 일정이 내 캘린더에 자동으로 들어가요")
+            .dearbyText(.caption)
+            .foregroundStyle(Color(.textSecondary))
+            .listRowSeparator(.hidden)
+        }
+        ForEach(links, id: \.id) { link in
+          Link(destination: link.url) {
+            Label("\(link.title) 온라인 링크", systemImage: "link")
+              .dearbyText(.controlLabel)
+              .foregroundStyle(Color.accentColor)
+          }
+          .listRowSeparator(.hidden)
+        }
+      } header: {
+        TimelineSectionHeader(title: "일정")
+      }
+      .listRowInsets(.dearbyRow)
+    } else if timeline.datesHidden, timeline.selection.stages.isEmpty {
+      // 선발 단계가 없는 활동에서 트랙을 고르기 전: 일정 카드가 고르기를 맡는다
+      Section {
+        TrackChoosePrompt(choose: choose)
+      } header: {
+        TimelineSectionHeader(title: "일정")
+      }
+      .listRowInsets(.dearbyRow)
+    }
+  }
+}
+
+/// 선발 과정 카드. 모집 줄도 단계도 없으면 그리지 않는다
+private struct TimelineSelectionSection: View {
+  let activity: Activity
+  let timeline: ActivityTimeline
+  let today: CalendarDay
+  let now: Date
+  let choose: () -> Void
+  #if DEBUG
+    @State private var isOpen = DebugFixtures.value("EXPAND") != nil
+  #else
+    @State private var isOpen = false
+  #endif
+
+  var body: some View {
+    let selection = timeline.selection
+    let applicant = ActivityTimelineLabels.isApplicant(selection)
+    let rows =
+      [
+        ActivityTimelineLabels.recruitmentRow(
+          activity, applicant: applicant, today: today, now: now)
+      ].compactMap(\.self)
+      + ActivityTimelineLabels.stageRows(selection, today: today, now: now)
+    if !rows.isEmpty {
+      Section {
+        if timeline.datesHidden {
+          if !selection.stages.isEmpty {
+            Text(selection.stages.map(\.name).joined(separator: " → "))
+              .dearbyText(.body)
+              .foregroundStyle(Color(.textPrimary))
+              .listRowSeparator(.hidden)
+          }
+          TrackChoosePrompt(choose: choose)
+        } else if !applicant || isOpen {
+          ForEach(rows) { TimelineRowView(row: $0) }
+        } else {
+          collapsed(selection)
+        }
+      } header: {
+        TimelineSectionHeader(title: "선발 과정") {
+          if applicant, !timeline.datesHidden {
+            Button(isOpen ? "접기" : "날짜 보기") {
+              withAnimation(.snappy(duration: 0.25)) { isOpen.toggle() }
+            }
+            .dearbyText(.controlLabel)
+            .buttonStyle(.borderless)
+            .accessibilityValue(isOpen ? "펼침" : "접힘")
+          }
+        }
+      }
+      .listRowInsets(.dearbyRow)
+    }
+  }
+
+  /// 접힌 모습: 진행 막대(단계가 둘 이상) → 상태 한 줄(굵게) → 다음 날짜와 남은 날
+  private func collapsed(_ selection: TimelineSelection) -> some View {
+    VStack(alignment: .leading, spacing: 12) {
+      if selection.stages.count > 1 {
+        SelectionProgressBar(selection: selection)
+      }
+      VStack(alignment: .leading, spacing: 4) {
+        Text(ActivityTimelineLabels.statusText(selection))
+          .dearbyText(.innerTitle)
+          .foregroundStyle(Color(.textPrimary))
+        if let next = ActivityTimelineLabels.nextText(selection, today: today) {
+          HStack(spacing: 6) {
+            Text(next)
+              .dearbyText(.caption)
+              .foregroundStyle(Color(.textSecondary))
+            if let dday = ActivityTimelineLabels.nextDday(selection, now: now) {
+              DearbyBadge(dday)
+            }
+          }
+        }
+      }
+      .accessibilityElement(children: .combine)
+    }
+    .padding(.vertical, 4)
+  }
+}
+
+/// 선발의 가로 진행 막대(웹 `ProgressBar`): 단계마다 같은 너비의 칸과 그 아래 이름. 지난 단계는 청록, 지금 단계는 민트 면에 청록 빗금과 굵은 이름,
+/// 남은 단계는 선 색과 흐린 이름, 탈락한 단계는 빨강과 줄 그은 이름. 화면 읽기에는 그림 하나로 읽힌다
+struct SelectionProgressBar: View {
+  let selection: TimelineSelection
+
+  var body: some View {
+    HStack(alignment: .top, spacing: 6) {
+      ForEach(selection.stages) { stage in
+        VStack(alignment: .leading, spacing: 6) {
+          bar(stage.status)
+          Text(stage.name)
+            .font(.dearby(stage.status == .current ? .controlLabel : .caption))
+            .foregroundStyle(nameColor(stage.status))
+            .strikethrough(stage.status == .failed)
+            .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityAddTraits(.isImage)
+    .accessibilityLabel(ActivityTimelineLabels.progressLabel(selection))
+  }
+
+  @ViewBuilder
+  private func bar(_ status: StageStatus?) -> some View {
+    let shape = Capsule()
+    switch status {
+    case .passed: shape.fill(Color(.tealFill)).frame(height: 6)
+    case .failed: shape.fill(Color(.danger)).frame(height: 6)
+    case .current:
+      shape.fill(Color(.tealSoft))
+        .overlay { Stripes().fill(Color(.tealFill)) }
+        .clipShape(shape)
+        .frame(height: 6)
+    default: shape.fill(Color(.divider)).frame(height: 6)
+    }
+  }
+
+  private func nameColor(_ status: StageStatus?) -> Color {
+    switch status {
+    case .passed, .current: Color(.textPrimary)
+    case .failed: Color(.danger)
+    default: Color(.textSecondary)
+    }
+  }
+}
+
+/// 지금 단계의 빗금(135도, 굵기 3 · 간격 4). 색만으로 상태를 전하지 않게 무늬를 함께 쓴다
+nonisolated private struct Stripes: Shape {
+  func path(in rect: CGRect) -> Path {
+    var path = Path()
+    var x = -rect.height
+    while x < rect.width + rect.height {
+      path.move(to: CGPoint(x: x, y: rect.maxY))
+      path.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
+      path.addLine(to: CGPoint(x: x + rect.height + 3, y: rect.minY))
+      path.addLine(to: CGPoint(x: x + 3, y: rect.maxY))
+      path.closeSubpath()
+      x += 7
+    }
+    return path
+  }
+}
+
+/// 타임라인 한 줄: 청록 점 · 이름(본문) · 그 아래 날짜 글(보조)과 남은 날 배지. 탈락 뒤의 단계는 흐리게
+private struct TimelineRowView: View {
+  let row: ActivityTimelineLabels.Row
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 10) {
+      Circle()
+        .fill(Color.accentColor)
+        .frame(width: 7, height: 7)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(row.title).dearbyText(.body).foregroundStyle(Color(.textPrimary))
+        if !row.when.isEmpty || row.dday != nil {
+          HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if !row.when.isEmpty {
+              Text(row.when).dearbyText(.caption).foregroundStyle(Color(.textSecondary))
+            }
+            if let dday = row.dday { DearbyBadge(dday) }
+          }
+        }
+      }
+    }
+    .opacity(row.dim ? 0.45 : 1)
+    .accessibilityElement(children: .combine)
+  }
+}
+
+/// 트랙을 고르기 전의 안내와 고르기 단추
+private struct TrackChoosePrompt: View {
+  let choose: () -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Text("트랙을 고르면 일정을 볼 수 있어요")
+        .dearbyText(.caption)
+        .foregroundStyle(Color(.textSecondary))
+      Button("트랙 고르기", action: choose)
+        .buttonStyle(.dearby(.mint, size: .small))
+    }
+    .listRowSeparator(.hidden)
+  }
+}
+
+/// 묶음 머리(17/600)와 오른쪽 단추 자리
+private struct TimelineSectionHeader<Trailing: View>: View {
+  let title: String
+  @ViewBuilder var trailing: Trailing
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline) {
+      Text(title)
+        .dearbyText(.headline)
+        .foregroundStyle(Color(.textPrimary))
+        .accessibilityAddTraits(.isHeader)
+      Spacer(minLength: 8)
+      trailing
+    }
+    .textCase(nil)
+  }
+}
+
+extension TimelineSectionHeader where Trailing == EmptyView {
+  init(title: String) {
+    self.init(title: title) { EmptyView() }
+  }
+}

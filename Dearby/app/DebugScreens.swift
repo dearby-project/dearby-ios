@@ -14,6 +14,12 @@
     case cardPicker, activityPicker, memo
     /// 알림 목록 · 설정 › 알림(`DEARBY_FIXTURE_PUSH=denied`면 권한이 꺼진 모습)
     case notifications, notificationSettings
+    /// 활동 상세의 선발 과정 · 일정 묶음만(`DEARBY_FIXTURE_TIMELINE`, 펼치려면 `DEARBY_FIXTURE_EXPAND=1`). 머리 아래라 스크롤 없이 보려고 따로 띄운다
+    case activityTimeline, trackSheet
+  }
+
+  nonisolated private struct TimelineFixtureList: Decodable {
+    let items: [Activity]
   }
 
   struct DebugScreenView: View {
@@ -54,6 +60,11 @@
       case .newCard: NavigationStack { CardEditView(original: nil) }
       case .profileEdit: NavigationStack { ProfileEditView() }
       case .settings: NavigationStack { SettingsView() }
+      case .activityTimeline: timelineSections
+      case .trackSheet:
+        if let timeline = fixtureTimeline {
+          TrackChoiceSheet(choice: timeline.trackChoice) { _ in }
+        }
       case .notifications: NavigationStack { NotificationsView().dearbyDetailDestinations() }
       case .notificationSettings: NavigationStack { NotificationSettingsView() }
       case .activityUpcoming: activityDetail(index: 4)
@@ -72,6 +83,33 @@
       let lines = DebugFixtures.decode(DebugFixtures.discoverLines, as: DiscoverPage.self).items
       return NavigationStack {
         ActivityDetailView(destination: ActivityDestination(lines[index].activity))
+      }
+    }
+
+    private var fixtureTimeline: ActivityTimeline? {
+      DebugFixtures.timeline(DebugFixtures.value("TIMELINE") ?? "selecting", trackIds: nil).map {
+        DebugFixtures.decode($0, as: ActivityTimeline.self)
+      }
+    }
+
+    @ViewBuilder
+    private var timelineSections: some View {
+      let activities = DebugFixtures.decode(
+        DebugFixtures.discoverLines, as: TimelineFixtureList.self)
+      if let timeline = fixtureTimeline {
+        NavigationStack {
+          List {
+            ActivityTimelineSections(
+              activity: activities.items[0], timeline: timeline, today: CalendarDay.today(),
+              now: .now
+            ) {}
+            .dearbyRowSurface()
+          }
+          .listStyle(.plain)
+          .scrollContentBackground(.hidden)
+          .background(Color(.screenBackground))
+          .dearbyLeadingTitle("활동")
+        }
       }
     }
 

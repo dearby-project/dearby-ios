@@ -13,6 +13,9 @@ struct ActivityDetailView: View {
   @Environment(\.openLogin) private var openLogin
   @State private var store: ActivityDetailStore
   @State private var saving: ActivitySaveModel
+  /// 선발 과정 · 일정 카드의 재료. 없는 서버이거나 받지 못하면 지금의 일정 묶음을 그린다
+  @State private var timeline: ActivityTimelineStore
+  @State private var isChoosingTrack = false
   @State private var program: PushedProgram?
   @State private var toast: ToastMessage?
   /// 선발 결과를 남긴 지원함을 빼기 전에 묻는다
@@ -25,6 +28,7 @@ struct ActivityDetailView: View {
   init(destination: ActivityDestination) {
     _store = State(initialValue: ActivityDetailStore(id: destination.id))
     _saving = State(initialValue: ActivitySaveModel(activityID: destination.id))
+    _timeline = State(initialValue: ActivityTimelineStore(activityID: destination.id))
     summary = destination.summary
   }
 
@@ -64,8 +68,22 @@ struct ActivityDetailView: View {
     // 로그인 · 로그아웃 · 계정 바뀜마다 내 기록을 다시 묻는다
     .task(id: session.userID) {
       async let alerted = RecruitmentAlert.isSet(activityID: store.id, using: session)
+      async let progress: Void = timeline.load(using: session)
       await saving.load(using: session)
       isAlerted = await alerted
+      await progress
+    }
+    // 담거나 빼거나 구분을 바꾸면 내 진행 상태가 달라진다
+    .onChange(of: saving.saveType) { Task { await timeline.load(using: session) } }
+    .onChange(of: saving.chosen) {
+      if saving.saveType != nil { Task { await timeline.load(using: session) } }
+    }
+    .sheet(isPresented: $isChoosingTrack) {
+      if let current = timeline.timeline {
+        TrackChoiceSheet(choice: current.trackChoice) { trackIDs in
+          Task { await timeline.pick(trackIDs, using: session) }
+        }
+      }
     }
     .onChange(of: saving.failure) { _, failure in
       if let failure { toast = failure }
@@ -101,9 +119,25 @@ struct ActivityDetailView: View {
         }
         switch store.status {
         case .loaded(let activity):
+          switch timeline.status {
+          case .loaded(let progress):
+            ActivityTimelineSections(
+              activity: activity, timeline: progress, today: today, now: .now
+            ) { isChoosingTrack = true }
+          case .loading:
+            Section {
+              ProgressView()
+                .frame(maxWidth: .infinity, minHeight: 120)
+                .listRowSeparator(.hidden)
+                .accessibilityLabel("일정 불러오는 중")
+            }
+            .listRowInsets(.dearbyRow)
+          case .unavailable:
+            EmptyView()
+          }
           ActivityDetailSections(
             activity: activity, resolved: activity.resolved(chosen), picker: trackPicker,
-            today: today)
+            today: today, showsSchedule: timeline.status == .unavailable)
           if cta != nil {
             Section {
               Text("자격과 최신 일정은 공식 사이트에서 확인해 주세요.")
@@ -138,7 +172,8 @@ struct ActivityDetailView: View {
     .refreshable {
       async let activity: Void = store.load(using: session)
       async let mine: Void = saving.load(using: session)
-      _ = await (activity, mine)
+      async let progress: Void = timeline.load(using: session)
+      _ = await (activity, mine, progress)
     }
   }
 
