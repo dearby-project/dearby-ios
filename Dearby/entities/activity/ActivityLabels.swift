@@ -17,7 +17,7 @@ nonisolated enum ActivityLabels {
     }
   }
 
-  /// 날짜 소제목이 없는 목록(홈 · 발견 · 전체 목록 · 검색 결과)의 일정 줄(웹 `discoverRow`와 같은 규칙):
+  /// 날짜 소제목이 없는 목록(발견 · 검색 결과)의 일정 줄(웹 `discoverRow`와 같은 규칙):
   /// 모집 중은 `모집 마감 D-3`(마감을 모르면 `모집 중`), 모집 예정은 `모집 시작 12월 1일 (화) D-15`(시작을 모르면 `모집 예정`).
   /// 남은 날은 서울 달력의 일수 차이고 24시간 이하는 `4시간 19분 후`(1시간 미만 `35분 후`)다. 시각을 모르는 마감은 23:59, 시작은 00:00으로 본다.
   /// 모집이 끝난 활동은 nil(지난 활동 줄을 쓴다)
@@ -41,8 +41,9 @@ nonisolated enum ActivityLabels {
       guard activity.recruitment.to != nil else {
         return ScheduleLine(label: "모집 중", spoken: "모집 중")
       }
+      // 마감 분이 됐으면 웹처럼 `0분 후`다(상세 머리 캡슐의 `곧 마감`과 다르다)
       return ScheduleLine(
-        label: "모집 마감", remaining: remaining?.text,
+        label: "모집 마감", remaining: remaining?.form == .imminent ? "0분 후" : remaining?.text,
         spoken: ["모집 마감", remaining?.spoken].compactMap { $0 }.joined(separator: " "))
     }
     guard let from = activity.recruitment.from else {
