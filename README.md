@@ -308,6 +308,12 @@ Dearby/
   * 과제 시트(`AssignmentSheet`): 챕터 · 제목 · 남은 날 · 상태, 마감 · 기간, 할 일, 내는 방법(`마감 전에는 몇 번이든 다시 낼 수 있어요.`), 내가 낸 것, 링크 3개(https) + 메모 500자로 `내기` · `다시 내기`(`PUT /v1/assignment-submissions/{id}`)와 `낸 것 거두기`(`DELETE`, 확인). 409 `ASSIGNMENT_CLOSED` · `ASSIGNMENT_NOT_OPEN`은 시트 안에 알립니다. 마감이 지났고 늦은 제출을 받지 않으면 내기 칸이 없습니다.
   * 과제 알림(`ASSIGNMENT_POSTED` · `ASSIGNMENT_DUE`)을 누르면 활동 상세를 열고 `data.assignmentId`의 과제 시트를 띄웁니다. 호스트 편집 · 제출 현황은 앱에 넣지 않았습니다(웹 · 어드민).
   * 가짜 상태: `DEARBY_FIXTURE_SCREEN=curriculum` · `assignment`(+ `DEARBY_FIXTURE_ASSIGNMENT=as-4`). 웹에는 아직 같은 화면이 없어(2026-11-17 origin/main) 문구는 계약 · 시안을 따랐습니다.
+* 참가자 목록(계약 02 "참가자 목록에서 공유" · 05 "명함 건네기", 서버 contact-share.md, 2026-11-17): 로그인했으면 `GET /v1/my-activities/{id}/contact-share`를 묻고, 호스트가 켰고(`enabled`) 내가 확정된 참가자(`participant`)면 시간표 다음에 `참가자` 묶음(`참가자 목록 ›`, `목록에 내가 보여요` · `목록에 나 보이기가 꺼져 있어요` · `목록이 닫혔어요`)을 둡니다. 돌아올 때마다 다시 묻습니다.
+  * 목록 화면(`ParticipantListView`, `ContactListStore`): 맨 위 `목록에 나 보이기` 스위치(켜기 `PUT`, 끄기 `DELETE`)와 닫히는 날 · 본인 기록 안내. 켤 때는 늘 알림창으로 묻고(닫는 쪽이 기본, 계약 "켤 때 이 사실을 알립니다": 사본이 남을 수 있음, 바깥 신청 활동이면 Dearby가 확인하지 않은 참가라는 것), 처음 들어왔는데 꺼져 있으면 활동마다 한 번 저절로 묻습니다(UserDefaults `dearby-contact-share-asked-{활동 id}`).
+  * 사람마다 머리 줄(사진 · 닉네임 · @핸들 · 공개 프로필 요약(`GET /v1/profiles/{handle}`을 줄이 보일 때 받아 직업 요약, 없으면 소개 첫 줄) · `받은 명함` · `본인이 기록함` 배지)과 `명함 주기` 칸. 머리 줄은 받은 명함이 있으면 받은 명함 상세, 없으면 공개 프로필로 갑니다.
+  * `명함 주기` 칸은 받은 명함 상세의 `나도 명함 주기`와 같은 부품(`GiveCardPanel`)입니다: 나갈 명함 이름(`GET /v1/cards/suggested?activityId=`, 줄에서 `바꾸기`로 고르면 그 명함) → `명함 주기`(`POST /v1/activities/{id}/card-gifts {handle, cardId?}`, 직접 고르지 않았으면 `cardId` 없이). 건넨 뒤에는 `업무용 명함을 줬어요`와 `바꾸기`(같은 POST에 `cardId`) · `거두기`(`DELETE /v1/given-cards/{id}`, 확인). 목록은 건넨 기록 id만 주므로 명함 이름은 `GET /v1/given-cards`로 찾습니다.
+  * 409 `CONTACT_SHARE_OFF` · `CONTACT_LIST_CLOSED` · `CONTACT_SHARE_DISABLED` · `NOT_PARTICIPANT`는 목록 자리의 안내로, 404 `CONTACT_NOT_IN_LIST`는 그 줄을 빼고 토스트로 알립니다.
+  * 가짜 상태: `DEARBY_FIXTURE_SCREEN=participants`(+ `DEARBY_FIXTURE_SHARE=off|closed|empty|none`). `activityOpen`에도 `참가자` 묶음이 보입니다.
 * 그리지 않는 것: 소개 글(서버에 칸이 없음), 분야 태그(분야 화면은 서버가 없음), 내 활동에 추가 · 캘린더 연동 · 겹침 확인 · 지도(#19), 선발 결과 선택지(`statusOptions`, 내 활동).
 
 ## 프로그램 화면
