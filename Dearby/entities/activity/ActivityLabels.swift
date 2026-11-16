@@ -17,6 +17,43 @@ nonisolated enum ActivityLabels {
     }
   }
 
+  /// 날짜 소제목이 없는 목록(홈 · 발견 · 전체 목록 · 검색 결과)의 일정 줄(웹 `discoverRow`와 같은 규칙):
+  /// 모집 중은 `모집 마감 D-3`(마감을 모르면 `모집 중`), 모집 예정은 `모집 시작 12월 1일 (화) D-15`(시작을 모르면 `모집 예정`).
+  /// 남은 날은 서울 달력의 일수 차이고 24시간 이하는 `4시간 19분 후`(1시간 미만 `35분 후`)다. 시각을 모르는 마감은 23:59, 시작은 00:00으로 본다.
+  /// 모집이 끝난 활동은 nil(지난 활동 줄을 쓴다)
+  struct ScheduleLine: Hashable, Sendable {
+    let label: String
+    /// 모집 예정의 시작 날짜(`12월 1일 (화)`, 올해가 아니면 연도를 붙인다)
+    var date: String?
+    /// 남은 날 · 시간(`D-3`, `4시간 19분 후`)
+    var remaining: String?
+    /// 화면 읽기: `모집 마감 마감까지 3일`
+    let spoken: String
+  }
+
+  static func rowSchedule(_ activity: ActivitySummary, now: Date = .now) -> ScheduleLine? {
+    let status = activity.recruitmentStatus
+    guard status == .open || status == .upcoming else { return nil }
+    let left = countdown(status: status, recruitment: activity.recruitment, now: now)
+    // 이미 시작한 모집 예정(늦은 응답)은 남은 날을 쓰지 않는다
+    let remaining = left?.form == .started ? nil : left
+    if status == .open {
+      guard activity.recruitment.to != nil else {
+        return ScheduleLine(label: "모집 중", spoken: "모집 중")
+      }
+      return ScheduleLine(
+        label: "모집 마감", remaining: remaining?.text,
+        spoken: ["모집 마감", remaining?.spoken].compactMap { $0 }.joined(separator: " "))
+    }
+    guard let from = activity.recruitment.from else {
+      return ScheduleLine(label: "모집 예정", spoken: "모집 예정")
+    }
+    let date = from.day.text(.parenthesized, today: CalendarDay.today(now: now))
+    return ScheduleLine(
+      label: "모집 시작", date: date, remaining: remaining?.text,
+      spoken: ["모집 시작", date, remaining?.spoken].compactMap { $0 }.joined(separator: " "))
+  }
+
   /// 행의 장소 줄. 장소를 덮어쓰는 구분 항목이 있으면 `캠퍼스별로 달라요`(묶음이 여럿이면 `캠퍼스·트랙별로 달라요`),
   /// 없으면 활동의 짧은 장소(없으면 장소 이름, 주소)
   static func rowPlace(_ activity: ActivitySummary) -> String? {
@@ -62,9 +99,14 @@ nonisolated enum ActivityLabels {
   }
 
   /// 행 하나를 화면 읽기로 읽는 글: 제목 → 모집 → 장소 → 구분 → 조직 · 프로그램 → 종류
-  static func rowSpoken(_ activity: ActivitySummary) -> String {
+  /// `schedule`을 주면 모집 줄 대신 그 일정 줄(남은 날)을 읽는다
+  static func rowSpoken(_ activity: ActivitySummary, schedule: ScheduleLine? = nil) -> String {
     var parts = [activity.name]
-    if let recruitment = rowRecruitment(activity) { parts.append(recruitment) }
+    if let schedule {
+      parts.append(schedule.spoken)
+    } else if let recruitment = rowRecruitment(activity) {
+      parts.append(recruitment)
+    }
     if let place = rowPlace(activity) { parts.append("장소 \(place)") }
     parts += rowTrackLines(activity).map { "\($0.name) \($0.values)" }
     parts.append(hostLine(activity.program))

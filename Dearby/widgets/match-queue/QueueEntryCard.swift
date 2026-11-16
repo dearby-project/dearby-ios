@@ -27,7 +27,8 @@ struct QueueEntryCard: View {
             .dearbyText(.caption)
             .foregroundStyle(Color(.textSecondary))
         }
-        .lineLimit(1)
+        // 큰 글씨에서 제목이 `오늘의 맞…`으로 잘리지 않게 두 줄까지 둔다
+        .lineLimit(2)
         Spacer(minLength: 0)
         if isSignedIn {
           Image(systemName: "chevron.right")

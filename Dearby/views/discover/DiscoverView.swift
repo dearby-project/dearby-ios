@@ -4,7 +4,7 @@ import SwiftUI
 /// 위에서 아래로 검색 → 맞춤 대기열 카드(로그인한 회원만) → 분야로 찾기 → 곧 모집해요(시작이 가까운 순, 줄마다 "열리면 알림") → 조직.
 /// 분야를 고른 동안에는 "곧 모집해요" 자리에 "{분야} 활동"(모집 중 먼저, 이어서 모집 예정)이 오고 조직도 그 분야 것만 남는다. 다시 누르면 푼다.
 /// 지금 모집 중인 활동의 목록은 홈에 있다. 보여 줄 것이 없는 묶음은 그리지 않는다.
-/// 한 줄은 프로그램(계약의 시리즈) 하나이고 대표 회차를 홈의 활동 행 그대로 보인다. 묶음마다 처음 다섯 줄만 보이고 "모두 보기"로 그 자리에서 편다.
+/// 한 줄은 프로그램(계약의 시리즈) 하나이고 대표 회차를 홈의 활동 행 그대로 보인다(일정 줄은 남은 날: `모집 시작 12월 1일 (화) D-15`). 묶음마다 처음 다섯 줄만 보이고 "모두 보기"로 그 자리에서 편다.
 /// 검색어를 넣으면 묶음 대신 검색 결과(활동 · 시리즈 · 조직)를 보인다
 struct DiscoverView: View {
   @Environment(SessionStore.self) private var session
@@ -138,8 +138,22 @@ struct DiscoverView: View {
     case .loaded:
       DearbySectionTitleRow(title: title, sub: sub)
       let shown = showsAllLines ? feed.lines : Array(feed.lines.prefix(Self.preview))
-      lineGroups(shown.filter { $0.activity.recruitmentStatus != .upcoming }, status: .open)
-      lineGroups(shown.filter { $0.activity.recruitmentStatus == .upcoming }, status: .upcoming)
+      Section {
+        ForEach(shown) { line in
+          let isUpcoming = line.activity.recruitmentStatus == .upcoming
+          DiscoverLineRow(
+            activity: line.activity,
+            alert: isUpcoming ? line.recruitmentAlert ?? false : nil,
+            isChangingAlert: changingAlert == line.id
+          ) { toggleAlert(line.id, isOn: line.recruitmentAlert ?? false) }
+          .listRowInsets(.dearbyRow)
+          .onAppear {
+            if showsAllLines, line.id == feed.lines.last?.id {
+              Task { await feed.loadMore(using: session) }
+            }
+          }
+        }
+      }
       if showsAllLines {
         DearbyMoreFooter(state: feed.moreState, centered: true) {
           Task { await feed.retryLoadMore(using: session) }
@@ -160,33 +174,6 @@ struct DiscoverView: View {
         ForEach(0..<3, id: \.self) { index in
           ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
         }
-      }
-    }
-  }
-
-  /// 같은 모집 상태의 줄을 날짜 소제목(모집 중은 마감일, 모집 예정은 시작일)으로 묶는다(홈과 같다)
-  @ViewBuilder
-  private func lineGroups(_ lines: [DiscoverLine], status: RecruitmentStatus) -> some View {
-    let today = CalendarDay.today()
-    let alerts = Dictionary(
-      lines.map { ($0.id, $0.recruitmentAlert ?? false) }, uniquingKeysWith: { first, _ in first })
-    ForEach(ActivityLabels.groupByDay(lines.map(\.activity), status: status)) { group in
-      Section {
-        ForEach(group.items) { activity in
-          DiscoverLineRow(
-            activity: activity,
-            alert: status == .upcoming ? alerts[activity.id] ?? false : nil,
-            isChangingAlert: changingAlert == activity.id
-          ) { toggleAlert(activity.id, isOn: alerts[activity.id] ?? false) }
-          .listRowInsets(.dearbyRow)
-          .onAppear {
-            if showsAllLines, activity.id == feed.lines.last?.id {
-              Task { await feed.loadMore(using: session) }
-            }
-          }
-        }
-      } header: {
-        if let day = group.day { DearbyDayHeader(day: day, today: today) }
       }
     }
   }
@@ -239,21 +226,13 @@ struct DiscoverView: View {
     case .loaded:
       if !search.activities.isEmpty {
         DearbySectionTitleRow(title: "활동")
-        // 서버 순서(모집 중 → 모집 예정 → 지난 활동)대로, 모집 줄은 날짜 소제목으로 묶고 지난 활동은 종료 날짜 줄을 쓴다
-        searchGroups(search.activities.filter { $0.recruitmentStatus == .open }, status: .open)
-        searchGroups(
-          search.activities.filter { $0.recruitmentStatus == .upcoming }, status: .upcoming)
-        let past = search.activities.filter {
-          $0.recruitmentStatus != .open && $0.recruitmentStatus != .upcoming
-        }
-        if !past.isEmpty {
-          Section {
-            ForEach(past) { activity in
-              NavigationLink(value: ActivityDestination(activity)) {
-                ActivityRow(activity: activity, style: .past(today: today))
-              }
-              .listRowInsets(.dearbyRow)
+        // 서버 순서(모집 중 → 모집 예정 → 지난 활동) 그대로이고 줄마다 남은 날을, 지난 활동은 종료 날짜 줄을 쓴다
+        Section {
+          ForEach(search.activities) { activity in
+            NavigationLink(value: ActivityDestination(activity)) {
+              ActivityRow(activity: activity, style: .countdown(now: .now))
             }
+            .listRowInsets(.dearbyRow)
           }
         }
       }
@@ -290,25 +269,6 @@ struct DiscoverView: View {
         ForEach(0..<3, id: \.self) { index in
           ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
         }
-      }
-    }
-  }
-
-  @ViewBuilder
-  private func searchGroups(_ activities: [ActivitySummary], status: RecruitmentStatus)
-    -> some View
-  {
-    let today = CalendarDay.today()
-    ForEach(ActivityLabels.groupByDay(activities, status: status)) { group in
-      Section {
-        ForEach(group.items) { activity in
-          NavigationLink(value: ActivityDestination(activity)) {
-            ActivityRow(activity: activity)
-          }
-          .listRowInsets(.dearbyRow)
-        }
-      } header: {
-        if let day = group.day { DearbyDayHeader(day: day, today: today) }
       }
     }
   }
@@ -371,7 +331,7 @@ private struct DiscoverLineRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       NavigationLink(value: ActivityDestination(activity)) {
-        ActivityRow(activity: activity)
+        ActivityRow(activity: activity, style: .countdown(now: .now))
       }
       if let alert {
         RecruitmentAlertButton(isOn: alert, isBusy: isChangingAlert, action: onToggleAlert)

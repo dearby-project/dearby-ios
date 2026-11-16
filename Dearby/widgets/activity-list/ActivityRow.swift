@@ -40,6 +40,9 @@ struct ActivityRow: View {
   /// 지난 활동 묶음의 행은 모집 줄 · 장소 줄 · 구분 줄 없이 `활동 종료` 줄만 둔다(시안 ⑥)
   enum Style {
     case recruiting
+    /// 날짜 소제목이 없는 목록(홈 · 발견 · 전체 목록 · 검색 결과): 모집 줄 대신 남은 날을 쓴다(`모집 마감 D-3`, `모집 시작 12월 1일 (화) D-15`).
+    /// 모집이 끝난 활동은 지난 활동 모양이 된다
+    case countdown(now: Date)
     case past(today: CalendarDay)
   }
 
@@ -53,11 +56,17 @@ struct ActivityRow: View {
         if let recruitment = ActivityLabels.rowRecruitment(activity) {
           DearbyMetaLine(systemImage: "calendar", value: recruitment)
         }
-        if let place = ActivityLabels.rowPlace(activity) {
-          DearbyMetaLine(systemImage: "mappin", label: "장소", value: place)
-        }
-        ForEach(ActivityLabels.rowTrackLines(activity)) { line in
-          DearbyMetaLine(systemImage: line.symbol, label: line.name, value: line.values)
+        placeAndTracks
+      case .countdown(let now):
+        if let schedule = ActivityLabels.rowSchedule(activity, now: now) {
+          DearbyMetaLine(
+            systemImage: "calendar", label: schedule.label, value: schedule.date ?? "",
+            accent: schedule.remaining)
+          placeAndTracks
+        } else if let end = ActivityLabels.pastEndLine(
+          activity, today: CalendarDay.today(now: now))
+        {
+          DearbyMetaLine(systemImage: "calendar", value: end)
         }
       case .past(let today):
         if let end = ActivityLabels.pastEndLine(activity, today: today) {
@@ -71,9 +80,25 @@ struct ActivityRow: View {
 }
 
 extension ActivityRow {
+  @ViewBuilder
+  fileprivate var placeAndTracks: some View {
+    if let place = ActivityLabels.rowPlace(activity) {
+      DearbyMetaLine(systemImage: "mappin", label: "장소", value: place)
+    }
+    ForEach(ActivityLabels.rowTrackLines(activity)) { line in
+      DearbyMetaLine(systemImage: line.symbol, label: line.name, value: line.values)
+    }
+  }
+
   fileprivate var spoken: String {
     switch style {
     case .recruiting: ActivityLabels.rowSpoken(activity)
+    case .countdown(let now):
+      if let schedule = ActivityLabels.rowSchedule(activity, now: now) {
+        ActivityLabels.rowSpoken(activity, schedule: schedule)
+      } else {
+        ActivityLabels.pastRowSpoken(activity, today: CalendarDay.today(now: now))
+      }
     case .past(let today): ActivityLabels.pastRowSpoken(activity, today: today)
     }
   }

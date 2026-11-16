@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 홈 탭의 루트(시안 ① ②, 계약 02 "홈의 오늘과 내 활동"): 큰 제목 `홈` 아래 빠른 단추, "내 활동"(로그인 필요, 서버 상태 순),
 /// "지원할 수 있는 활동"(계약의 "지금 모집 중": 마감이 가까운 순 다섯 줄과 모두 보기) 묶음을 이 순서로 늘 제목과 함께 보인다.
-/// 모집 예정인 활동은 발견 탭의 "곧 모집해요"에 있다. 지원할 수 있는 활동은 마감 날짜 소제목(서울 날짜)으로 묶고 아래로 당겨 둘을 다시 받는다.
+/// 모집 예정인 활동은 발견 탭의 "곧 모집해요"에 있다. 지원할 수 있는 활동의 줄은 남은 날을 쓴다(`모집 마감 D-3`, 서울 날짜 기준). 아래로 당겨 둘을 다시 받는다.
 /// 공개 목록의 행을 누르면 활동 상세로 줌 전환으로 간다(내 활동 행은 같은 활동이 공개 목록에도 있을 수 있어 기본 push).
 ///
 /// 비는 경우: 묶음마다 한 줄 빈 표시를 둔다(전체 빈 상태는 없다). 로그아웃 상태의 내 활동도 같은 빈 표시이고 로그인 안내는 맞춤 대기열 카드가 맡는다(시안 ②).
@@ -88,8 +88,7 @@ struct HomeView: View {
   }
 
   private var content: some View {
-    let today = CalendarDay.today()
-    return List {
+    List {
       Group {
         quickButtons
         // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 내 활동이 하나도 없을 때만 함께 보인다(로그아웃 상태의 로그인 안내 포함)
@@ -97,7 +96,7 @@ struct HomeView: View {
           queueEntry
         }
         mySections
-        openSections(today: today)
+        openSections()
       }
       // 줄의 면도 화면 바탕색이다(시스템 기본은 다크에서 순검정이라 바탕과 어긋난다)
       .dearbyRowSurface()
@@ -117,20 +116,16 @@ struct HomeView: View {
   /// 지원할 수 있는 활동(계약의 "지금 모집 중", `GET /v1/discover/activities?recruitmentStatus=OPEN&size=5`): 프로그램마다 대표 회차 한 줄을
   /// 마감이 가까운 순으로 다섯 줄까지 보이고, 더 있으면 "모두 보기"가 전체 목록 화면을 연다
   @ViewBuilder
-  private func openSections(today: CalendarDay) -> some View {
+  private func openSections() -> some View {
     let title = "지원할 수 있는 활동"
     DearbySectionTitleRow(title: title, sub: "마감이 가까운 순")
     switch open.status {
     case .loaded where open.lines.isEmpty:
       Section { DearbyEmptyLine(text: "아직 모집 중인 활동이 없어요", systemImage: "tray") }
     case .loaded:
-      ForEach(ActivityLabels.groupByDay(open.activities, status: .open)) { group in
-        Section {
-          ForEach(group.items) { activity in
-            row(activity)
-          }
-        } header: {
-          if let day = group.day { DearbyDayHeader(day: day, today: today) }
+      Section {
+        ForEach(open.activities) { activity in
+          row(activity)
         }
       }
       if open.totalCount > open.lines.count {
@@ -203,7 +198,7 @@ struct HomeView: View {
 
   private func row(_ activity: ActivitySummary) -> some View {
     NavigationLink(value: ActivityDestination(activity, zooms: true)) {
-      ActivityRow(activity: activity)
+      ActivityRow(activity: activity, style: .countdown(now: .now))
         .matchedTransitionSource(id: activity.id, in: zoomSource)
     }
     .listRowInsets(.dearbyRow)
