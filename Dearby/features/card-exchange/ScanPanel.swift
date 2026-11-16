@@ -53,10 +53,15 @@ struct ScanPanel: View {
       }
       .accessibilityLabel("카메라")
       .accessibilityHint("상대의 QR을 비추면 읽어요")
-      Text(model.errorMessage ?? "상대의 QR을 네모 안에 비춰 주세요")
-        .dearbyText(.caption)
-        .foregroundStyle(model.errorMessage == nil ? Color(.textSecondary) : Color(.danger))
-        .multilineTextAlignment(.center)
+      Text(
+        model.isReceiving
+          ? "명함을 받고 있어요" : model.errorMessage ?? "상대의 QR을 네모 안에 비춰 주세요"
+      )
+      .dearbyText(.caption)
+      .foregroundStyle(
+        model.errorMessage == nil || model.isReceiving ? Color(.textSecondary) : Color(.danger)
+      )
+      .multilineTextAlignment(.center)
     case .authorized:
       notice(title: "이 기기에서는 카메라를 쓸 수 없어요", detail: "상대가 내 QR을 찍으면 내 명함을 줄 수 있어요")
     case .notDetermined:

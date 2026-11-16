@@ -75,9 +75,9 @@ nonisolated enum CardExchangeFailure {
       case (_, "PROFILE_NOT_FOUND"): return "프로필을 만든 뒤 명함을 받을 수 있어요"
       case (_, "CARD_NOT_FOUND"): return "고른 명함을 찾을 수 없어요. 명함을 다시 골라 주세요"
       case (429, _): return "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요"
-      default: return "명함을 받지 못했어요. 잠시 뒤 다시 시도해 주세요"
+      default: return "명함을 받지 못했어요. 다시 시도해 주세요"
       }
-    default: return "명함을 받지 못했어요. 잠시 뒤 다시 시도해 주세요"
+    default: return "명함을 받지 못했어요. 다시 시도해 주세요"
     }
   }
 }

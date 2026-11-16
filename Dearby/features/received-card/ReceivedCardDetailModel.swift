@@ -17,6 +17,8 @@ final class ReceivedCardDetailModel {
   private(set) var status: Status
   private(set) var isWorking = false
   var failure: String?
+  /// 주기 · 바꾸기 · 거두기가 끝났을 때 토스트로 알릴 글
+  var notice: String?
   /// "나도 명함 주기"로 나갈 명함: 서버가 먼저 골라 둘 명함(`GET /v1/cards/suggested`)이고, 고르기 시트에서 바꾸면 그 명함이다
   private(set) var cardToGive: ProfileCard?
   /// 고르기 시트에서 직접 골랐다(그때만 `cardId`를 보낸다. 아니면 서버가 고르게 본문 없이 보낸다)
@@ -90,6 +92,7 @@ final class ReceivedCardDetailModel {
     guard !isWorking else { return }
     isWorking = true
     let body = GiveCardBody(cardId: didChooseCard ? cardToGive?.id : nil)
+    let wasGiven = card?.givenCard != nil
     Task {
       defer { isWorking = false }
       do {
@@ -97,6 +100,7 @@ final class ReceivedCardDetailModel {
           APIRequest(method: .put, path: "/v1/received-cards/\(id)/given-card", body: body))
         status = .loaded(updated)
         onChange?(updated)
+        notice = wasGiven ? "건넨 명함을 바꿨어요" : "\(updated.profile.name)님에게 명함을 줬어요"
       } catch SessionError.signedOut {
       } catch is CancellationError {
       } catch APIError.transport {
@@ -136,6 +140,7 @@ final class ReceivedCardDetailModel {
       }
       isWorking = false
       didChooseCard = false
+      notice = "건넨 명함을 거뒀어요"
       await load(using: session)
     }
   }

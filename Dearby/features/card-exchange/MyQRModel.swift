@@ -215,9 +215,9 @@ final class MyQRModel {
   private func watch(until deadline: Date, using session: SessionStore) async throws {
     var polls = 0
     while true {
-      // 방금 찍은 사람이 명함을 줬는지는 새 코드의 상태로 알 수 없어 10초쯤마다 받은 명함 목록을 다시 읽게 한다
+      // 방금 찍은 사람이 명함을 줬는지는 새 코드의 상태로 알 수 없어 5초쯤마다 받은 명함 목록을 다시 읽게 한다
       polls += 1
-      if polls % 4 == 0, let redeemed, redeemed.receivedCardId == nil { onRedeemed?() }
+      if polls % 2 == 0, let redeemed, redeemed.receivedCardId == nil { onRedeemed?() }
       let left = deadline.timeIntervalSinceNow
       if left > 0 {
         try await Task.sleep(for: min(Self.pollInterval, .seconds(left)))

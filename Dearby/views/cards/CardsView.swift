@@ -274,7 +274,7 @@ struct CardsView: View {
       ReceivedCardDetailView(
         id: id,
         initial: exchanged?.id == id ? exchanged : received.items.first { $0.id == id },
-        store: received)
+        store: received, announcesReceipt: exchanged?.id == id)
     case .myCards:
       MyCardsView()
     case .editCard(let card):
