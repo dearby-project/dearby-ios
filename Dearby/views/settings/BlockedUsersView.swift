@@ -10,7 +10,7 @@ struct BlockedUsersView: View {
   var body: some View {
     ScrollView {
       VStack(spacing: 0) {
-        Text("차단한 사람과는 명함을 주고받을 수 없고 참가자 목록에서 서로 보이지 않아요. 차단해도 상대에게 알리지 않아요")
+        Text("차단한 사람과는 서로 명함을 주고받을 수 없고, 참가자 목록에서 서로 보이지 않아요. 상대에게는 알리지 않아요")
           .dearbyText(.caption)
           .foregroundStyle(Color(.textSecondary))
           .frame(maxWidth: .infinity, alignment: .leading)

@@ -11,6 +11,7 @@ struct PublicProfileView: View {
   @State private var store: PublicProfileStore
   @State private var toast: ToastMessage?
   @State private var blocking: BlockTarget?
+  @State private var reporting: BlockTarget?
 
   init(handle: String) {
     _store = State(initialValue: PublicProfileStore(handle: handle))
@@ -67,7 +68,7 @@ struct PublicProfileView: View {
           Menu {
             BlockMenuButton(
               target: target, isBlocked: blocks.isBlocked(target.handle),
-              onBlock: { blocking = $0 },
+              onReport: { reporting = $0 }, onBlock: { blocking = $0 },
               onUnblock: { blocks.unblock($0, using: session, toast: $toast) })
           } label: {
             Label("더 보기", systemImage: "ellipsis")
@@ -76,7 +77,7 @@ struct PublicProfileView: View {
         }
       }
     }
-    .blockConfirmation($blocking, toast: $toast)
+    .blockConfirmation($blocking, reporting: $reporting, toast: $toast)
     .dearbyToast($toast)
     .refreshable { await store.load(using: session) }
     .task { await store.load(using: session) }

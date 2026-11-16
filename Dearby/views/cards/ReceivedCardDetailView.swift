@@ -21,6 +21,7 @@ struct ReceivedCardDetailView: View {
   @State private var didAnnounce = false
   @State private var toast: ToastMessage?
   @State private var blocking: BlockTarget?
+  @State private var reporting: BlockTarget?
 
   private enum DetailSheet: String, Identifiable {
     case memo, activity, card
@@ -79,7 +80,7 @@ struct ReceivedCardDetailView: View {
           Menu {
             BlockMenuButton(
               target: target, isBlocked: blocks.isBlocked(target.handle),
-              onBlock: { blocking = $0 },
+              onReport: { reporting = $0 }, onBlock: { blocking = $0 },
               onUnblock: { blocks.unblock($0, using: session, toast: $toast) })
           } label: {
             Label("더 보기", systemImage: "ellipsis")
@@ -88,15 +89,24 @@ struct ReceivedCardDetailView: View {
         }
       }
     }
-    .blockConfirmation($blocking, toast: $toast)
+    .blockConfirmation($blocking, reporting: $reporting, toast: $toast)
     .dearbyToast($toast)
     .refreshable { await model.load(using: session) }
     .task {
       model.onChange = { store.apply($0) }
       #if DEBUG
-        // 차단하기 확인을 바로 띄운다(`DEARBY_FIXTURE_BLOCK=confirm`)
-        if DebugFixtures.value("BLOCK") == "confirm", let card = model.card {
-          blocking = BlockTarget(handle: card.profile.handle, name: card.profile.name)
+        // 차단하기 확인(`DEARBY_FIXTURE_BLOCK=confirm`), 신고 뒤 차단 묻기(`afterReport`), 신고 시트(`report`)를 바로 띄운다
+        if let card = model.card {
+          let target = BlockTarget(handle: card.profile.handle, name: card.profile.name)
+          switch DebugFixtures.value("BLOCK") {
+          case "confirm": blocking = target
+          case "afterReport":
+            var next = target
+            next.followsReport = true
+            blocking = next
+          case "report": reporting = target
+          default: break
+          }
         }
       #endif
       if announcesReceipt, !didAnnounce, let name = model.card?.profile.name {
