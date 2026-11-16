@@ -12,6 +12,7 @@ struct RootView: View {
   @Environment(CardsStore.self) private var cards
   @State private var quickActions = QuickActionInbox.shared
   @State private var links = LinkInbox.shared
+  @State private var claims: GuestClaimCoordinator?
   @AppStorage(ThemeMode.storageKey) private var themeMode = ThemeMode.system
   /// 로그인 시트가 화면에 있는 동안(닫히는 중 포함). 두 시트가 겹쳐 뜨지 않게 한다
   @State private var isLoginSheetOnScreen = false
@@ -50,6 +51,15 @@ struct RootView: View {
     .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
       if let url = activity.webpageURL { router.open(url) }
     }
+    // 웹에서 받아 둔 명함 옮기기(`/claim#<코드>`): 로그인 · 프로필 만들기를 거쳐 옮긴다
+    .onChange(of: router.incomingClaim?.id, initial: true) {
+      guard router.incomingClaim != nil else { return }
+      let coordinator =
+        claims ?? GuestClaimCoordinator(router: router, session: session, profile: profile)
+      claims = coordinator
+      coordinator.start(openLogin: openLogin)
+    }
+    .environment(\.claimNotice, router.claimNotice)
     .onChange(of: links.pending, initial: true) { _, url in
       guard let url else { return }
       links.pending = nil

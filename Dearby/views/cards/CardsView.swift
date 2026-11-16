@@ -27,6 +27,7 @@ struct CardsView: View {
   @Environment(\.qrExchangeRequest) private var qrExchangeRequest
   @Environment(\.incomingExchange) private var incomingExchange
   @Environment(\.consumeIncomingExchange) private var consumeIncomingExchange
+  @Environment(\.claimNotice) private var claimNotice
 
   @State private var path: [CardsRoute] = []
   #if DEBUG
@@ -155,6 +156,13 @@ struct CardsView: View {
     }
     // 링크로 받은 교환 코드: 로그인했고 프로필이 있을 때 확인 시트를 띄운다(그 전에는 로그인 · 프로필 만들기가 먼저다)
     .onChange(of: incomingKey, initial: true) { receiveIncomingExchange() }
+    // 웹에서 받아 둔 명함을 옮기는 중 · 옮긴 뒤: 탭의 첫 화면에서 알리고, 끝나면 받은 명함 목록을 새로 읽는다
+    .onChange(of: claimNotice, initial: true) { _, notice in
+      guard let notice else { return }
+      path = []
+      if let text = notice.text { toast = ToastMessage(text) }
+      if notice.isFinished { Task { await received.load(using: session) } }
+    }
     .onChange(of: cards.cards) { _, list in
       qr.sync(with: list)
     }

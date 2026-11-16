@@ -92,7 +92,7 @@ struct MyQRPanel: View {
       Button("거두기", role: .destructive, action: onWithdraw)
     } message: {
       Text(
-        "거두면 \(model.redeemed?.person.map { "\($0.name)님에게는" } ?? "상대에게는") 공개 프로필만 보여요. 이미 본 내용은 되돌릴 수 없어요"
+        "거두면 \(model.redeemed?.person.map { "\($0.name)님에게는" } ?? (model.redeemed?.isGuest == true ? "그 사람에게는" : "상대에게는")) 공개 프로필만 보여요. 이미 본 내용은 되돌릴 수 없어요"
       )
     }
     .onChange(of: model.redeemed.map(Self.redeemedTitle)) { _, title in
@@ -161,6 +161,7 @@ struct MyQRPanel: View {
 
   /// 찍히면 `○○님이 내 명함을 받았어요`, 그 뒤 그 사람이 "나도 명함 주기"를 하면 `○○님이 명함을 줬어요`
   private static func redeemedTitle(_ redeemed: MyQRModel.Redeemed) -> String {
+    if redeemed.isGuest { return "가입하지 않은 사람이 내 명함을 받았어요" }
     let name = redeemed.person.map { "\($0.name)님이" } ?? "누군가"
     return redeemed.gaveBack ? "\(name) 명함을 줬어요" : "\(name) 내 명함을 받았어요"
   }
@@ -181,7 +182,8 @@ struct MyQRPanel: View {
   private func redeemedCard(_ redeemed: MyQRModel.Redeemed) -> some View {
     HStack(alignment: .top, spacing: 12) {
       DearbyAvatar(
-        name: redeemed.person?.name ?? "", imageURL: URL.web(redeemed.person?.imageUrl),
+        name: redeemed.person?.name ?? (redeemed.isGuest ? "?" : ""),
+        imageURL: URL.web(redeemed.person?.imageUrl),
         diameter: 40, style: .innerTitle)
       VStack(alignment: .leading, spacing: 8) {
         Text(Self.redeemedTitle(redeemed))

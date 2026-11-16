@@ -14,4 +14,6 @@ extension EnvironmentValues {
   /// 링크(`https://<웹>/x#<코드>`)로 받은 교환 코드. 명함 탭이 확인 시트를 띄운 뒤 `consumeIncomingExchange`로 비운다
   @Entry var incomingExchange: IncomingExchange?
   @Entry var consumeIncomingExchange = PresentAction {}
+  /// 받아 둔 명함 옮기기의 진행과 결과. 명함 탭이 토스트로 보이고, 끝나면 받은 명함 목록을 새로 읽는다
+  @Entry var claimNotice: ClaimNotice?
 }
