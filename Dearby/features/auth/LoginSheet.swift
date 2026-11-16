@@ -43,7 +43,8 @@ struct LoginSheet: View {
 
   var body: some View {
     NavigationStack {
-      VStack(spacing: 12) {
+      // 칸 높이 44 안에 보이는 면이 40이라 보이는 간격은 12다
+      VStack(spacing: 8) {
         if !model.disabled.contains(.apple) {
           appleButton
         }
@@ -121,6 +122,8 @@ struct LoginSheet: View {
     .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
     .frame(height: signInButtonHeight)
     .clipShape(.capsule)
+    // 다른 두 버튼과 같은 칸 높이(시스템 버튼이라 누르는 자리는 보이는 40 그대로다)
+    .frame(height: signInButtonSlotHeight)
     .disabled(model.appleNonce == nil)
   }
 

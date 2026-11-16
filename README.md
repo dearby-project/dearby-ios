@@ -347,6 +347,7 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 * 서버가 꺼 둔 제공자(503 `PROVIDER_DISABLED`)는 그 버튼을 숨깁니다. Apple은 nonce를 받을 때, Google은 누른 뒤 nonce를 받을 때, 디스코드는 마지막 로그인 요청에서 압니다.
 * 디스코드 · GitHub: 돌아온 주소는 scheme · `state`(요청마다 32바이트 무작위) · `iss`(있을 때만, RFC 9207)를 확인하고 맞지 않으면 버립니다. `error=access_denied`와 브라우저 시트의 취소는 안내 없이 끝냅니다. 콜백 scheme은 `ASWebAuthenticationSession`이 직접 받으므로 Info.plist에 등록하지 않습니다. 브라우저 세션은 시스템 기본(비임시)이라 제공자 로그인 쿠키를 공유하고, 열 때마다 "로그인하기 위해 … 사용하려고 합니다" 시스템 확인이 뜹니다.
 * Google SDK: 취소(`GIDSignInError.canceled`)는 안내 없이 끝냅니다. SDK가 키체인에 남기는 Google 인증 상태는 서버에 ID 토큰만 보내므로 받은 즉시 `signOut()`으로 지웁니다. 옛 방식의 `prompt=select_account`는 SDK에 넣을 방법이 없어서, 로그아웃 뒤 계정 고르기가 어떻게 뜨는지는 실기기 확인 전입니다.
+* 로그인 버튼 셋은 보이는 높이 40의 캡슐이고 한 칸은 44입니다(누르는 자리. 시스템 Apple 버튼만 보이는 40 그대로). 높이가 40인 까닭: Apple 지침(HIG "Sign in with Apple")이 제목 크기를 버튼 높이의 43%로 정해서, 40이어야 Apple 버튼의 글자가 Google · 디스코드의 17pt와 같은 크기가 됩니다(56일 때는 Apple만 24pt쯤). Apple 버튼을 Pretendard로 직접 그리려면 Apple Design Resources의 공식 로고 자산이 있어야 하고(직접 만든 로고 · SF Symbol은 지침이 허용하지 않음), 그 파일이 `secrets/apple-logo/`에 오면 바꿉니다.
 * Google · 디스코드 버튼은 각 회사 지침의 로고와 행동 문구를 씁니다. Google "G"는 Google이 공개한 [signin-assets.zip](https://developers.google.com/identity/branding-guidelines)의 `PNG @4x` 라이트 · 다크 버튼에서 G 영역 80×80만 잘라 낸 그림(옛 모노레포 `shared/assets/prototype/google-sign-in`과 같은 파일, SHA-256 라이트 `232f08aa…1fd2da` · 다크 `778712f3…eacd14`)이고 모서리에 바탕색이 들어 있어 버튼 바탕은 라이트 #FFFFFF · 다크 #131314만 씁니다. 디스코드 심볼은 디자인 시스템 `icons.ts`의 `discord` 경로(디스코드 브랜드 페이지 공식 심볼)를 그대로 옮긴 단색 SVG이고 블러플 바탕 위에 흰색으로 그립니다.
 
 ### 세션과 토큰

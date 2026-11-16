@@ -1,7 +1,11 @@
 import SwiftUI
 
-/// 로그인 버튼 높이. Apple 버튼과 같은 줄 맞춤으로 셋 모두 같은 높이의 캡슐이다
-let signInButtonHeight: CGFloat = 56
+/// 로그인 버튼의 보이는 높이. 셋 모두 같은 높이의 캡슐이다.
+/// Apple 지침(HIG "Sign in with Apple")은 제목 크기를 버튼 높이의 43%로 정해서, 높이 40이면 시스템 Apple 버튼의 글자가
+/// Google · Discord의 17pt와 같은 크기로 그려진다(56일 때는 Apple만 24pt쯤으로 컸다)
+let signInButtonHeight: CGFloat = 40
+/// 버튼 한 칸의 높이(누르는 자리). 보이는 면은 이 안에서 가운데에 놓인다
+let signInButtonSlotHeight: CGFloat = 44
 
 /// Google 로그인 버튼(Google 브랜드 지침): 공식 "G"(asset `GoogleG`, 출처는 README "로그인")와 행동 문구.
 /// 테두리 없는 지침의 중립 버튼(#F2F2F2 바탕 · #1F1F1F 글자)을 라이트 · 다크 모두 쓴다(다크의 흰 Apple 버튼과 맞춘다).
@@ -53,7 +57,9 @@ private struct SignInButtonStyle: ButtonStyle {
       .foregroundStyle(foreground)
       .frame(maxWidth: .infinity, minHeight: signInButtonHeight)
       .background(background, in: .capsule)
-      .contentShape(.capsule)
+      // 보이는 면은 40이고 누르는 자리는 위아래로 44까지 넓힌다
+      .frame(minHeight: signInButtonSlotHeight)
+      .contentShape(.rect)
       .opacity(configuration.isPressed || !isEnabled ? 0.6 : 1)
   }
 }
