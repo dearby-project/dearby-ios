@@ -1,6 +1,6 @@
 # dearby-ios
 
-Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 프로필 수정 · 프로젝트 · 설정 · 다른 사람 프로필(교환 전) · 홈 탭(모집 목록)과 활동 상세 · 프로그램 화면 · 조직 화면이 있고 발견 · 명함 탭 안의 화면은 아직 없습니다.
+Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 프로필 수정 · 프로젝트 · 설정 · 다른 사람 프로필(교환 전) · 홈 탭(모집 목록)과 활동 상세 · 프로그램 화면 · 조직 화면 · 명함 탭(내 QR · 찍기 · 받은 명함 · 내 명함 관리)이 있고 발견 탭 안의 화면은 아직 없습니다.
 
 ## 실행
 
@@ -30,7 +30,7 @@ open Dearby.xcodeproj
 
 ## 설정 값
 
-빌드 설정은 `Dearby.xcodeproj`에 있습니다. Info.plist는 빌드 설정으로 만들고(`GENERATE_INFOPLIST_FILE`) 배열이라 빌드 설정으로 못 적는 항목(URL 스킴 · 글꼴 · 서버 주소 치환 · 로컬 네트워크)만 `Config/Info.plist`를 합칩니다(`INFOPLIST_FILE`).
+빌드 설정은 `Dearby.xcodeproj`에 있습니다. Info.plist는 빌드 설정으로 만들고(`GENERATE_INFOPLIST_FILE`) 배열이라 빌드 설정으로 못 적는 항목(URL 스킴 · 글꼴 · 서버 주소 치환 · 로컬 네트워크 · 앱 아이콘 바로가기)과 카메라 권한 문구만 `Config/Info.plist`를 합칩니다(`INFOPLIST_FILE`).
 
 | 항목 | 값 | 이유 |
 | --- | --- | --- |
@@ -42,6 +42,8 @@ open Dearby.xcodeproj
 | 개발 언어 | 한국어(`ko`) | 한국어 앱이라 원본 언어를 한국어로 둔다 |
 | 서버 주소 | Debug는 로컬, Release는 운영 | [서버 주소](#서버-주소) |
 | URL 스킴 | `dearby` | [딥 링크](#딥-링크) |
+| 카메라 권한 문구 | `NSCameraUsageDescription`(`Config/Info.plist`): `상대의 QR을 찍어 명함을 교환할 때 카메라를 써요.` | [명함 탭](#명함-탭)의 찍기 |
+| 앱 아이콘 바로가기 | `UIApplicationShortcutItems`(`Config/Info.plist`): `QR 교환` | [명함 탭](#명함-탭) |
 | Sign in with Apple | `Config/Dearby.entitlements`(`CODE_SIGN_ENTITLEMENTS`) | [로그인](#로그인) |
 | 로그인 client id | `DEARBY_GOOGLE_CLIENT_PREFIX` · `DEARBY_DISCORD_CLIENT_ID`(xcconfig) | [로그인](#로그인) |
 | App Store 앱 id | `DEARBY_APP_STORE_ID`(xcconfig, 지금 비어 있음) | [설정 화면](#설정-화면) |
@@ -87,13 +89,16 @@ SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. �
 Config/             서버 주소 · 로그인 · GitHub client id(Debug·Release xcconfig), 부분 Info.plist(URL 스킴·글꼴·설정 값 치환·로컬 네트워크), entitlements(Sign in with Apple). 앱 리소스가 아니다
 Dearby.xcodeproj/   프로젝트. Dearby 폴더를 통째로 앱 타깃에 연결한다(폴더 동기화)
 Dearby/
-  app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink)
-  views/            탭 루트 화면 네 개(home·discover·cards·profile). 발견 · 명함은 빈 자리이고 home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), program에 프로그램 화면(ProgramDetailView · 머리 ProgramHeadView)과 상세 도착지 셋을 한 번에 다는 `dearbyDetailDestinations`(DetailDestinations), organization에 조직 화면(OrganizationDetailView · 머리 OrganizationHeadView · 프로그램 행과 하위 조직 행 OrganizationRows), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), profile-job에 직업 화면(ProfileJobView), settings에 설정 화면들
+  app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink), 앱 아이콘 바로가기(QuickAction: 장면 대리자와 눌린 바로가기를 맡아 두는 곳)
+  views/            탭 루트 화면 네 개(home·discover·cards·profile). 발견은 빈 자리이고 cards에 명함 탭(CardsView: 내 QR · 찍기 · 받은 명함 목록)·받은 명함 상세(ReceivedCardDetailView)·내 명함 관리(MyCardsView), home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), program에 프로그램 화면(ProgramDetailView · 머리 ProgramHeadView)과 상세 도착지 셋을 한 번에 다는 `dearbyDetailDestinations`(DetailDestinations), organization에 조직 화면(OrganizationDetailView · 머리 OrganizationHeadView · 프로그램 행과 하위 조직 행 OrganizationRows), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), profile-job에 직업 화면(ProfileJobView), settings에 설정 화면들
   widgets/
     activity-list/  활동 목록 행(ActivityRow, 모집 줄을 쓰는 모양과 지난 활동 모양)과 불러오는 중 자리 표시 행(ActivityRowPlaceholder). 홈 · 프로그램 화면이 행을, 조직 화면이 자리 표시 행을 쓴다
     profile-header/ 프로필 머리(ProfileHeaderSection: 이름 · 소개 · 로고 줄)와 이메일 · 전화 묶음(ProfileContactSection). 내 프로필과 다른 사람 프로필이 함께 쓴다
     projects/       프로젝트 묶음(ProjectListSection · 줄 ProjectRow)과 읽기 전용 상세(ProjectDetailView)
   features/
+    card-exchange/  내 QR의 코드 흐름(MyQRModel)과 패널(MyQRPanel)·찍기(ScanPanel · ScanModel · 확인 시트 ExchangeConfirmSheet)·카메라 QR 읽기(QRScannerView)·건넬 명함 고르기(CardPickerSheet · 줄 CardSummaryRow)·만난 곳 고르기(MetActivityPickerSheet)·QR 교환을 여는 환경 값(QRExchangeAction)
+    edit-card/      명함 만들기 · 고치기 · 지우기(CardEditView · CardEditModel)
+    received-card/  받은 명함 하나의 상태와 메모 · 만난 활동 고치기 · 빼기(ReceivedCardDetailModel)·메모 시트(ReceivedCardMemoSheet)
     auth/           로그인 시트(LoginSheet)·제공자 버튼·Google(SDK) · 디스코드(WebSignIn) 흐름·client id(SignInProviderConfig)
     create-profile/ 처음 프로필 만들기 시트(CreateProfileSheet)
     change-handle/  핸들 바꾸기 시트(ChangeHandleSheet)
@@ -103,6 +108,7 @@ Dearby/
     inquiry/        지원팀 문의 시트(InquirySheet)
     theme-mode/     화면 모드 값(ThemeMode)
   entities/
+    card/           내 명함 목록 상태(CardsStore)·명함 모델과 요청 본문(CardModels)·명함에 담을 수 있는 항목 만들기(CardItemCatalog)·받은 명함 모델(ReceivedCardModels)과 목록 상태(ReceivedCardsStore)·미리보기용 가짜 데이터(ReceivedCardSamples)·QR 교환 모델 · QR 주소 · 실패 문구(CardExchangeModels)
     classification/ 직무 · 직급 분류 나무 모델(ClassificationModels)·나무 불러오기(ClassificationTreeStore)·이름 · 별칭 검색(ClassificationSearch)·조직에서 쓸 직급(OrganizationRankStore)
     activity/       공개 활동 목록 상태(ActivityFeedStore: 홈은 모집 상태별, 프로그램 화면은 `programId`로 100개씩)·상세 상태(ActivityDetailStore)·응답 모델(ActivityModels)·행 · 머리 글과 날짜 묶기 · 남은 시간(ActivityLabels)·상세로 가는 값(ActivityDestination)·머리 값(ActivityHead)
     organization/   조직 응답 모델(OrganizationModels: 조직 · 요약 · 쪽)·조직 이름 검색(OrganizationSearch)·조직 화면으로 가는 값(OrganizationDestination)·하위 조직 상태(OrganizationChildrenStore)·썸네일(OrganizationThumbnail). 프로그램이 조직을 참조하고 조직은 프로그램을 모른다
@@ -112,8 +118,8 @@ Dearby/
     project/        내 프로젝트 목록 상태(ProjectsStore)·모델(ProjectModels)·폼 값과 요청 본문(ProjectEdit)·조회(ProjectLookups)·GitHub 저장소 목록(GitHubRepositoryCatalog)·기여 수 세기(ContributionCounter)·실패 문구(ProjectFailure)·글(ProjectLabels)·줄 내용(ProjectRowLabels)·관련 앱 아이콘(RelatedAppIcon)
   shared/
     api/            서버 주소(AppConfig)·API 클라이언트(APIClient)·오류(APIError, ProblemDetail)·불러오기 실패 문구(LoadFailure)
-    lib/            바깥으로 여는 웹 주소 검사(WebURL, 링크 줄의 호스트 `displayHost` 포함)·유니코드 문자 수로 자르기(StringClamp)·OAuth 인가 요청(OAuthAuthorization)과 인증 브라우저로 코드 받기(WebAuthorize)·연 · 월(YearMonth)·서울 달력의 날짜와 시각(CalendarDay · ClockTime)
-    ui/             목록 묶음(DearbyGroup: 선 묶음 · 줄 · 라디오 DearbyRadio)·글자 계층과 줄 간격(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·채움 버튼 모양(DearbyButton)·배지(DearbyBadge)·목록 틀과 고정 CTA(DearbyList)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)·`#RRGGBB` 색(HexColor)·메타 줄(DearbyMetaLine)·로고 또는 첫 글자 썸네일(DearbyLogoTile)·개수 줄(DearbyCountLine)·태그 칩(DearbyTagChips)·바깥 링크 줄(DearbyLinkRow)·목록 큰 제목 · 날짜 소제목 · 실패 줄 · 이어 받기 줄(DearbyListRows)
+    lib/            바깥으로 여는 웹 주소 검사(WebURL, 링크 줄의 호스트 `displayHost` 포함)·유니코드 문자 수로 자르기(StringClamp)·OAuth 인가 요청(OAuthAuthorization)과 인증 브라우저로 코드 받기(WebAuthorize)·연 · 월(YearMonth)·서울 달력의 날짜와 시각(CalendarDay · ClockTime)·화면 밝기 올렸다 되돌리기(ScreenBrightness)
+    ui/             목록 묶음(DearbyGroup: 선 묶음 · 줄 · 라디오 DearbyRadio)·글자 계층과 줄 간격(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·채움 버튼 모양(DearbyButton)·배지(DearbyBadge)·목록 틀과 고정 CTA(DearbyList)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)·`#RRGGBB` 색(HexColor)·메타 줄(DearbyMetaLine)·로고 또는 첫 글자 썸네일(DearbyLogoTile)·개수 줄(DearbyCountLine)·태그 칩(DearbyTagChips)·바깥 링크 줄(DearbyLinkRow)·목록 큰 제목 · 날짜 소제목 · 실패 줄 · 이어 받기 줄(DearbyListRows)·QR 그림(DearbyQRCode)
     assets/fonts/   Pretendard 글꼴과 라이선스
   Assets.xcassets   색 역할(Any·Dark)·강조 색·앱 아이콘·로그인 버튼 로고(GoogleG·DiscordSymbol)·서비스 로고(Logo…)
 ```
@@ -146,6 +152,30 @@ Dearby/
 * 내 활동 행(`MyActivityRow`, 시안 ①): 서버 `GET /v1/my-activities`의 응답 하나(`MyActivity`)로 그립니다. 왼쪽 열 끝에 상태 글리프 줄(원 글리프 + 이름: 찜 빈 원 회색 · 선발 중 반 찬 원 호박색 · 대기 중 고리와 점 청록 · 참여 중 꽉 찬 원 청록 · 끝남 꽉 찬 원 회색)을 둡니다. 선발 중의 이름은 앞서 승인 대기(앱 참여 신청이 `PENDING`), 모집 마감 전이면 `지원`, 아니면 `currentStageId` 일정의 제목, 없으면 `선발 중`입니다. 글 열은 다음 일정 줄(`next`: 굵은 라벨 `모집 시작` · `마감` · 일정 제목 · `활동 시작` · `종료` + 청록 값)과 장소 줄입니다. 값은 24시간이 넘게 남으면 서울 달력의 일수 차 `D-5`, 이하면 `4시간 19분 후`(1시간 미만 `35분 후`), 이미 시작한 일정은 `진행 중`입니다. 시각이 없는 마감 · 끝은 23:59, 시작 · 일정은 00:00으로 봅니다. 장소 줄은 서버 "표시 규칙"의 남은 묶음(장소를 덮어쓰는 묶음 가운데 아직 고르지 않았고 뒤 묶음에서 이미 덮어쓰지 않은 것)이 있으면 `캠퍼스별로 달라요`, 없으면 고른 구분으로 해석한 `resolved.place`입니다. 구분 줄은 아직 고르지 않은 묶음만 남깁니다. 맨 아래에 진행 트랙(`MyActivityTrack`, 시안 `trk`)이 있습니다: 칸 = 첫 칸(`지원`, 이벤트 프로그램은 `등록`) + 해석된 일정의 선발 일정 + 활동 일정(서버 순서)이고, 지난 칸은 청록 채움, 지금 칸은 청록 테두리, 남은 칸은 민트입니다. 선발 중은 모집 마감 전이면 첫 칸이 지금, 아니면 `currentStageId` 칸이 지금이고, 대기 중은 선발 칸까지 지났으며, 참여 중은 시작한 마지막 활동 칸이 지금입니다. 4칸까지 보이고(지금 칸을 끝으로 하는 창) 뒤에 남은 칸 수를 `+N`으로 씁니다. 찜 · 끝남 · 앱 참여 신청에는 없습니다. 모르는 열거 값은 `unknown`으로 받아 목록이 깨지지 않고, 모르는 `status`는 글리프 줄을 그리지 않습니다.
 * 행을 누르면 `NavigationLink(value: ActivityDestination(…, zooms: true))`로 상세에 가고 `matchedTransitionSource` + `.navigationTransition(.zoom)`(배포 대상 iOS 26)을 씁니다. 동작 줄이기는 시스템이 처리합니다. 줌 출발점이 있는 홈 행만 `zooms`를 켜고, 프로그램 · 조직 화면에서 여는 활동은 기본 push입니다.
 * 아직 없는 것: 맞춤 대기열 카드(#17) · 내 활동 행의 시간표 버튼 · LIVE · 넓은 화면 두 칸(#41) · `발견에서 모두 보기`(발견 탭이 아직 비어 있어서). 자리는 `List` 앞쪽 `Section`과 `ActivityRow`의 왼쪽 열입니다.
+
+## 명함 탭
+
+계약 `dearby-contracts/product/05-profile.md`(명함)와 `02-states-policies.md` "QR 교환", 서버 [명함 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/card.md) · [명함 건네기 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/card-exchange.md). 화면 시안은 QR 화면(`Qr.dc.html`)뿐이고 구성 요소와 문구만 가져왔습니다. 모양은 이 앱의 기존 부품(분할 전환, `DearbyGroup`, `.dearby(…)` 버튼, `DearbyBadge`, 목록 줄, `ProfileHeaderSection`)을 다시 씁니다.
+
+| 화면 | 내용 |
+| --- | --- |
+| 명함 탭(`CardsView`) | 분할 전환 `내 QR \| 찍기` → 내 QR(또는 카메라) → `받은 명함`(최근에 만난 순). 우상단 `내 명함`은 명함 관리 |
+| 내 QR(`MyQRPanel`) | 건넬 명함 칩(누르면 고르기 시트) → QR(누르면 화면 가득) → `닉네임 · @핸들` → `53초 뒤 새 코드로 바뀌어요` → 만난 곳 줄(`바꾸기`) |
+| 찍기(`ScanPanel`) | 건넬 명함 칩 → 카메라. QR을 읽으면 확인 시트가 뜨고 `교환` 한 번으로 끝난다 |
+| 받은 명함 상세(`ReceivedCardDetailView`) | 프로필 머리(메신저 · SNS · 링크 로고는 한 번 눌러 연다) → 만난 곳 → 메모(300자, 본인만) → 이름과 소속 → 이메일 · 전화 → 활동 기록 → 프로젝트 → 빼기 |
+| 내 명함(`MyCardsView` · `CardEditView`) | 5장까지, 기본 명함, 명함마다 담을 프로필 항목 고르기, 지우기 |
+
+* **코드는 QR이 보이는 동안에만 만듭니다**(`CardsView.isQRVisible`): 명함 탭이 골라져 있고, 탭의 첫 화면이고, `내 QR`이고, 앱이 앞에 있을 때. 그 밖에는 `DELETE /v1/card-exchange-codes/current`로 안 쓴 코드를 끄고 화면 밝기를 되돌립니다. 보이는 동안에는 밝기를 끝까지 올립니다(`ScreenBrightness`).
+* 코드 흐름(`MyQRModel`): 먼저 골라 둘 명함(`GET /v1/cards/suggested`)을 받고 `POST /v1/card-exchange-codes`로 코드를 받아 `https://<웹 주소>/x#<code>`를 QR로 그립니다. 끝나기 3초 전에 새 코드를 받고, 그사이 2.5초마다 `GET …/current`를 물어 `USED`면 찍은 사람을 보이고(`○○님과 명함을 교환했어요` · `받은 명함 보기` · `거두기`) 바로 새 코드를 받습니다. 새 코드를 받지 못하면 `새로 고침`을 보입니다. 명함이나 만난 곳을 바꾸면 새 코드를 받습니다.
+* QR은 화면 모드와 상관없이 흰 바탕에 검은 점입니다(다크에서 뒤집으면 못 읽는 카메라가 있습니다).
+* 찍기: 카메라 권한은 `찍기`에 처음 들어올 때 묻습니다. 거부했으면 `설정 열기`를, 카메라가 없으면 안내만 보입니다. 이 앱의 웹 주소(`DEARBY_WEB_ORIGIN`)의 `/x#코드`가 아닌 QR은 `Dearby의 명함 QR이 아니에요` 토스트로 넘깁니다. 못 쓰는 코드(400 `CARD_EXCHANGE_CODE_INVALID`)와 내 코드(`CARD_EXCHANGE_SELF`)는 확인 시트의 버튼이 `다시 찍기`로 바뀝니다.
+* 받은 명함의 이메일 · 전화 줄은 누르면 메일 쓰기 · 전화 걸기, 길게 누르면 `복사`입니다(계약 05 "받은 항목은 누르면 바로 이어집니다"). 내 프로필의 같은 줄(누르면 복사, ↗가 열기)과 동작이 다릅니다.
+* 만난 곳은 내가 참가한 활동(`GET /v1/profiles/me/activities`의 참여 중 · 지난 활동)에서 고릅니다. 받은 명함에는 참가한 활동만 붙일 수 있고(서버 규칙), 내 QR의 만난 곳도 같은 목록을 씁니다.
+* 명함 지우기: 건넨 기록이 있으면 서버가 409 `CARD_IN_USE`를 주고, 그때 받은 사람들에게 무엇을 보일지(내 다른 명함으로 바꾸기 · 거두기)를 고르는 대화상자를 띄웁니다.
+* QR로 들어가는 길: 명함 탭, 홈 맨 위의 `QR 교환` 단추(로그인했고 프로필이 있을 때), 앱 아이콘 길게 누르기의 `QR 교환`. 뒤의 둘은 따로 화면을 띄우지 않고 명함 탭의 첫 화면 · `내 QR`로 보냅니다(`openQRExchange`): 한 사람의 살아 있는 코드는 하나라서 QR 화면을 두 곳에 두지 않았습니다.
+* 프로필 수정의 `기본` 묶음에 실명 칸(`realName`, 본인만 보는 선택 칸)이 있고 `이름`은 `닉네임`으로 적습니다.
+* 아직 없는 것: 받은 명함 찾기(이름 · 소속 · 활동 이름)와 활동별 묶어 보기, 건넨 명함 목록(상대마다 바꾸기 · 거두기. QR이 찍힌 직후의 거두기만 있음), 오늘 진행 중인 활동을 만난 곳으로 먼저 골라 두기, 받은 명함의 활동 기록 줄에서 활동 상세로 가기, 교환 알림(`CARD_EXCHANGED`) 받기, 연락처 앱으로 내보내기(출시 뒤), 홈 빠른 단추의 `오늘 시간표`.
+* 화면은 실제 서버와 기기로 확인하지 못했습니다(빌드와 린트만 통과). 카메라 읽기 · 밝기 · 앱 아이콘 바로가기는 실기기에서 확인해야 합니다.
 
 ## 내 활동 참여 이력
 

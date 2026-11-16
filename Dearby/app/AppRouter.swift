@@ -23,6 +23,9 @@ final class AppRouter {
   /// 다른 사람 프로필 시트(교환 전). 아래 화면은 `openProfile(handle:)`로 연다
   var presentedProfile: ProfileTarget?
 
+  /// QR 교환을 열 때마다 올린다. 명함 탭이 이 값이 바뀐 것을 보고 탭의 첫 화면 · 내 QR로 돌아간다
+  var qrExchangeRequest = 0
+
   /// 받는 화면이 없는 `dearby://` 주소. 그 경로를 처리하는 화면이 읽고 `nil`로 비운다
   /// (처음 고른 탭만 본문을 만들 수 있으니 경로가 탭을 정해야 하면 화면이 아니라 여기 `open`에서 탭을 고른다. 연달아 오면 마지막 것만 남는다)
   var pendingLink: DeepLink?

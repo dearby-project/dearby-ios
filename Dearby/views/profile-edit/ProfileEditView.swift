@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 프로필 수정(시안 ㉗-b, 설정 맨 위 카드와 내 프로필의 `수정`에서 push): 사진 원과 사진 바꾸기 → 핸들 → 기본(이름 · 직업 줄 · 소개와 소개 공개) →
+/// 프로필 수정(시안 ㉗-b, 설정 맨 위 카드와 내 프로필의 `수정`에서 push): 사진 원과 사진 바꾸기 → 핸들 → 기본(닉네임 · 실명 · 직업 줄 · 소개와 소개 공개) →
 /// 연락처 → SNS → 링크. 직업 줄은 직업 화면(`ProfileJobView`)으로 가고, 거기서 고를 때마다 바로 저장한다.
 /// * 사진은 고르는 즉시 올려 저장한다(`ProfilePhotoModel`, 완료와 따로)
 /// * 이름 · 소개와 소개 공개 스위치는 이 화면의 초안이고 `완료`가 한 번에 저장한다
@@ -190,8 +190,13 @@ private struct ProfileEditForm: View {
 
   private var basicSection: some View {
     Section {
-      fieldRow("이름 *", accessibility: "이름, 필수") {
-        TextField("이름", text: $model.draft.name)
+      fieldRow("닉네임 *", accessibility: "닉네임, 필수") {
+        TextField("닉네임", text: $model.draft.name)
+      }
+      // 실명은 본인만 본다(공개 스위치가 없다). 명함에 담아 건넸을 때만 그 명함을 받은 사람에게 보인다
+      fieldRow("실명 · 본인만 봐요", accessibility: "실명, 선택. 본인만 보고 명함에 담았을 때만 상대에게 보여요") {
+        TextField("명함에 담았을 때만 보여요", text: $model.draft.realName)
+          .textContentType(.name)
       }
       NavigationLink {
         ProfileJobView()
@@ -219,6 +224,7 @@ private struct ProfileEditForm: View {
     }
     .dearbyRowSurface()
     .onChange(of: model.draft.name) { model.fixName() }
+    .onChange(of: model.draft.realName) { model.fixRealName() }
     .onChange(of: model.draft.bio) { model.fixBio() }
   }
 

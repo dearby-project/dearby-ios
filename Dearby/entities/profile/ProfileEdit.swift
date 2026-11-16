@@ -56,6 +56,8 @@ nonisolated struct ContactInput: Encodable, Equatable, Sendable {
 /// 옛 자유 글 `job`은 서버가 읽지 않아 보내지 않는다
 nonisolated struct ProfilePatch: Encodable, Equatable, Sendable {
   var name: String?
+  /// 실명. 빈 문자열을 보내면 비운다
+  var realName: String?
   /// 직업(지금 상태 · 현직업 · 희망 직무) 공개. 값이 없으면 서버가 늘 끈다
   var jobPublic: Bool?
   /// 지금 상태. 빼면 그대로이고, `.some(nil)`은 null을 보내 비운다(`imageUploadId`와 같다)
@@ -79,6 +81,7 @@ nonisolated struct ProfilePatch: Encodable, Equatable, Sendable {
 /// 서버 규칙의 길이(서버 profile.md "항목"). 글자 수는 유니코드 문자(code point) 기준이다
 nonisolated enum ProfileLimits {
   static let name = 30
+  static let realName = 30
   static let bio = 150
   static let bioLines = 3
   static let linkTitle = 30
@@ -280,7 +283,7 @@ extension MyProfile {
   /// GitHub(소셜 링크) 또는 디스코드(연락처)의 공개 여부만 바꾼 프로필. 두 곳은 항목 하나만 돌려주는 따로 부르는 API라서 로컬에서 치환한다
   nonisolated func settingPublic(_ isPublic: Bool, for service: ProfileService) -> MyProfile {
     MyProfile(
-      handle: handle, name: name, jobPublic: jobPublic,
+      handle: handle, name: name, realName: realName, jobPublic: jobPublic,
       employmentStatus: employmentStatus,
       currentJobs: currentJobs, desiredJobs: desiredJobs, jobSeeking: jobSeeking, bio: bio,
       bioPublic: bioPublic,

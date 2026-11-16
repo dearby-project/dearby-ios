@@ -11,6 +11,8 @@ import SwiftUI
 struct HomeView: View {
   @Environment(SessionStore.self) private var session
   @Environment(\.openLogin) private var openLogin
+  @Environment(\.openQRExchange) private var openQRExchange
+  @Environment(MyProfileStore.self) private var profile
   @State private var open = ActivityFeedStore(recruitmentStatus: .open)
   @State private var upcoming = ActivityFeedStore(recruitmentStatus: .upcoming)
   @State private var mine = MyActivitiesStore()
@@ -47,6 +49,24 @@ struct HomeView: View {
     return upcoming.items.filter { !openIDs.contains($0.id) }
   }
 
+  /// 빠른 단추(계약 02 "홈의 오늘과 내 활동", 홈의 맨 위): `QR 교환`은 로그인했고 프로필이 있으면 언제나 보이고 누르면 명함 탭의 내 QR로 간다.
+  /// `오늘 시간표`는 시간표가 생기면 이 줄 앞에 더한다
+  @ViewBuilder
+  private var quickButtons: some View {
+    if session.userID != nil, profile.status.isLoaded {
+      Section {
+        Button {
+          openQRExchange()
+        } label: {
+          Label("QR 교환", systemImage: "qrcode")
+        }
+        .buttonStyle(.dearby(.mint, size: .small))
+        .listRowInsets(.dearbyRow)
+        .listRowSeparator(.hidden)
+      }
+    }
+  }
+
   /// 맞춤 대기열 카드(시안 ① ②). 로그아웃이면 로그인 안내이고 누르면 로그인 시트가 열린다
   private var queueEntry: some View {
     let signedIn = session.userID != nil
@@ -68,6 +88,7 @@ struct HomeView: View {
     let today = CalendarDay.today()
     return List {
       Group {
+        quickButtons
         queueEntry
         mySections
         feedSections(
@@ -215,6 +236,8 @@ struct HomeView: View {
 }
 
 #Preview {
+  let session = SessionStore()
   HomeView()
-    .environment(SessionStore())
+    .environment(session)
+    .environment(MyProfileStore(session: session))
 }

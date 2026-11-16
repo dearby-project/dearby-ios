@@ -9,6 +9,8 @@ struct RootView: View {
   @Environment(SessionStore.self) private var session
   @Environment(MyProfileStore.self) private var profile
   @Environment(ProjectsStore.self) private var projects
+  @Environment(CardsStore.self) private var cards
+  @State private var quickActions = QuickActionInbox.shared
   @AppStorage(ThemeMode.storageKey) private var themeMode = ThemeMode.system
   /// 로그인 시트가 화면에 있는 동안(닫히는 중 포함). 두 시트가 겹쳐 뜨지 않게 한다
   @State private var isLoginSheetOnScreen = false
@@ -20,7 +22,9 @@ struct RootView: View {
     TabView(selection: tabSelection) {
       Tab("홈", systemImage: "house", value: .home) { HomeView() }
       Tab("발견", systemImage: "magnifyingglass", value: .discover) { DiscoverView() }
-      Tab("명함", systemImage: "person.crop.rectangle", value: .cards) { CardsView() }
+      Tab("명함", systemImage: "person.crop.rectangle", value: .cards) {
+        CardsView(isSelected: router.selectedTab == .cards)
+      }
       Tab("내 프로필", systemImage: "person.crop.circle", value: .profile) { MyProfileView() }
     }
     .tabBarMinimizeBehavior(.onScrollDown)
@@ -34,6 +38,16 @@ struct RootView: View {
     .sheet(item: $router.presentedProfile) { PublicProfileSheet(handle: $0.handle) }
     .environment(\.openLogin, openLogin)
     .environment(\.openCreateProfile, openCreateProfile)
+    .environment(\.openQRExchange, openQRExchange)
+    .environment(\.qrExchangeRequest, router.qrExchangeRequest)
+    // 앱 아이콘 바로가기(길게 누르기 › QR 교환). 앱이 꺼져 있다가 바로가기로 켜졌을 때도 여기서 받는다
+    .onChange(of: quickActions.pending, initial: true) { _, action in
+      guard let action else { return }
+      quickActions.pending = nil
+      switch action {
+      case .qrExchange: openQRExchange()
+      }
+    }
     .onChange(of: router.isLoginSheetPresented) { _, presented in
       if presented { isLoginSheetOnScreen = true }
     }
@@ -80,6 +94,18 @@ struct RootView: View {
     }
   }
 
+  /// QR 교환(홈의 빠른 단추 · 앱 아이콘 바로가기): 명함 탭의 첫 화면에서 내 QR을 보인다. 로그아웃 상태면 로그인한 뒤에 간다
+  private var openQRExchange: PresentAction {
+    let router = router
+    let openLogin = openLogin
+    return PresentAction {
+      openLogin {
+        router.selectedTab = .cards
+        router.qrExchangeRequest += 1
+      }
+    }
+  }
+
   private var openCreateProfile: PresentAction {
     let router = router
     return PresentAction { router.isCreateProfileSheetPresented = true }
@@ -88,6 +114,7 @@ struct RootView: View {
   private func sessionChanged(from previous: String?, to current: String?) async {
     profile.reset()
     projects.reset()
+    cards.reset()
     guard current != nil else {
       router.isCreateProfileSheetPresented = false
       loginProfileChecked = false
@@ -141,6 +168,7 @@ struct RootView: View {
     .environment(session)
     .environment(MyProfileStore(session: session))
     .environment(ProjectsStore(session: session))
+    .environment(CardsStore(session: session))
 }
 
 #Preview("다크") {
@@ -150,5 +178,6 @@ struct RootView: View {
     .environment(session)
     .environment(MyProfileStore(session: session))
     .environment(ProjectsStore(session: session))
+    .environment(CardsStore(session: session))
     .preferredColorScheme(.dark)
 }

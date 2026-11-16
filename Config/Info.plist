@@ -41,6 +41,19 @@
 	<string>$(DEARBY_GOOGLE_CLIENT_PREFIX)</string>
 	<key>DearbyWebOrigin</key>
 	<string>$(DEARBY_WEB_ORIGIN)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>상대의 QR을 찍어 명함을 교환할 때 카메라를 써요.</string>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>io.wid.dearby.qr-exchange</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>QR 교환</string>
+			<key>UIApplicationShortcutItemSymbolName</key>
+			<string>qrcode</string>
+		</dict>
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
