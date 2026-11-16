@@ -6,6 +6,8 @@ struct CardPickerSheet: View {
   let selectedID: String?
   let onPick: (ProfileCard) -> Void
   var onManage: (() -> Void)?
+  /// 시트 제목. 내 QR은 `건넬 명함`, 받은 명함의 나도 명함 주기는 `줄 명함`
+  var title = "건넬 명함"
 
   @Environment(CardsStore.self) private var cards
   @Environment(MyProfileStore.self) private var profile
@@ -59,7 +61,7 @@ struct CardPickerSheet: View {
         .padding(.bottom, 24)
       }
       .background(Color(.screenBackground))
-      .dearbyLeadingTitle("건넬 명함")
+      .dearbyLeadingTitle(title)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button(role: .close) { dismiss() }

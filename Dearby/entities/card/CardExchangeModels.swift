@@ -21,18 +21,23 @@ nonisolated struct ExchangeCodeState: Decodable, Sendable {
   let status: String
   /// 찍은 사람. 그 사이 탈퇴했으면 nil
   let redeemedBy: CardPerson?
-  /// 내가 그 사람에게서 받은 명함의 id
+  /// 내가 그 사람에게서 받은 명함의 id. 그 사람이 "나도 명함 주기"를 하기 전이면 nil이다
+  /// (전에 나에게 명함을 건넨 적이 있는 사람이면 찍힌 순간부터 온다)
   let receivedCardId: String?
-  /// 내가 그 사람에게 건넨 명함의 id(거둘 때 쓴다)
+  /// 그 사람이 받아 간 내 명함(건넨 기록)의 id(거둘 때 쓴다)
   let givenCardId: String?
 
   var isUsed: Bool { status == "USED" }
   var isActive: Bool { status == "ACTIVE" }
 }
 
-/// 교환(`POST /v1/card-exchanges`) 본문. `cardId`를 빼면 서버가 먼저 골라 둘 명함을 건넨다
+/// 찍기(`POST /v1/card-exchanges`) 본문. 코드만 보낸다: QR을 띄운 사람의 명함을 받고 내 명함은 건네지지 않는다
 nonisolated struct CardExchangeBody: Encodable, Sendable {
   let code: String
+}
+
+/// 나도 명함 주기 · 바꾸기(`PUT /v1/received-cards/{id}/given-card`) 본문. `cardId`를 빼면 서버가 먼저 골라 둘 명함을 건넨다
+nonisolated struct GiveCardBody: Encodable, Sendable {
   var cardId: String?
 }
 
@@ -67,12 +72,12 @@ nonisolated enum CardExchangeFailure {
       case (_, "CARD_EXCHANGE_CODE_INVALID"):
         return "쓸 수 없는 QR이에요. 상대 화면의 새 QR을 다시 찍어 주세요"
       case (_, "CARD_EXCHANGE_SELF"): return "내 QR이에요. 상대의 QR을 찍어 주세요"
-      case (_, "PROFILE_NOT_FOUND"): return "프로필을 만든 뒤 교환할 수 있어요"
+      case (_, "PROFILE_NOT_FOUND"): return "프로필을 만든 뒤 명함을 받을 수 있어요"
       case (_, "CARD_NOT_FOUND"): return "고른 명함을 찾을 수 없어요. 명함을 다시 골라 주세요"
       case (429, _): return "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요"
-      default: return "교환하지 못했어요. 잠시 뒤 다시 시도해 주세요"
+      default: return "명함을 받지 못했어요. 다시 시도해 주세요"
       }
-    default: return "교환하지 못했어요. 잠시 뒤 다시 시도해 주세요"
+    default: return "명함을 받지 못했어요. 다시 시도해 주세요"
     }
   }
 }

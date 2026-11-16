@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// 내 QR(계약 02 "QR 교환"): 건넬 명함 칩 → QR → 닉네임과 핸들 → 남은 시간 → 만난 곳. 찍혀서 교환이 이뤄지면 맨 위에
-/// "○○님과 명함을 교환했어요"와 받은 명함으로 가는 길 · 거두기를 보인다. 코드 흐름은 `MyQRModel`이 맡고 이 뷰는 그리기만 한다.
+/// 내 QR(계약 02 "QR 교환"): 건넬 명함 칩 → QR → 닉네임과 핸들 → 남은 시간 → 만난 곳. 찍히면 맨 위에
+/// "○○님이 내 명함을 받았어요"와 거두기를, 그 사람이 명함을 주면 "○○님이 명함을 줬어요"와 받은 명함으로 가는 길을 보인다. 코드 흐름은 `MyQRModel`이 맡고 이 뷰는 그리기만 한다.
 /// QR을 누르면 화면 가득 크게 보는 것(`onZoom`)과 명함 · 활동 고르기 시트는 부르는 화면이 띄운다
 struct MyQRPanel: View {
   let model: MyQRModel
@@ -21,7 +21,7 @@ struct MyQRPanel: View {
       if let redeemed = model.redeemed {
         redeemedCard(redeemed)
       }
-      Text("상대가 이 QR을 찍으면 서로의 명함이 교환돼요")
+      Text("상대가 이 QR을 찍으면 내 명함을 받아요. 한 번 찍히면 바로 새 코드로 바뀌어요")
         .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))
         .multilineTextAlignment(.center)
@@ -91,11 +91,12 @@ struct MyQRPanel: View {
     ) {
       Button("거두기", role: .destructive, action: onWithdraw)
     } message: {
-      Text("상대에게는 공개 프로필만 보여요. 상대가 이미 본 내용은 되돌릴 수 없어요")
+      Text(
+        "거두면 \(model.redeemed?.person.map { "\($0.name)님에게는" } ?? "상대에게는") 공개 프로필만 보여요. 이미 본 내용은 되돌릴 수 없어요"
+      )
     }
-    .onChange(of: model.redeemed?.person) { _, person in
-      guard model.redeemed != nil else { return }
-      AccessibilityNotification.Announcement(Self.redeemedTitle(person)).post()
+    .onChange(of: model.redeemed.map(Self.redeemedTitle)) { _, title in
+      if let title { AccessibilityNotification.Announcement(title).post() }
     }
   }
 
@@ -143,9 +144,6 @@ struct MyQRPanel: View {
       .foregroundStyle(Color(.textSecondary))
       // 1초마다 읽지 않게 화면 읽기에는 고정된 글을 준다
       .accessibilityLabel("1분마다 새 코드로 바뀌어요")
-      Text("한 번 찍히면 바로 새 코드로 바뀌어요")
-        .dearbyText(.caption)
-        .foregroundStyle(Color(.textSecondary))
     case .preparing:
       Text("새 코드를 만들고 있어요")
         .dearbyText(.caption)
@@ -159,10 +157,12 @@ struct MyQRPanel: View {
     }
   }
 
-  // MARK: 교환됨
+  // MARK: 찍힘
 
-  private static func redeemedTitle(_ person: CardPerson?) -> String {
-    person.map { "\($0.name)님과 명함을 교환했어요" } ?? "명함을 교환했어요"
+  /// 찍히면 `○○님이 내 명함을 받았어요`, 그 뒤 그 사람이 "나도 명함 주기"를 하면 `○○님이 명함을 줬어요`
+  private static func redeemedTitle(_ redeemed: MyQRModel.Redeemed) -> String {
+    let name = redeemed.person.map { "\($0.name)님이" } ?? "누군가"
+    return redeemed.gaveBack ? "\(name) 명함을 줬어요" : "\(name) 내 명함을 받았어요"
   }
 
   @ViewBuilder
@@ -184,7 +184,7 @@ struct MyQRPanel: View {
         name: redeemed.person?.name ?? "", imageURL: URL.web(redeemed.person?.imageUrl),
         diameter: 40, style: .innerTitle)
       VStack(alignment: .leading, spacing: 8) {
-        Text(Self.redeemedTitle(redeemed.person))
+        Text(Self.redeemedTitle(redeemed))
           .dearbyText(.innerTitle)
           .foregroundStyle(Color(.textPrimary))
           .fixedSize(horizontal: false, vertical: true)
@@ -235,7 +235,7 @@ struct MyQRPanel: View {
   .background(Color(.screenBackground))
 }
 
-#Preview("찍힘 · 받지 못함") {
+#Preview("찍힘 · 새 코드를 받지 못함") {
   ScrollView {
     MyQRPanel(
       model: MyQRModel(

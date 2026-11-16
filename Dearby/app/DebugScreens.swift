@@ -11,7 +11,7 @@
     /// 모집 예정인 활동의 상세(열리면 알림). `DEARBY_FIXTURE_ALERT=on`이면 알림을 건 모습
     case activityUpcoming
     case activityOpen
-    case cardPicker, activityPicker, memo, confirm, confirmFailed
+    case cardPicker, activityPicker, memo
   }
 
   struct DebugScreenView: View {
@@ -61,16 +61,6 @@
         MetActivityPickerSheet(selectedID: nil) { _ in }
       case .memo:
         ReceivedCardMemoSheet(original: receivedList[0].memo) { _ in nil }
-      case .confirm:
-        ExchangeConfirmSheet(
-          model: ScanModel(card: cardList[1], pending: ScannedCode(code: "fixture"))
-        ) { _ in }
-      case .confirmFailed:
-        ExchangeConfirmSheet(
-          model: ScanModel(
-            card: cardList[0], pending: ScannedCode(code: "fixture"),
-            errorMessage: "쓸 수 없는 QR이에요. 상대 화면의 새 QR을 다시 찍어 주세요")
-        ) { _ in }
       }
     }
 

@@ -10,19 +10,28 @@ struct ReceivedCardDetailView: View {
   let store: ReceivedCardsStore
 
   @Environment(SessionStore.self) private var session
+  @Environment(CardsStore.self) private var cards
   @Environment(\.dismiss) private var dismiss
   @State private var model: ReceivedCardDetailModel
   @State private var sheet: DetailSheet?
   @State private var isConfirmingRemove = false
+  @State private var isConfirmingWithdraw = false
+  @State private var didAnnounce = false
   @State private var toast: ToastMessage?
 
   private enum DetailSheet: String, Identifiable {
-    case memo, activity
+    case memo, activity, card
 
     var id: String { rawValue }
   }
 
-  init(id: String, initial: ReceivedCard?, store: ReceivedCardsStore) {
+  /// 방금 찍어서 받은 명함으로 열었다: `○○님의 명함을 받았어요`를 한 번 알린다
+  private let announcesReceipt: Bool
+
+  init(
+    id: String, initial: ReceivedCard?, store: ReceivedCardsStore, announcesReceipt: Bool = false
+  ) {
+    self.announcesReceipt = announcesReceipt
     self.store = store
     _model = State(initialValue: ReceivedCardDetailModel(id: id, initial: initial))
   }
@@ -33,7 +42,11 @@ struct ReceivedCardDetailView: View {
         switch model.status {
         case .loaded(let card):
           ReceivedCardSections(
-            card: card, toast: $toast,
+            card: card, toast: $toast, cardToGive: model.cardToGive?.name,
+            hasNoCards: cards.status == .loaded([]), canChangeCard: cards.cards.count > 1,
+            isGiving: model.isWorking,
+            onGive: { model.give(using: session) }, onPickCard: { sheet = .card },
+            onWithdraw: { isConfirmingWithdraw = true },
             onEditMemo: { sheet = .memo }, onPickActivity: { sheet = .activity },
             onRemove: { isConfirmingRemove = true })
         case .notFound, .failed:
@@ -60,7 +73,24 @@ struct ReceivedCardDetailView: View {
     .refreshable { await model.load(using: session) }
     .task {
       model.onChange = { store.apply($0) }
+      if announcesReceipt, !didAnnounce, let name = model.card?.profile.name {
+        didAnnounce = true
+        toast = ToastMessage("\(name)님의 명함을 받았어요")
+      }
       await model.load(using: session)
+      await model.loadCardToGive(using: session)
+    }
+    .confirmationDialog(
+      "건넨 명함을 거둘까요?", isPresented: $isConfirmingWithdraw, titleVisibility: .visible
+    ) {
+      Button("거두기", role: .destructive) { model.withdrawGiven(using: session) }
+    } message: {
+      Text("거두면 \(model.card?.profile.name ?? "상대")님에게는 공개 프로필만 보여요. 이미 본 내용은 되돌릴 수 없어요")
+    }
+    .onChange(of: model.notice) { _, notice in
+      guard let notice else { return }
+      model.notice = nil
+      toast = ToastMessage(notice)
     }
     .sheet(item: $sheet) { sheetContent($0) }
     .confirmationDialog(
@@ -121,6 +151,10 @@ struct ReceivedCardDetailView: View {
       MetActivityPickerSheet(selectedID: model.card?.activity?.id, noneTitle: "활동 붙이지 않기") {
         model.setActivity($0, using: session)
       }
+    case .card:
+      CardPickerSheet(
+        selectedID: model.card?.givenCard?.cardId ?? model.cardToGive?.id,
+        onPick: { model.choose($0, using: session) }, title: "줄 명함")
     }
   }
 
@@ -133,6 +167,16 @@ struct ReceivedCardDetailView: View {
 struct ReceivedCardSections: View {
   let card: ReceivedCard
   @Binding var toast: ToastMessage?
+  /// "나도 명함 주기"로 나갈 내 명함의 이름. 아직 모르면 nil
+  var cardToGive: String?
+  /// 내 명함이 한 장도 없다(만들기로 안내한다)
+  var hasNoCards = false
+  /// 내 명함이 여러 장이다(`바꾸기`를 보인다)
+  var canChangeCard = true
+  var isGiving = false
+  var onGive: () -> Void = {}
+  var onPickCard: () -> Void = {}
+  var onWithdraw: () -> Void = {}
   let onEditMemo: () -> Void
   let onPickActivity: () -> Void
   let onRemove: () -> Void
@@ -143,6 +187,7 @@ struct ReceivedCardSections: View {
 
   var body: some View {
     ProfileHeaderSection(profile: profile)
+    giveSection
 
     Section {
       LabeledContent("만난 날") {
@@ -208,6 +253,76 @@ struct ReceivedCardSections: View {
       }
     }
     .listRowSeparator(.hidden)
+  }
+
+  /// 나도 명함 주기(계약 02 "QR 교환"): QR을 찍어 받기만 한 상대에게 내 명함을 건넨다. 받은 직후가 아니어도 늘 있다.
+  /// 건네기 전에는 채움 버튼과 나갈 명함의 이름 · `바꾸기`, 건넨 뒤에는 `○○ 명함을 줬어요`와 `바꾸기` · `거두기`다
+  @ViewBuilder
+  private var giveSection: some View {
+    Section {
+      VStack(alignment: .leading, spacing: 10) {
+        if let given = card.givenCard {
+          Label {
+            Text(given.cardName.map { "\($0) 명함을 줬어요" } ?? "명함을 줬어요")
+              .dearbyText(.innerTitle)
+              .foregroundStyle(Color(.textPrimary))
+              .fixedSize(horizontal: false, vertical: true)
+          } icon: {
+            Image(systemName: "checkmark.circle.fill")
+              .foregroundStyle(Color(.tealFill))
+              .accessibilityHidden(true)
+          }
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { givenActions }
+            VStack(alignment: .leading, spacing: 4) { givenActions }
+          }
+        } else if hasNoCards {
+          Text("\(profile.name)님에게 줄 명함이 아직 없어요")
+            .dearbyText(.caption)
+            .foregroundStyle(Color(.textSecondary))
+          NavigationLink(value: CardsRoute.newCard) {
+            Text("명함 만들기")
+          }
+          .navigationLinkIndicatorVisibility(.hidden)
+          .buttonStyle(.dearby(fillsWidth: true))
+        } else {
+          HStack(spacing: 6) {
+            Text(cardToGive.map { "\($0) 명함" } ?? "마지막에 건넨 명함")
+              .dearbyText(.innerTitle)
+              .foregroundStyle(Color(.textPrimary))
+              .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            if canChangeCard {
+              Button("바꾸기", action: onPickCard)
+                .buttonStyle(.dearby(.mint, size: .small))
+                .disabled(isGiving)
+                .accessibilityLabel("줄 명함 바꾸기")
+            }
+          }
+          Button("나도 명함 주기", action: onGive)
+            .buttonStyle(.dearby(fillsWidth: true))
+            .disabled(isGiving)
+            .accessibilityHint(cardToGive.map { "\($0) 명함을 줘요" } ?? "내 명함을 줘요")
+        }
+      }
+      .padding(.vertical, 4)
+      .listRowSeparator(.hidden)
+    } header: {
+      if card.givenCard == nil { DearbyListCaption("줄 명함") }
+    }
+  }
+
+  @ViewBuilder
+  private var givenActions: some View {
+    if canChangeCard {
+      Button("바꾸기", action: onPickCard)
+        .buttonStyle(.dearby(.mint, size: .small))
+        .disabled(isGiving)
+        .accessibilityLabel("건넨 명함 바꾸기")
+    }
+    Button("거두기", action: onWithdraw)
+      .buttonStyle(.dearby(.outline, size: .small))
+      .disabled(isGiving)
   }
 
   /// 실명과 소속(현직업 전부 · 지금 상태 · 희망 직무). 받은 것이 없으면 묶음도 없다
