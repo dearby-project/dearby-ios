@@ -276,6 +276,13 @@ Dearby/
 * 내 시간표(`MyTimetableView`, `GET /v1/timetables/me?from=&to=` 월~일): 주 이동, 요일 줄(칸이 있는 날에 점), 고른 날의 칸(겹치면 `겹쳐요`)과 내 일정 줄. 누르면 그 활동의 시간표.
 * 가짜 상태: `DEARBY_FIXTURE_SCREEN=timetable`(내 일정) · `timetableAll`(+ `DEARBY_FIXTURE_LAYOUT=list`, 격자를 민 모습 `DEARBY_FIXTURE_GRIDX=220`) · `myTimetable`, 홈은 오늘 카드가 기본이고 `DEARBY_FIXTURE_TODAY=none`이면 없습니다.
 * 아직 없는 것: 태그 걸러 보기, 여러 날을 잇는 주간 격자(내 시간표는 날마다 목록), 반복 일정의 회차별 날짜(첫 회차 기준).
+* 바뀐 일정 · 취소 · 보강 · 쉬는 날(계약 02 "반복 일정" · "쉬는 날과 보강", 서버 activity.md "쉬는 날과 회차 예외", 2026-11-17): 일정 응답의 `exceptions`(회차 예외) · `makeup`(보강)과 `GET /v1/activities/{id}/holidays`(쉬는 날, 토큰 없이)로 그립니다. 글은 `ScheduleChangeLabels`, 줄은 `ScheduleChangeLine`(`바뀐 일정` 민트 배지, 취소는 `취소됨` 선 배지와 줄 긋기, `쉬는 날` 선 배지)입니다.
+  * 일정 카드: 반복 일정 줄 아래에 앞으로의 회차 예외(`11월 18일 (수) 정규 수업` + 바꾼 시각 · 장소, 취소면 원래 시각에 줄 긋기, 넷까지 보이고 `바뀐 일정 n개가 더 있어요`), 보강 일정은 이름 옆 `보강`, 수료 뒤에 앞으로의 쉬는 날(`12월 24일 (목) ~ 12월 25일 (금) · 크리스마스 연휴`).
+  * 내 시간표 · 홈의 오늘: 시간표 응답은 취소된 회차와 쉬는 날의 회차를 빼고, 바뀐 회차에 표시 없이 바꾼 시각만 담고 제목 · 장소는 일정의 것이라(서버 timetable.md), `ScheduleChangesStore`가 활동마다 내 구분으로 해석한 일정(타임라인)과 쉬는 날을 받아 날짜로 맞춥니다. 대상은 그 주 · 오늘의 칸이 있는 활동과 참여 중 · 대기 중인 내 활동(내 시간표는 `GET /v1/profiles/me/activities`, 홈은 홈의 내 활동 목록), 12곳까지. 고친 칸에 `바뀐 일정`(바꾼 제목 · 장소로 덮음), 보강 칸에 `보강`, 그날 취소된 회차와 쉬는 날은 칸 위(내 시간표) · 카드 아래(오늘) 줄입니다. 오늘 칸이 모두 취소돼 카드가 없어도 취소 · 쉬는 날이 있으면 `오늘` 묶음이 보입니다. 쉬는 날은 반복 일정이 있는 활동만 보입니다.
+  * 활동 시간표: 앞으로의 회차 예외나 쉬는 날이 있으면 위에 `바뀐 일정 · 쉬는 날 보기` 줄, 누르면 일정마다 묶은 목록 시트(시간표는 묶음에 한 번 적어 회차마다 같으므로).
+  * 알림 `OCCURRENCE_CANCELLED` · `OCCURRENCE_SKIPPED`는 `activityId`의 활동 상세를 엽니다(기본 규칙, 일정 카드에 위 표시가 있다).
+  * 가짜 상태: 개발 부트캠프의 정규 수업은 11월 18일이 바뀌고 11월 20일과 오늘이 취소, 11월 19일 · 12월 24~25일이 쉬는 날, 11월 21일에 보강(`shared/api/DebugScheduleChangeFixtures.swift`). `DEARBY_FIXTURE_SCREEN=activityTimeline`(+ `DEARBY_FIXTURE_TIMELINE=confirmed`) · `myTimetable` · `timetableChanges`(+ `DEARBY_FIXTURE_CHANGES=open`) · `notifications`, 홈.
+  * 서버에 없어 넣지 않은 것: 시간표 · 오늘 응답의 바뀐 회차 표시와 바꾼 제목 · 장소, 취소된 회차(그래서 앱이 활동마다 따로 받는다). 활동 상세의 옛 일정 묶음(타임라인이 없는 서버)에는 표시하지 않습니다.
 
 ## 캘린더 구독
 

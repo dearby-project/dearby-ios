@@ -34,6 +34,8 @@ struct ActivityDetailView: View {
   @State private var contactShare: MyContactShare?
   /// 이 활동(과 이 활동의 시리즈)을 관련 활동으로 고른 활동들
   @State private var relating: RelatingActivitiesStore
+  /// 쉬는 날(일정 카드에 보인다)
+  @State private var holidays: [ActivityHoliday] = []
   private let summary: ActivitySummary?
 
   init(destination: ActivityDestination) {
@@ -81,8 +83,10 @@ struct ActivityDetailView: View {
     .toolbarVisibility(.hidden, for: .tabBar)
     .task {
       async let others: Void = relating.load(using: session)
+      async let days = ScheduleChangesStore.holidays(activityID: store.id, using: session)
       await store.load(using: session)
       await others
+      holidays = await days ?? holidays
     }
     // 로그인 · 로그아웃 · 계정 바뀜마다 내 기록을 다시 묻는다
     .task(id: session.userID) {
@@ -162,7 +166,7 @@ struct ActivityDetailView: View {
           switch timeline.status {
           case .loaded(let progress):
             ActivityTimelineSections(
-              activity: activity, timeline: progress, today: today, now: .now
+              activity: activity, timeline: progress, holidays: holidays, today: today, now: .now
             ) { isChoosingTrack = true }
           case .loading:
             Section {

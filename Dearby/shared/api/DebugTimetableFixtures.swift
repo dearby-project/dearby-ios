@@ -92,13 +92,13 @@
 
     private static func block(
       activityID: String = timetableActivityID, name: String = "테크 컨퍼런스 2026 겨울",
-      title: String? = nil,
+      scheduleID: String? = nil, title: String? = nil,
       date: String = "2026-11-19", from: String = "10:00", to: String = "18:00",
       overlapping: Bool = false,
       entries: [String]
     ) -> String {
       """
-      {"activityId": "\(activityID)", "activityName": "\(name)", "scheduleId": null,
+      {"activityId": "\(activityID)", "activityName": "\(name)", "scheduleId": \(scheduleID.map { "\"\($0)\"" } ?? "null"),
        "title": \(title.map { "\"\($0)\"" } ?? "null"),
        "from": {"date": "\(date)", "time": "\(from)"}, "to": {"date": "\(date)", "time": "\(to)"},
        "place": {"name": "코엑스 그랜드볼룸", "address": null, "short": "서울 강남구", "lat": null, "lng": null},
@@ -120,13 +120,13 @@
     }
 
     static var weekTimetable: String {
-      let bootcamp = "ac000000-0000-4000-8000-000000000001"
+      let bootcamp = bootcampActivityID
       return """
         {"from": "2026-11-16", "to": "2026-11-22", "blocks": [
-          \(block(activityID: bootcamp, name: "개발 부트캠프 14기", title: "정규 수업", date: "2026-11-17", entries: [])),
-          \(block(activityID: bootcamp, name: "개발 부트캠프 14기", title: "정규 수업", date: "2026-11-18", entries: [])),
+          \(block(activityID: bootcamp, name: "개발 부트캠프 14기", scheduleID: "sc-regular", title: "정규 수업", date: "2026-11-18", from: "13:00", entries: [])),
           \(block(overlapping: true, entries: mineEntries)),
-          \(block(activityID: bootcamp, name: "개발 부트캠프 14기", title: "멘토링", date: "2026-11-19", from: "11:00", to: "12:00", overlapping: true, entries: []))]}
+          \(block(activityID: bootcamp, name: "개발 부트캠프 14기", title: "멘토링", date: "2026-11-19", from: "11:00", to: "12:00", overlapping: true, entries: [])),
+          \(block(activityID: bootcamp, name: "개발 부트캠프 14기", scheduleID: "sc-makeup", title: "보강 수업", date: "2026-11-21", from: "10:00", to: "13:00", entries: []))]}
         """
     }
   }

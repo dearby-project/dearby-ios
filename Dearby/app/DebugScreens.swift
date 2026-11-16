@@ -23,6 +23,8 @@
     case calendarFeed
     /// 시간표: 전체(`timetableAll`, `DEARBY_FIXTURE_LAYOUT`은 쓰지 않고 호스트 기본 격자) · 내 일정(`timetable`) · 내 시간표 주간(`myTimetable`)
     case timetable, timetableAll, myTimetable
+    /// 개발 부트캠프의 시간표(바뀐 일정 · 쉬는 날 줄이 있다. `DEARBY_FIXTURE_CHANGES=open`이면 그 목록 시트를 연 모습)
+    case timetableChanges
     /// 수료 묶음과 내 활동 행(`DEARBY_FIXTURE_MINE=completed`면 본인이 수료를 기록한 모습)
     case completion
     /// 챕터와 과제 묶음 · 과제 시트(`DEARBY_FIXTURE_ASSIGNMENT=as-4`처럼 과제 id, 기본은 아직 안 낸 과제)
@@ -141,6 +143,12 @@
               activityID: DebugFixtures.timetableActivityID,
               startsWithAll: screen == .timetableAll ? true : nil))
         }
+      case .timetableChanges:
+        NavigationStack {
+          ActivityTimetableView(
+            destination: ActivityTimetableDestination(
+              activityID: DebugFixtures.bootcampActivityID, startsWithAll: true))
+        }
       case .myTimetable: NavigationStack { MyTimetableView().dearbyDetailDestinations() }
       case .completion: completionPreview
       case .givenCards: NavigationStack { GivenCardsView() }
@@ -198,8 +206,9 @@
         NavigationStack {
           List {
             ActivityTimelineSections(
-              activity: activities.items[0], timeline: timeline, today: CalendarDay.today(),
-              now: .now
+              activity: activities.items[0], timeline: timeline,
+              holidays: DebugFixtures.holidays(activityID: activities.items[0].id),
+              today: CalendarDay.today(), now: .now
             ) {}
             .dearbyRowSurface()
             if let json = DebugFixtures.myActivity(activityID: activities.items[0].id) {

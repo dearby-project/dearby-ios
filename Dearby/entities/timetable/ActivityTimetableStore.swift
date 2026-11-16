@@ -32,8 +32,11 @@ final class ActivityTimetableStore {
     let started = generation
     #if DEBUG
       if DebugFixtures.isOn {
-        // 가짜 컨퍼런스 하나에만 시간표가 있다
-        guard activityID == DebugFixtures.timetableActivityID else {
+        // 가짜 컨퍼런스 하나에만 시간표가 있다(바뀐 일정 화면은 부트캠프에 같은 시간표를 빌려 쓴다)
+        let borrows =
+          activityID == DebugFixtures.bootcampActivityID
+          && DebugFixtures.value("SCREEN") == "timetableChanges"
+        guard activityID == DebugFixtures.timetableActivityID || borrows else {
           status = .loaded
           return
         }
