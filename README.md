@@ -132,7 +132,7 @@ Dearby/
 * 루트는 `TabView`(홈 · 발견 · 명함 · 내 프로필)이고 `tabBarMinimizeBehavior(.onScrollDown)`로 루트에서 아래로 스크롤하면 탭 막대가 줄어듭니다(시안 ①-s). 탭마다 자기 `NavigationStack`을 가집니다.
 * 탭 막대는 탭 루트에서만 보입니다. 상세·안쪽 화면은 그 화면에서 `.toolbarVisibility(.hidden, for: .tabBar)`로 숨기고, 맞춤 대기열처럼 전체 화면 모달은 `fullScreenCover`로 띄웁니다.
 * 전환 애니메이션은 모두 0.3초 안으로 합니다(사용자 지시 2026-11-10. 시스템 기본 전환은 그대로 둡니다).
-* 탭 막대 라벨과 상태 표시줄은 시안대로 시스템 글꼴입니다. 내비게이션 제목도 지금은 시스템 글꼴로 두었습니다(시안이 따로 정하지 않았고 네이티브 쪽을 따른 선택).
+* 글꼴은 Pretendard입니다(사용자 지시 2026-11-16). 루트(`RootView`)에 기본 글꼴 `bodyLarge`를 걸어 글꼴을 따로 주지 않은 글(툴바 버튼, 목록 줄, 시트 안)도 Pretendard로 그리고, SwiftUI 글꼴이 닿지 않는 분할 전환과 탭 막대 라벨은 `DearbySystemFonts`가 UIKit appearance로 바꿉니다(크기는 시스템 값 그대로). `List`의 `Section("제목")`은 시스템 글꼴이라 새 화면은 `DearbyListCaption`을 머리글로 씁니다. 시스템 알림창 · 확인 대화상자 · 길게 눌러 나오는 메뉴 · 상태 표시줄 · Apple 로그인 버튼은 시스템이 그려 바꿀 수 없습니다. 글꼴 파일은 400 · 600 · 700 세 굵기만 넣었습니다(500 없음).
 
 ## 홈
 
@@ -175,6 +175,7 @@ Dearby/
 * QR로 들어가는 길: 명함 탭, 홈 맨 위의 `QR 교환` 단추(로그인했고 프로필이 있을 때), 앱 아이콘 길게 누르기의 `QR 교환`. 뒤의 둘은 따로 화면을 띄우지 않고 명함 탭의 첫 화면 · `내 QR`로 보냅니다(`openQRExchange`): 한 사람의 살아 있는 코드는 하나라서 QR 화면을 두 곳에 두지 않았습니다.
 * 프로필 수정의 `기본` 묶음에 실명 칸(`realName`, 본인만 보는 선택 칸)이 있고 `이름`은 `닉네임`으로 적습니다.
 * 아직 없는 것: 받은 명함 찾기(이름 · 소속 · 활동 이름)와 활동별 묶어 보기, 건넨 명함 목록(상대마다 바꾸기 · 거두기. QR이 찍힌 직후의 거두기만 있음), 오늘 진행 중인 활동을 만난 곳으로 먼저 골라 두기, 받은 명함의 활동 기록 줄에서 활동 상세로 가기, 교환 알림(`CARD_EXCHANGED`) 받기, 연락처 앱으로 내보내기(출시 뒤), 홈 빠른 단추의 `오늘 시간표`.
+* QR 면과 만난 곳 줄은 선 묶음이 아니라 카드 면입니다(흰 면 + 옅은 그림자 + 0.5pt 선, 웹 `shadow-control`). 명함 목록 · 고르기 시트는 설정 화면과 같은 `DearbyGroup`(1pt 옅은 선)을 그대로 씁니다.
 * 시안의 문구 끝 마침표(`…교환돼요.`)는 뗐습니다(이 앱의 다른 안내 글에 마침표가 없습니다).
 * **가짜 상태로 화면 보기(Debug 전용)**: 실행할 때 환경 변수 `DEARBY_FIXTURES=1`을 주면 세션이 토큰 없는 가짜 사용자가 되고(로그인한 사용자용 요청이 서버로 나가지 않습니다) 프로필 · 명함 · 받은 명함 저장소가 `shared/api/DebugFixtures.swift`의 JSON을 서버 응답과 같은 해석기로 읽어 씁니다. `DEARBY_FIXTURE_TAB=cards`(처음 탭), `DEARBY_FIXTURE_MODE=scan`(찍기), `DEARBY_FIXTURE_QR=redeemed|failed|preparing`(내 QR 상태), `DEARBY_FIXTURE_RECEIVED=empty`, `DEARBY_FIXTURE_SCREEN=received|receivedBare|receivedLong|myCards|editCard|newCard|profileEdit|cardPicker|activityPicker|memo|confirm|confirmFailed`(안쪽 화면 하나를 바로 띄움, `app/DebugScreens.swift`)을 함께 줄 수 있습니다. 시뮬레이터에서는 `SIMCTL_CHILD_DEARBY_FIXTURES=1 xcrun simctl launch <기기> io.wid.dearby`처럼 줍니다. 이 코드는 모두 `#if DEBUG` 안이라 Release에는 들어가지 않습니다.
 * 화면은 시뮬레이터(iPhone 17)에서 위 가짜 상태로 라이트 · 다크 · 큰 글씨(접근성 아주 크게)를 캡처해 확인했습니다(사용자가 이 작업에 한해 시뮬레이터 확인을 허용). 실제 서버 응답, 코드 발급과 갱신, 카메라 읽기 · 밝기 · 앱 아이콘 바로가기는 확인하지 못했고 실기기에서 확인해야 합니다.

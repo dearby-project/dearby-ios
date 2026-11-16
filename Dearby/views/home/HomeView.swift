@@ -58,7 +58,11 @@ struct HomeView: View {
         Button {
           openQRExchange()
         } label: {
-          Label("QR 교환", systemImage: "qrcode")
+          // `Label`은 목록 줄 안에서 아이콘과 글 사이가 넓게 벌어진다
+          HStack(spacing: 6) {
+            Image(systemName: "qrcode").accessibilityHidden(true)
+            Text("QR 교환")
+          }
         }
         .buttonStyle(.dearby(.mint, size: .small))
         .listRowInsets(.dearbyRow)

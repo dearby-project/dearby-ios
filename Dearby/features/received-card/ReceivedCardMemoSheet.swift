@@ -45,9 +45,9 @@ struct ReceivedCardMemoSheet: View {
           .dearbyFieldRow()
       } footer: {
         HStack {
-          Text("본인만 봐요")
+          DearbyListCaption("본인만 봐요")
           Spacer()
-          Text("\(memo.unicodeScalars.count)/\(CardLimits.memo)")
+          DearbyListCaption("\(memo.unicodeScalars.count)/\(CardLimits.memo)")
             .monospacedDigit()
             .accessibilityLabel("\(CardLimits.memo)자 가운데 \(memo.unicodeScalars.count)자")
         }

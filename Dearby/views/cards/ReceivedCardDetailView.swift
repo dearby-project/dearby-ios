@@ -144,7 +144,7 @@ struct ReceivedCardSections: View {
   var body: some View {
     ProfileHeaderSection(profile: profile)
 
-    Section("만난 곳") {
+    Section {
       LabeledContent("만난 날") {
         Text(ReceivedCardLabels.metDay(card.metAt))
       }
@@ -162,6 +162,8 @@ struct ReceivedCardSections: View {
       }
       .accessibilityLabel("만난 활동 \(card.activity?.title ?? "없음")")
       .accessibilityHint("내가 참가한 활동 가운데 하나를 붙이거나 바꿔요")
+    } header: {
+      DearbyListCaption("만난 곳")
     }
 
     Section {
@@ -178,7 +180,7 @@ struct ReceivedCardSections: View {
       .accessibilityHint("메모를 고쳐요")
     } header: {
       // 일반 목록에서는 묶음 바닥글이 줄처럼 그려져서 안내를 제목에 붙인다
-      Text("메모 · 본인만 봐요")
+      DearbyListCaption("메모 · 본인만 봐요")
     }
 
     identitySection
@@ -187,7 +189,7 @@ struct ReceivedCardSections: View {
     activitySection("지난 활동", profile.pastActivities)
 
     if !profile.projects.isEmpty {
-      Section("프로젝트") {
+      Section {
         ForEach(profile.projects) { project in
           NavigationLink {
             ProjectDetailView(project: project)
@@ -195,6 +197,8 @@ struct ReceivedCardSections: View {
             ProjectRow(project: project)
           }
         }
+      } header: {
+        DearbyListCaption("프로젝트")
       }
     }
 
@@ -213,7 +217,7 @@ struct ReceivedCardSections: View {
     let desired = profile.desiredJobs.map(\.name).joined(separator: ", ")
     if profile.realName != nil || !profile.currentJobs.isEmpty || status != nil || !desired.isEmpty
     {
-      Section("이름과 소속") {
+      Section {
         if let realName = profile.realName {
           LabeledContent("실명") { Text(realName).textSelection(.enabled) }
         }
@@ -244,6 +248,8 @@ struct ReceivedCardSections: View {
         if !desired.isEmpty {
           LabeledContent("희망 직무") { Text(desired).multilineTextAlignment(.trailing) }
         }
+      } header: {
+        DearbyListCaption("이름과 소속")
       }
     }
   }
@@ -253,7 +259,7 @@ struct ReceivedCardSections: View {
   private var contactSection: some View {
     let rows = ProfileLinks.contactRows(profile.contacts)
     if !rows.isEmpty {
-      Section("이메일 · 전화") {
+      Section {
         ForEach(rows) { row in
           Button {
             if let url = row.url { openURL(url) }
@@ -283,6 +289,8 @@ struct ReceivedCardSections: View {
           .accessibilityLabel("\(row.label) \(row.value)")
           .accessibilityHint(row.kind == .email ? "메일을 써요. 길게 누르면 복사해요" : "전화를 걸어요. 길게 누르면 복사해요")
         }
+      } header: {
+        DearbyListCaption("이메일 · 전화")
       }
     }
   }
@@ -290,7 +298,7 @@ struct ReceivedCardSections: View {
   @ViewBuilder
   private func activitySection(_ title: String, _ records: [ReceivedActivityRecord]) -> some View {
     if !records.isEmpty {
-      Section(title) {
+      Section {
         ForEach(records) { record in
           HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
@@ -310,6 +318,8 @@ struct ReceivedCardSections: View {
           }
           .accessibilityElement(children: .combine)
         }
+      } header: {
+        DearbyListCaption(title)
       }
     }
   }

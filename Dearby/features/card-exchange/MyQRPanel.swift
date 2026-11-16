@@ -50,35 +50,35 @@ struct MyQRPanel: View {
       }
       .multilineTextAlignment(.center)
 
-      DearbyGroup {
-        Button(action: onPickActivity) {
-          DearbyGroupRow(minHeight: 56) {
-            HStack(spacing: 12) {
-              Image(systemName: "mappin.and.ellipse")
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 22)
-                .accessibilityHidden(true)
-              VStack(alignment: .leading, spacing: 1) {
-                Text(model.activity == nil ? "만난 곳" : "만난 곳으로 남아요")
-                  .dearbyText(.caption)
-                  .foregroundStyle(Color(.textSecondary))
-                Text(model.activity?.title ?? "활동 없이 날짜만 남아요")
-                  .dearbyText(.innerTitle)
-                  .foregroundStyle(Color(.textPrimary))
-                  .lineLimit(2)
-              }
-              .padding(.vertical, 8)
-            }
-          } trailing: {
-            Text(model.activity == nil ? "고르기" : "바꾸기")
-              .dearbyText(.controlLabel)
+      // 만난 곳은 선 묶음이 아니라 교환 알림과 같은 카드 면이다(흰 면 + 옅은 그림자)
+      Button(action: onPickActivity) {
+        DearbyGroupRow(minHeight: 56) {
+          HStack(spacing: 12) {
+            Image(systemName: "mappin.and.ellipse")
               .foregroundStyle(Color.accentColor)
+              .frame(width: 22)
+              .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+              Text(model.activity == nil ? "만난 곳" : "만난 곳으로 남아요")
+                .dearbyText(.caption)
+                .foregroundStyle(Color(.textSecondary))
+              Text(model.activity?.title ?? "활동 없이 날짜만 남아요")
+                .dearbyText(.innerTitle)
+                .foregroundStyle(Color(.textPrimary))
+                .lineLimit(2)
+            }
+            .padding(.vertical, 8)
           }
+        } trailing: {
+          Text(model.activity == nil ? "고르기" : "바꾸기")
+            .dearbyText(.controlLabel)
+            .foregroundStyle(Color.accentColor)
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("만난 곳으로 남길 활동을 골라요")
       }
+      .buttonStyle(.plain)
+      .accessibilityElement(children: .combine)
+      .accessibilityHint("만난 곳으로 남길 활동을 골라요")
+      .dearbyCardSurface(cornerRadius: DearbyRadius.section)
 
       Text("이 화면에서는 밝기가 자동으로 올라가요")
         .dearbyText(.caption)

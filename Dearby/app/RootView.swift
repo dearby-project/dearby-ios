@@ -28,6 +28,8 @@ struct RootView: View {
       Tab("내 프로필", systemImage: "person.crop.circle", value: .profile) { MyProfileView() }
     }
     .tabBarMinimizeBehavior(.onScrollDown)
+    // 글꼴을 따로 주지 않은 글(툴바 버튼, 목록 줄, 시트 안)도 Pretendard로 그린다. 시트는 이 환경을 이어받는다
+    .font(.dearby(.bodyLarge))
     .preferredColorScheme(themeMode.colorScheme)
     .sheet(isPresented: $router.isLoginSheetPresented, onDismiss: loginSheetDismissed) {
       LoginSheet()

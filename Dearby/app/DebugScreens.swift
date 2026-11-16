@@ -29,6 +29,7 @@
 
     var body: some View {
       content
+        .font(.dearby(.bodyLarge))
         .preferredColorScheme(themeMode.colorScheme)
         .task {
           await profile.load()

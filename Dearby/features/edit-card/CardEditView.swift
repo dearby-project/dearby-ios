@@ -36,9 +36,9 @@ struct CardEditView: View {
           .accessibilityLabel("명함 이름, 필수")
           .dearbyFieldRow()
       } header: {
-        Text("이름 *")
+        DearbyListCaption("이름 *")
       } footer: {
-        Text("이름은 본인만 봐요")
+        DearbyListCaption("이름은 본인만 봐요")
       }
       .dearbyRowSurface()
 
@@ -46,7 +46,7 @@ struct CardEditView: View {
         Toggle("기본 명함", isOn: $model.isDefault)
           .disabled(model.original?.isDefault == true)
       } footer: {
-        Text(
+        DearbyListCaption(
           model.original?.isDefault == true
             ? "다른 명함을 기본으로 정하면 바뀌어요" : "따로 고르지 않았을 때 건네는 명함이에요")
       }
@@ -56,16 +56,18 @@ struct CardEditView: View {
         Section { ProgressView().frame(maxWidth: .infinity) }.dearbyRowSurface()
       }
       ForEach(sections) { section in
-        Section(section.title) {
+        Section {
           ForEach(section.options) { option in
             optionRow(option)
           }
+        } header: {
+          DearbyListCaption(section.title)
         }
         .dearbyRowSurface()
       }
       Section {
       } footer: {
-        Text("프로필에서 값을 고치면 이 명함을 받은 사람에게도 고친 값이 보여요. 항목을 빼면 상대 화면에서 사라져요")
+        DearbyListCaption("프로필에서 값을 고치면 이 명함을 받은 사람에게도 고친 값이 보여요. 항목을 빼면 상대 화면에서 사라져요")
       }
 
       if let original = model.original, !original.isDefault {

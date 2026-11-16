@@ -119,3 +119,19 @@ struct DearbyMoreFooter: View {
     }
   }
 }
+
+/// `List` 묶음의 머리글 · 바닥글 글(13pt 보조색, Pretendard). 문자열만 주는 `Section("제목")`은 시스템 글꼴로 그려져서 이것을 쓴다
+struct DearbyListCaption: View {
+  let text: String
+
+  init(_ text: String) {
+    self.text = text
+  }
+
+  var body: some View {
+    Text(text)
+      .dearbyText(.caption)
+      .foregroundStyle(Color(.textSecondary))
+      .textCase(nil)
+  }
+}
