@@ -138,6 +138,8 @@ Dearby/
 
 ## 홈
 
+> 2026-11-16: `지원할 수 있는 활동`은 발견 목록(`GET /v1/discover/activities?recruitmentStatus=OPEN&size=5`)의 다섯 줄과 `모두 보기`로 바뀌었고 `모집 예정인 활동` 묶음은 발견 탭으로 옮겼습니다([발견 탭](#발견-탭)). 아래 설명 가운데 두 공개 목록을 `GET /v1/activities`로 받아 쪽을 이어 받는다는 부분은 프로그램 화면에만 남아 있습니다.
+
 시안 ① ② ①-s ①-K. 서버 [활동 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/activity.md)의 공개 목록(`GET /v1/activities`)과 한 건 조회를 로그인 없이(`sendPublic`) 씁니다.
 
 | 묶음 | 요청 | 날짜 소제목 |
