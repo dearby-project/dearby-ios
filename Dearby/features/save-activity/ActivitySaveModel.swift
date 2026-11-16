@@ -126,6 +126,24 @@ final class ActivitySaveModel {
     }
   }
 
+  /// 수료를 본인이 남기거나 지운다(수집한 활동). 실패하면 `failure`를 채우고 false
+  @discardableResult
+  func setCompleted(_ completed: Bool, using session: SessionStore) async -> Bool {
+    isBusy = true
+    defer { isBusy = false }
+    generation += 1
+    let started = generation
+    do {
+      let mine = try await StageRecords.setCompleted(
+        completed, activityID: activityID, using: session)
+      if started == generation { apply(mine) }
+      return true
+    } catch {
+      failure = ToastMessage(StageRecords.failureMessage(for: error))
+      return false
+    }
+  }
+
   private var path: String { "/v1/my-activities/\(activityID)" }
 
   /// 담기 · 바꾸기. 실패하면 `failure`를 채우고 false

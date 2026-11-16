@@ -171,6 +171,14 @@ nonisolated enum MyActivityLabels {
   // MARK: 화면 읽기
 
   /// 행 하나를 화면 읽기로 읽는 글: 제목 → 상태 → 다음 일정 → 장소 → 구분 → 진행 트랙 → 조직 · 프로그램 → 종류
+  /// 수료 줄의 값: `2026년 11월 16일 (월)`, 본인 기록이면 뒤에 `본인이 기록함`
+  static func completionValue(_ item: MyActivity) -> String? {
+    guard let completion = item.completion else { return nil }
+    let day = CalendarDay.today(now: completion.completedAt)
+    let date = day.text(.parenthesized, today: .today())
+    return completion.isSelfRecorded ? "\(date) · 본인이 기록함" : date
+  }
+
   static func spoken(_ item: MyActivity, now: Date = .now) -> String {
     let activity = item.activity
     var parts = [activity.name]
@@ -181,6 +189,7 @@ nonisolated enum MyActivityLabels {
       parts.append("\(ended.label) \(ended.value)")
     }
     if let place = placeLine(item) { parts.append("장소 \(place)") }
+    if let completion = completionValue(item) { parts.append("수료 \(completion)") }
     parts += trackLines(item).map { "\($0.name) \($0.values)" }
     if let track = MyActivityTrack.track(item, now: now) {
       parts.append(MyActivityTrack.spoken(track))

@@ -72,3 +72,55 @@ struct StageRecordSection: View {
     }
   }
 }
+
+/// 수료(서버 participation.md "수료", 계약 02 "수료" · 본인 기록 "수료함"): 선발 결과 묶음과 같은 자리.
+/// 수집한 활동의 참가자는 `수료로 기록`으로 본인이 남기고(`본인이 기록함`) 지울 수 있다. 주최 측이 표시한 수료는 보이기만 한다
+struct CompletionSection: View {
+  let completion: MyCompletion?
+  let canRecord: Bool
+  let isBusy: Bool
+  let set: (Bool) -> Void
+
+  var body: some View {
+    Section {
+      if let completion {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          Label {
+            Text(
+              "\(CalendarDay.today(now: completion.completedAt).text(.parenthesized, today: .today())) 수료"
+            )
+            .dearbyText(.body)
+            .foregroundStyle(Color(.textPrimary))
+          } icon: {
+            Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.accentColor)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          DearbyBadge(completion.isSelfRecorded ? "본인이 기록함" : "주최 측이 표시함", kind: .muted)
+        }
+        .accessibilityElement(children: .combine)
+        if completion.isSelfRecorded, canRecord {
+          Button("수료 기록 지우기") { set(false) }
+            .buttonStyle(.dearby(.outline, size: .small))
+            .disabled(isBusy)
+            .listRowSeparator(.hidden)
+        }
+      } else if canRecord {
+        VStack(alignment: .leading, spacing: 10) {
+          Text("프로그램을 끝까지 마쳤다면 수료로 남겨요. 본인이 남기는 기록이에요.")
+            .dearbyText(.caption)
+            .foregroundStyle(Color(.textSecondary))
+          Button("수료로 기록") { set(true) }
+            .buttonStyle(.dearby(.mint, size: .small))
+            .disabled(isBusy)
+        }
+      }
+    } header: {
+      Text("수료")
+        .dearbyText(.headline)
+        .foregroundStyle(Color(.textPrimary))
+        .textCase(nil)
+        .accessibilityAddTraits(.isHeader)
+    }
+    .listRowInsets(.dearbyRow)
+  }
+}

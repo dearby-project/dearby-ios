@@ -22,6 +22,10 @@ struct MyActivityRow: View {
       if let place = MyActivityLabels.placeLine(item) {
         DearbyMetaLine(systemImage: "mappin", label: "장소", value: place)
       }
+      // 수료(서버 participation.md "수료"): 본인 기록이면 `본인이 기록함`
+      if let completion = MyActivityLabels.completionValue(item) {
+        DearbyMetaLine(systemImage: "checkmark.seal", label: "수료", value: completion)
+      }
       ForEach(MyActivityLabels.trackLines(item)) { line in
         DearbyMetaLine(systemImage: line.symbol, label: line.name, value: line.values)
       }
