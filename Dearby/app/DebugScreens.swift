@@ -8,6 +8,10 @@
     case myCards, editCard, newCard
     case profileEdit, settings
     case openActivities
+    /// 프로그램(시리즈) 화면: SW 마에스트로(이 시리즈와 관련된 활동이 있다)
+    case program
+    /// 활동 상세의 관련 활동 · 이 활동과 관련된 활동 묶음만(스크롤 없이 보려고 따로 띄운다)
+    case related
     /// 모집 예정인 활동의 상세(열리면 알림). `DEARBY_FIXTURE_ALERT=on`이면 알림을 건 모습
     case activityUpcoming
     case activityOpen
@@ -59,6 +63,32 @@
       .sheet(item: $opened) {
         AssignmentSheet(assignment: $0, chapterName: "3주차 · 트랜잭션", store: store, session: session)
       }
+    }
+  }
+
+  /// 관련 활동 묶음만(가짜 활동 첫 줄)
+  private struct RelatedPreview: View {
+    @Environment(SessionStore.self) private var session
+    @State private var relating = RelatingActivitiesStore.activity(
+      "ac000000-0000-4000-8000-000000000001")
+
+    var body: some View {
+      let activity = DebugFixtures.decode(DebugFixtures.discoverLines, as: TimelineFixtureList.self)
+        .items[0]
+      NavigationStack {
+        List {
+          Group {
+            if let related = activity.related { RelatedActivitySection(related: related) }
+            RelatingActivitiesSection(title: "이 활동과 관련된 활동", items: relating.items)
+          }
+          .dearbyRowSurface()
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color(.screenBackground))
+        .dearbyLeadingTitle("활동")
+      }
+      .task { await relating.load(using: session) }
     }
   }
 
@@ -122,6 +152,14 @@
       case .activityUpcoming: activityDetail(index: 4)
       case .activityOpen: activityDetail(index: 0)
       case .openActivities: NavigationStack { OpenActivitiesView().dearbyDetailDestinations() }
+      case .related: RelatedPreview()
+      case .program:
+        NavigationStack {
+          ProgramDetailView(
+            destination: ProgramDestination(id: "b0000000-0000-4000-8000-000000000004")
+          )
+          .dearbyDetailDestinations()
+        }
       case .cardPicker:
         CardPickerSheet(selectedID: cardList[0].id, onPick: { _ in }, onManage: {})
       case .activityPicker:

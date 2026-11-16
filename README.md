@@ -308,6 +308,10 @@ Dearby/
   * 과제 시트(`AssignmentSheet`): 챕터 · 제목 · 남은 날 · 상태, 마감 · 기간, 할 일, 내는 방법(`마감 전에는 몇 번이든 다시 낼 수 있어요.`), 내가 낸 것, 링크 3개(https) + 메모 500자로 `내기` · `다시 내기`(`PUT /v1/assignment-submissions/{id}`)와 `낸 것 거두기`(`DELETE`, 확인). 409 `ASSIGNMENT_CLOSED` · `ASSIGNMENT_NOT_OPEN`은 시트 안에 알립니다. 마감이 지났고 늦은 제출을 받지 않으면 내기 칸이 없습니다.
   * 과제 알림(`ASSIGNMENT_POSTED` · `ASSIGNMENT_DUE`)을 누르면 활동 상세를 열고 `data.assignmentId`의 과제 시트를 띄웁니다. 호스트 편집 · 제출 현황은 앱에 넣지 않았습니다(웹 · 어드민).
   * 가짜 상태: `DEARBY_FIXTURE_SCREEN=curriculum` · `assignment`(+ `DEARBY_FIXTURE_ASSIGNMENT=as-4`). 웹에는 아직 같은 화면이 없어(2026-11-17 origin/main) 문구는 계약 · 시안을 따랐습니다.
+* 관련 활동(계약 02 "관련 활동", 서버 activity.md "관련 활동", 2026-11-17): 활동 응답의 `related`가 있으면 머리 바로 아래에 `관련 활동` 한 칸(`RelatedActivitySection`). 활동을 가리키면 그 활동, 시리즈를 가리키면 `○○ 시리즈 · 지금 회차`와 서버가 고른 지금 회차이고 누르면 그 활동 상세로 갑니다(시리즈에 회차가 없으면 `아직 열린 회차가 없어요`와 시리즈 화면). `sameHost`가 false면 `회원이 연 활동` 배지와 `○○ 측이 운영하지 않는 활동이에요`를 답니다. `related`의 모양이 달라도 활동 전체는 읽습니다.
+  * 거꾸로 이 활동(과 이 활동의 시리즈)을 고른 활동은 `이 활동과 관련된 활동`(`GET /v1/activities/{id}/related-activities`), 프로그램 화면에는 활동 묶음 다음에 `이 시리즈와 관련된 활동`(`GET /v1/programs/{id}/related-activities`)으로 보입니다(`RelatingActivitiesSection`). 같은 호스트가 아니면 줄에 `회원이 연 활동` 배지. 비었거나 받지 못하면 묶음이 없습니다.
+  * 자격 제한(`eligibility`)은 서버가 늘 `NONE`이라 그리지 않습니다. 고르기 · 끊기(호스트 동작)는 앱에 넣지 않았습니다.
+  * 가짜 상태: `DEARBY_FIXTURE_SCREEN=related`(두 묶음만) · `activityOpen` · `program`(SW 마에스트로 시리즈 화면, 가짜 프로그램과 활동 줄로 그림).
 * 그리지 않는 것: 소개 글(서버에 칸이 없음), 분야 태그(분야 화면은 서버가 없음), 내 활동에 추가 · 캘린더 연동 · 겹침 확인 · 지도(#19), 선발 결과 선택지(`statusOptions`, 내 활동).
 
 ## 프로그램 화면

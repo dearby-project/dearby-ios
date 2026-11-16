@@ -33,6 +33,12 @@ final class PublicDetailStore<Value: Decodable & Sendable> {
   }
 
   func load(using session: SessionStore) async {
+    #if DEBUG
+      if DebugFixtures.isOn, let fixture = DebugFixtures.program(path: path) as? Value {
+        status = .loaded(fixture)
+        return
+      }
+    #endif
     generation += 1
     let started = generation
     if value == nil { status = .loading }
