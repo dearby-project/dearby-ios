@@ -156,6 +156,8 @@ struct ActivityDetailView: View {
         do {
           try await RecruitmentAlert.set(next, activityID: id, using: session)
           isAlerted = next
+          // 알림이 필요한 동작 직후라 이때 기기 알림 권한을 처음 묻는다
+          if next { await PushCenter.shared.requestAuthorizationIfNeeded() }
         } catch SessionError.signedOut {
         } catch {
           toast = ToastMessage(RecruitmentAlert.failureMessage(for: error))

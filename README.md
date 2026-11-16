@@ -46,6 +46,7 @@ open Dearby.xcodeproj
 | 카메라 권한 문구 | `NSCameraUsageDescription`(`Config/Info.plist`): `상대의 QR을 찍어 명함을 교환할 때 카메라를 써요.` | [QR 탭](#qr-탭과-연락처-탭)의 찍기 |
 | 앱 아이콘 바로가기 | `UIApplicationShortcutItems`(`Config/Info.plist`): `QR 교환` | [QR 탭](#qr-탭과-연락처-탭) |
 | Sign in with Apple | `Config/Dearby.entitlements`(`CODE_SIGN_ENTITLEMENTS`) | [로그인](#로그인) |
+| 푸시 | `Config/Dearby.entitlements`의 `aps-environment`, `FirebaseAppDelegateProxyEnabled` NO(`Config/Info.plist`) | [알림과 푸시](#알림과-푸시) |
 | 로그인 client id | `DEARBY_GOOGLE_CLIENT_PREFIX` · `DEARBY_DISCORD_CLIENT_ID`(xcconfig) | [로그인](#로그인) |
 | App Store 앱 id | `DEARBY_APP_STORE_ID`(xcconfig, 지금 비어 있음) | [설정 화면](#설정-화면) |
 
@@ -78,7 +79,7 @@ SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. �
 
 | 파일 | 쓰는 곳 | 붙일 때 |
 | --- | --- | --- |
-| `GoogleService-Info.plist` | Firebase(푸시 등) | `Dearby/`로 옮기면 앱 리소스로 들어갑니다. CI 빌드에 필요해지면 그때 넣는 방법을 정합니다 |
+| `GoogleService-Info.plist` | Firebase(푸시) | `Dearby/GoogleService-Info.plist`로 복사하면 앱 리소스로 들어갑니다(그 자리는 `.gitignore`에 있음). 없으면 푸시를 쓰지 않고 앱은 그대로 돕니다(CI 빌드). [알림과 푸시](#알림과-푸시) |
 | `google-signin.plist` | Google OAuth iOS 클라이언트(`CLIENT_ID` · `REVERSED_CLIENT_ID`) | `CLIENT_ID`에서 `.apps.googleusercontent.com`을 뗀 앞부분(`<번호>-<값>`)을 `DEARBY_GOOGLE_CLIENT_PREFIX`에 넣는다(`REVERSED_CLIENT_ID`는 `com.googleusercontent.apps.` 뒤에 같은 값이라 따로 넣지 않는다). `GIDClientID` 키는 쓰지 않고 코드가 `GIDConfiguration(clientID:)`로 넣는다([로그인](#로그인)) |
 | `mobile.env` | `GOOGLE_IOS_CLIENT_ID` · `GOOGLE_IOS_URL_SCHEME` · `GOOGLE_SERVER_CLIENT_ID`(서버가 검증하는 웹 클라이언트) | 앞의 둘은 위 `CLIENT_ID` · `REVERSED_CLIENT_ID`와 같은 값(앞부분만 쓴다). `GOOGLE_SERVER_CLIENT_ID`는 앱이 쓰지 않는다 |
 
@@ -92,13 +93,14 @@ Vendor/DearbyCore/  공용 코어(dearby-core)의 SwiftPM 꾸러미: xcframework
 Dearby.xcodeproj/   프로젝트. Dearby 폴더를 통째로 앱 타깃에 연결한다(폴더 동기화)
 Dearby/
   app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink), 앱 아이콘 바로가기(QuickAction: 장면 대리자와 눌린 바로가기를 맡아 두는 곳)
-  views/            탭 루트 화면 다섯 개(home·discover·qr·contacts·profile). discover에 발견 탭(DiscoverView · 이름 검색 DiscoverSearchModel), home에 지원할 수 있는 활동의 전체 목록(OpenActivitiesView), qr에 QR 탭(QRView: 내 QR · 찍기), contacts에 연락처 탭(ContactsView: 받은 명함 목록), cards에 명함 화면으로 가는 길(CardsRoute · `dearbyCardDestinations`, QR · 연락처 · 내 프로필 탭이 함께 쓴다)·받은 명함 상세(ReceivedCardDetailView)·내 명함 관리(MyCardsView), home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), program에 프로그램 화면(ProgramDetailView · 머리 ProgramHeadView)과 상세 도착지 셋을 한 번에 다는 `dearbyDetailDestinations`(DetailDestinations), organization에 조직 화면(OrganizationDetailView · 머리 OrganizationHeadView · 프로그램 행과 하위 조직 행 OrganizationRows), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), profile-job에 직업 화면(ProfileJobView), settings에 설정 화면들
+  views/            탭 루트 화면 다섯 개(home·discover·qr·contacts·profile). discover에 발견 탭(DiscoverView · 이름 검색 DiscoverSearchModel), home에 지원할 수 있는 활동의 전체 목록(OpenActivitiesView), qr에 QR 탭(QRView: 내 QR · 찍기), contacts에 연락처 탭(ContactsView: 받은 명함 목록), cards에 명함 화면으로 가는 길(CardsRoute · `dearbyCardDestinations`, QR · 연락처 · 내 프로필 탭이 함께 쓴다)·받은 명함 상세(ReceivedCardDetailView)·내 명함 관리(MyCardsView), home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), program에 프로그램 화면(ProgramDetailView · 머리 ProgramHeadView)과 상세 도착지 셋을 한 번에 다는 `dearbyDetailDestinations`(DetailDestinations), organization에 조직 화면(OrganizationDetailView · 머리 OrganizationHeadView · 프로그램 행과 하위 조직 행 OrganizationRows), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), profile-job에 직업 화면(ProfileJobView), settings에 설정 화면들(알림 설정 NotificationSettingsView 포함), notifications에 알림 목록(NotificationsView)
   widgets/
     activity-list/  활동 목록 행(ActivityRow, 모집 줄을 쓰는 모양과 지난 활동 모양)과 불러오는 중 자리 표시 행(ActivityRowPlaceholder). 홈 · 프로그램 화면이 행을, 조직 화면이 자리 표시 행을 쓴다
     profile-header/ 프로필 머리(ProfileHeaderSection: 이름 · 소개 · 로고 줄)와 이메일 · 전화 묶음(ProfileContactSection). 내 프로필과 다른 사람 프로필이 함께 쓴다
     projects/       프로젝트 묶음(ProjectListSection · 줄 ProjectRow)과 읽기 전용 상세(ProjectDetailView)
   features/
     recruitment-alert/ "열리면 알림" 걸기 · 풀기와 단추(RecruitmentAlertButton)
+    push/           푸시 권한 · FCM 토큰 등록과 지우기 · 눌린 시스템 알림(PushCenter)
     card-exchange/  내 QR의 코드 흐름(MyQRModel)과 패널(MyQRPanel)·찍기(ScanPanel · ScanModel)·카메라(QRCamera: 세션 하나와 직렬 큐, 미리보기 QRScannerView)·건넬 명함 고르기(CardPickerSheet · 줄 CardSummaryRow)·만난 곳 고르기(MetActivityPickerSheet)·QR 교환을 여는 환경 값(QRExchangeAction)
     edit-card/      명함 만들기 · 고치기 · 지우기(CardEditView · CardEditModel)
     received-card/  받은 명함 하나의 상태와 메모 · 만난 활동 고치기 · 빼기(ReceivedCardDetailModel)·메모 시트(ReceivedCardMemoSheet)
@@ -111,6 +113,7 @@ Dearby/
     inquiry/        지원팀 문의 시트(InquirySheet)
     theme-mode/     화면 모드 값(ThemeMode)
   entities/
+    notification/   알림 모델 · 누르면 열 곳(NotificationModels)·안 읽은 수와 목록(NotificationsStore, 앱에 하나)
     discover/       발견 목록의 줄 · 분야 · 조직 모델(DiscoverModels)·발견 목록 상태와 분야 · 조직 묶음(DiscoverFeedStore · DiscoverBrowseStore)
     card/           내 명함 목록 상태(CardsStore)·명함 모델과 요청 본문(CardModels)·명함에 담을 수 있는 항목 만들기(CardItemCatalog)·받은 명함 모델(ReceivedCardModels)과 목록 상태(ReceivedCardsStore, 앱에 하나)·미리보기용 가짜 데이터(ReceivedCardSamples)·QR 교환 모델 · QR 주소 · 실패 문구(CardExchangeModels)
     classification/ 직무 · 직급 분류 나무 모델(ClassificationModels)·나무 불러오기(ClassificationTreeStore)·이름 · 별칭 검색(ClassificationSearch)·조직에서 쓸 직급(OrganizationRankStore)
@@ -448,13 +451,26 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 * 핸들과 이름만 받습니다. 핸들은 소문자로 바꿔 20자까지 받고, 형식(`HandleRule`, 서버 profile.md "핸들")을 먼저 본 뒤 맞으면 입력이 0.3초 멈추면 `GET /v1/profiles/handle/{handle}`로 묻습니다. 쓸 수 있으면 초록 체크, 아니면 칸 아래 안내가 빨강으로 바뀝니다. 이름은 연결된 로그인의 이름(`GET /v1/identities/me`의 `displayName`)으로 미리 채우고 30자(code point)까지 받습니다.
 * `나중에`나 아래로 쓸어 닫습니다. 409 `PROFILE_ALREADY_EXISTS`면 다시 불러와 닫습니다.
 
+## 알림과 푸시
+
+서버 [알림 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/notification.md). 서버는 FCM으로 보내고 FCM이 APNs로 넘기므로 앱은 Firebase Messaging(SPM `firebase-ios-sdk`, 제품 `FirebaseMessaging`만)이 준 **FCM 등록 토큰**을 올립니다(APNs 기기 토큰을 그대로 올리면 FCM이 받지 않습니다).
+
+* 토큰(`features/push/PushCenter`): 앱이 켜질 때 알림 대리자를 걸고, `GoogleService-Info.plist`가 앱에 있으면 Firebase를 켭니다. 권한이 있고 로그인했으면 실행마다 `POST /v1/push-tokens {token, platform: "IOS"}`, 받은 `id`(토큰 값이 아님)만 UserDefaults에 둡니다. 로그아웃은 `DELETE /v1/push-tokens/{id}`를 3초까지 기다린 뒤 합니다. 권한이 꺼졌으면 다음 동기화에서 지우고, 탈퇴 · refresh 거절로 세션이 끝나면 이 기기의 id만 지웁니다(서버가 탈퇴 계정 토큰을 지운다). 503 `PROVIDER_DISABLED`면 알림 받기를 숨깁니다. 스위즐링은 끄고(`FirebaseAppDelegateProxyEnabled` NO) `AppDelegate`가 APNs 토큰을 Messaging에 넘깁니다.
+* 권한은 알림이 필요한 동작 직후에 묻습니다: "열리면 알림"을 처음 걸었을 때(활동 상세 · 발견), 설정 › 알림의 `알림 받기`. 이미 정했으면 다시 묻지 않습니다.
+* 누르면 열 곳(`NotificationTarget`, 목록의 줄과 시스템 알림이 같은 규칙): `CARD_EXCHANGED`는 게스트(`data.guest`)면 QR 탭, `receivedCardId`가 있으면 연락처 탭의 받은 명함, 없으면 상대 프로필(`handle`). 그 밖(`RECRUITMENT_OPENED`, 모르는 종류)은 `activityId`의 활동 상세(시스템 알림은 링크처럼 시트, 목록은 push). 누르면 `PATCH /v1/notifications/{id} {read: true}`. 앱이 앞에 있어도 배너를 띄우고 종 배지를 다시 셉니다.
+* 알림 목록(`views/notifications/NotificationsView`, 홈 오른쪽 위 종 · 안 읽은 수 배지 `GET /v1/notifications/me/unread-count`): 보낸 날(서울) 소제목 → 줄(안 읽음 청록 점 · 44 원형 그림 또는 `subject` 첫 글자 · 굵은 `subject` + 나머지 글 · 시각 · 있으면 48 썸네일). 20개씩 이어 받고 id로 겹친 것을 거릅니다. 누른 것만 읽음이고 안 읽은 알림이 있으면 오른쪽 위 `모두 읽음`(`PATCH /v1/notifications/me`, 시안에는 없는 단추). 종류 배지와 행 안 버튼(통과 · 탈락 등)은 보내는 기능이 아직 없어 그리지 않았습니다.
+* 설정 › 알림(`NotificationSettingsView`): 권한이 아직이면 `알림 받기`, 꺼져 있으면 `알림이 꺼져 있어요 · 설정 열기`(시스템 알림 설정), 아래 `새 모집 알림` · `선발 결과 묻기` 스위치(`PATCH /v1/notification-settings/me`에 바꾼 칸만). `eventInProgress`는 Android 진행 중 알림 스위치라 iOS에는 그리지 않습니다.
+* **실제로 오려면** Firebase 프로젝트에 APNs 인증 키가 올라가 있어야 하고(서버 #100) 서버에 `FCM_SERVICE_ACCOUNT_PATH`가 있어야 합니다. 앱 쪽 Push Notifications는 자동 서명이 `aps-environment`를 받아 들입니다(2026-11-17 Release 기기 빌드의 프로필에 `aps-environment` 확인). 엔타이틀먼트 값은 `development`이고 배포용 내보내기에서 Xcode가 `production`으로 바꿉니다.
+* 가짜 상태: `DEARBY_FIXTURE_SCREEN=notifications` · `notificationSettings`(+ `DEARBY_FIXTURE_PUSH=denied`), `DEARBY_FIXTURE_NOTIFICATIONS=empty`. 홈 종 배지도 가짜 목록의 안 읽은 수입니다.
+* 아직 없는 것: `STAGE_QUESTION`의 시스템 알림 행동 버튼(통과 · 탈락, 서버 #112가 보내기 시작하면), 세션 이동 알림(기기 로컬), 푸시 그림(Notification Service Extension), 앱 아이콘 배지 수.
+
 ## 설정 화면
 
 내 프로필 탭 우상단 톱니(`gearshape`, 로그인했을 때)에서 push합니다(시안 ㉗-h · ㉗-hK · ㉗-c · ㉗-c2 · ㉗-e · ㉗-f). 프로필이 없어도 열립니다. 목록은 `ScrollView` 안의 선 묶음(`DearbyGroupSection` · 줄 `SettingsRow`: 회색 채움 없이 1pt 선과 모서리 12, 웹 ListGroup과 같은 모양)이고, 줄은 `Button` · `NavigationLink`라 눌림 표시는 기본 흐림입니다. 안쪽 화면은 탭 막대를 숨깁니다.
 
 | 화면 | 줄 | API |
 | --- | --- | --- |
-| 설정(`views/settings/SettingsView`) | 사진 · 이름 카드(프로필 수정으로) → 계정 설정 → 환경설정(권한 · 화면 모드 값) → 리소스(스토어 리뷰하러 가기 · 지원팀 문의하기) → 로그아웃(확인 대화상자) → 바닥 줄 버전 · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스 | `POST /v1/inquiries`(문의 시트) |
+| 설정(`views/settings/SettingsView`) | 사진 · 이름 카드(프로필 수정으로) → 계정 설정 → 환경설정(알림 · 권한 · 화면 모드 값) → 리소스(스토어 리뷰하러 가기 · 지원팀 문의하기) → 로그아웃(확인 대화상자) → 바닥 줄 버전 · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스 | `POST /v1/inquiries`(문의 시트) |
 | 계정(`AccountSettingsView`) | 핸들(시트) → 연결된 로그인(연결 · 해제) → 계정 삭제(확인 대화상자) · 가입일 | `PATCH /v1/profiles/me`, `GET /v1/identities/me`, `POST · DELETE /v1/identities/{provider}`, `DELETE /v1/users/me` |
 | 권한(`PermissionsView`) | 캘린더 접근: 지금 상태, 누르면 시스템 설정 | 없음(`EKEventStore.authorizationStatus`로 읽기만) |
 | 화면 모드(`ThemeModeView`) | 시스템 · 라이트 · 다크 라디오 줄 | 없음 |
@@ -468,7 +484,8 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 * 스토어 리뷰는 `https://apps.apple.com/app/id{DEARBY_APP_STORE_ID}?action=write-review`입니다. 앱 id가 비어 있으면 줄을 숨깁니다(저장소에서 앱 id를 알 수 없었음).
 * 바닥 줄 약관 링크는 `DEARBY_WEB_ORIGIN` 기준 `/terms` · `/privacy` · `/licenses`를 브라우저로 엽니다(웹 페이지는 웹 #40).
 * 지원팀 문의는 이메일(프로필 이메일 연락처로 미리 채움)과 내용(2000자)을 보냅니다. 입력이 있으면 아래로 쓸어 닫지 못하고 취소가 한 번 묻습니다. 429는 "지금은 문의를 받지 못해요" 안내입니다.
-* 아직 없는 것: 알림, 사용 통계 · 광고 데이터 공유(Q13), 차단한 사람(서버 S17 뒤).
+* 알림 줄은 [알림과 푸시](#알림과-푸시)의 설정 › 알림입니다. 로그아웃은 푸시 토큰을 먼저 지웁니다.
+* 아직 없는 것: 사용 통계 · 광고 데이터 공유(Q13), 차단한 사람(서버 S17 뒤).
 
 ## 프로필
 

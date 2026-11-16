@@ -12,6 +12,8 @@
     case activityUpcoming
     case activityOpen
     case cardPicker, activityPicker, memo
+    /// 알림 목록 · 설정 › 알림(`DEARBY_FIXTURE_PUSH=denied`면 권한이 꺼진 모습)
+    case notifications, notificationSettings
   }
 
   struct DebugScreenView: View {
@@ -52,6 +54,8 @@
       case .newCard: NavigationStack { CardEditView(original: nil) }
       case .profileEdit: NavigationStack { ProfileEditView() }
       case .settings: NavigationStack { SettingsView() }
+      case .notifications: NavigationStack { NotificationsView().dearbyDetailDestinations() }
+      case .notificationSettings: NavigationStack { NotificationSettingsView() }
       case .activityUpcoming: activityDetail(index: 4)
       case .activityOpen: activityDetail(index: 0)
       case .openActivities: NavigationStack { OpenActivitiesView().dearbyDetailDestinations() }

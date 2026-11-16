@@ -311,6 +311,8 @@ struct DiscoverView: View {
         do {
           try await RecruitmentAlert.set(!isOn, activityID: activityID, using: session)
           feed.setAlert(!isOn, activityID: activityID)
+          // 알림이 필요한 동작 직후라 이때 기기 알림 권한을 처음 묻는다
+          if !isOn { await PushCenter.shared.requestAuthorizationIfNeeded() }
         } catch SessionError.signedOut {
         } catch {
           toast = ToastMessage(RecruitmentAlert.failureMessage(for: error))
