@@ -40,6 +40,12 @@ struct MyCardsView: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, 16)
           .padding(.top, 8)
+          // 건넨 명함(서버 card-exchange.md "건넨 명함"): 상대마다 바꾸기 · 거두기
+          DearbyGroupSection {
+            NavigationLink(value: CardsRoute.givenCards) {
+              SettingsRow(title: "건넨 명함", systemImage: "paperplane", showsChevron: true)
+            }
+          }
         case .failed:
           ContentUnavailableView {
             Label("명함을 불러오지 못했어요", systemImage: "person.crop.rectangle")

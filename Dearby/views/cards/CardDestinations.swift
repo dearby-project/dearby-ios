@@ -5,6 +5,8 @@ enum CardsRoute: Hashable {
   /// 받은 명함 상세(건넨 기록의 id)
   case received(String)
   case myCards
+  /// 건넨 명함 목록
+  case givenCards
   case editCard(ProfileCard)
   case newCard
 }
@@ -31,6 +33,8 @@ private struct CardDestinations: ViewModifier {
           store: received, announcesReceipt: exchanged?.id == id)
       case .myCards:
         MyCardsView()
+      case .givenCards:
+        GivenCardsView()
       case .editCard(let card):
         CardEditView(original: card)
       case .newCard:

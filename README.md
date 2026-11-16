@@ -211,6 +211,7 @@ Dearby/
 > * 찍어서 받거나(카메라 · `/x` 링크) 내 QR의 `받은 명함 보기`를 누르면 연락처 탭으로 옮겨 그 받은 명함 상세를 엽니다(`AppRouter.openReceived`). 받은 명함 목록(`ReceivedCardsStore`)은 앱에 하나라 두 탭이 함께 씁니다.
 > * 홈의 `QR 교환` 단추는 뺐습니다(빠른 단추 자리에는 `오늘 시간표`가 생기면 들어갑니다). QR로 가는 길은 QR 탭과 앱 아이콘 바로가기입니다.
 > * 내 프로필 탭의 연락처 묶음 아래에 `내 명함` 줄이 있습니다(QR 탭 오른쪽 위와 같은 화면).
+> * 내 명함 화면 아래 `건넨 명함`(2026-11-17, `GivenCardsView`): `GET /v1/given-cards`의 상대마다 한 줄(게스트는 `가입하지 않은 사람`, 거둔 기록은 `거뒀어요`, 만난 곳 · 마지막으로 건넨 날). 오른쪽 `…` 메뉴에서 다른 명함으로 바꾸기(`PATCH /v1/given-cards/{id}`)와 거두기(`DELETE`, 확인). 바꾸거나 거둬도 상대에게 알리지 않는다는 안내를 둡니다. 가짜 상태 `DEARBY_FIXTURE_SCREEN=givenCards`.
 > * `/claim#<코드>`로 옮긴 결과(토스트, 목록 새로 읽기)는 연락처 탭에서 보입니다. `dearby://cards` · `/cards`는 QR 탭, `/contacts`는 연락처 탭입니다.
 > * 가짜 상태의 처음 탭은 `DEARBY_FIXTURE_TAB=qr`(옛 `cards`도 받음) · `contacts` · `profile`입니다.
 >
