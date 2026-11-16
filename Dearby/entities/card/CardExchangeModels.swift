@@ -26,6 +26,8 @@ nonisolated struct ExchangeCodeState: Decodable, Sendable {
   let receivedCardId: String?
   /// 그 사람이 받아 간 내 명함(건넨 기록)의 id(거둘 때 쓴다)
   let givenCardId: String?
+  /// 가입하지 않은 사람(게스트)이 웹에서 받았다. 그 사람이 가입해 옮기면 false가 되고 `redeemedBy`가 온다
+  let redeemedByGuest: Bool?
 
   var isUsed: Bool { status == "USED" }
   var isActive: Bool { status == "ACTIVE" }

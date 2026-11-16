@@ -55,6 +55,12 @@ final class AppRouter {
   /// 링크(`/x#<코드>`)로 받은 명함 교환 코드. 명함 탭이 받아 확인 시트를 띄우고 비운다.
   /// 로그아웃 상태면 로그인한 뒤, 프로필이 없으면 프로필을 만든 뒤에 명함 탭이 읽는다
   var incomingExchange: IncomingExchange?
+  /// 링크(`/claim#<코드>`)로 받은 게스트 이관 코드. 메모리에만 둔다(로그 · 주소 · 저장소에 남기지 않는다).
+  /// 루트가 로그인과 프로필 만들기를 거친 뒤 `POST /v1/guest/claims`로 옮기고 비운다
+  var incomingClaim: IncomingClaim?
+  /// 옮기기의 진행과 결과. 명함 탭이 토스트로 보이고 받은 명함 목록을 새로 읽는다
+  var claimNotice: ClaimNotice?
+
   /// 방금 연 주소(같은 주소가 `onOpenURL`과 장면 대리자 두 길로 함께 오면 한 번만 연다)
   @ObservationIgnored private var lastOpened: (url: URL, at: Date)?
 
@@ -78,10 +84,26 @@ final class AppRouter {
     case .exchange(let code):
       incomingExchange = IncomingExchange(code: code)
       selectedTab = .cards
+    case .claim(let code): incomingClaim = IncomingClaim(code: code)
     case .activity(let id): presentedDetail = .activity(id)
     case .program(let id): presentedDetail = .program(id)
     case .organization(let id): presentedDetail = .organization(id)
     case .profile(let handle): openProfile(handle: handle)
     }
   }
+}
+
+/// 링크로 받은 게스트 이관 코드 하나(같은 코드를 다시 받아도 새 것으로 본다)
+struct IncomingClaim: Identifiable, Equatable {
+  let id = UUID()
+  let code: String
+}
+
+/// 받아 둔 명함 옮기기의 진행과 결과(명함 탭이 읽는다)
+struct ClaimNotice: Identifiable, Equatable {
+  let id = UUID()
+  /// 토스트 글. nil이면 토스트 없이 목록만 새로 읽는다(옮길 것이 0장)
+  let text: String?
+  /// 끝났다: 받은 명함 목록을 새로 읽는다
+  let isFinished: Bool
 }

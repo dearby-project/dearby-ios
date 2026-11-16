@@ -28,6 +28,8 @@ final class MyQRModel {
     let givenCardId: String?
     /// 찍은 뒤에 그 사람이 명함을 줬다(받은 명함이 처음에는 없다가 생겼다)
     var gaveBack = false
+    /// 가입하지 않은 사람이 웹에서 받았다(명함을 줄 수 없고 프로필로 가는 길도 없다)
+    var isGuest = false
     /// 그 자리에서 건넨 명함을 거뒀다
     var isWithdrawn = false
   }
@@ -217,7 +219,9 @@ final class MyQRModel {
     while true {
       // 방금 찍은 사람이 명함을 줬는지는 새 코드의 상태로 알 수 없어 5초쯤마다 받은 명함 목록을 다시 읽게 한다
       polls += 1
-      if polls % 2 == 0, let redeemed, redeemed.receivedCardId == nil { onRedeemed?() }
+      if polls % 2 == 0, let redeemed, redeemed.receivedCardId == nil, !redeemed.isGuest {
+        onRedeemed?()
+      }
       let left = deadline.timeIntervalSinceNow
       if left > 0 {
         try await Task.sleep(for: min(Self.pollInterval, .seconds(left)))
@@ -238,7 +242,7 @@ final class MyQRModel {
         if state.isUsed {
           redeemed = Redeemed(
             person: state.redeemedBy, receivedCardId: state.receivedCardId,
-            givenCardId: state.givenCardId)
+            givenCardId: state.givenCardId, isGuest: state.redeemedByGuest == true)
           onRedeemed?()
           return
         }
@@ -262,6 +266,10 @@ final class MyQRModel {
         image = DearbyQRCode.image(
           for: CardExchangeLink.text(code: "Zq3vN0c0u1w8mJ2m7s7xk0o6V9H0b1iJYt8k3pC5rXA"))
         phase = .active(deadline: .now.addingTimeInterval(53))
+        if state == "guest" {
+          redeemed = Redeemed(
+            person: nil, receivedCardId: nil, givenCardId: "g", isGuest: true)
+        }
         if state == "redeemed" || state == "gave" {
           activity = MetActivity(id: "a", name: "1일차", programName: "테크 컨퍼런스 2026")
           redeemed = Redeemed(

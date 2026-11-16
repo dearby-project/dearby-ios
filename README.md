@@ -210,6 +210,7 @@ Dearby/
 > * 내 QR: 찍히면 `○○님이 내 명함을 받았어요`와 `거두기`, 그 사람이 명함을 주면 `○○님이 명함을 줬어요`와 `받은 명함 보기`가 됩니다. 새 코드로 바뀐 뒤에는 코드 상태로 알 수 없어 5초쯤마다 받은 명함 목록을 다시 읽어 그 사람(핸들)이 생겼는지 봅니다. 전에 명함을 받은 적이 있는 사람이 찍으면 `받았어요`인 채로 `받은 명함 보기`가 함께 나옵니다.
 > * 받은 명함 목록의 줄: 내가 명함을 준 사람에는 `명함 줌` 배지가 붙습니다.
 > * 문구는 웹(dearby-web #228)과 같은 글자다: 받는 동안 `명함을 받고 있어요`, 받은 뒤 `○○님의 명함을 받았어요`, 묶음 제목 `줄 명함`, 토스트 `○○님에게 명함을 줬어요` · `건넨 명함을 바꿨어요` · `건넨 명함을 거뒀어요`. `바꾸기`는 내 명함이 여러 장일 때만 보인다. 고르기 시트는 iOS 관례대로 줄을 누르면 바로 골라지고 닫힌다(웹의 `고르기` 단추가 없다).
+> * 가입하지 않은 사람(게스트)이 웹에서 받으면 코드 상태의 `redeemedByGuest`가 true라 내 QR에 `가입하지 않은 사람이 내 명함을 받았어요`와 `거두기`만 보인다(명함을 줄 수도, 프로필로 갈 수도 없어 받은 명함 목록을 다시 읽지 않는다). `DEARBY_FIXTURE_QR=guest`.
 > * 가짜 상태: `DEARBY_FIXTURE_QR=redeemed`(받았어요) · `gave`(줬어요), `DEARBY_FIXTURE_SCREEN=received`(준 뒤) · `receivedBare`(주기 전).
 
 계약 `dearby-contracts/product/05-profile.md`(명함)와 `02-states-policies.md` "QR 교환", 서버 [명함 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/card.md) · [명함 건네기 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/card-exchange.md). 화면 시안은 QR 화면(`Qr.dc.html`)뿐이고 구성 요소와 문구만 가져왔습니다. 모양은 이 앱의 기존 부품(분할 전환, `DearbyGroup`, `.dearby(…)` 버튼, `DearbyBadge`, 목록 줄, `ProfileHeaderSection`)을 다시 씁니다.
@@ -373,6 +374,7 @@ Dearby/
 | 경로 | 가는 곳 |
 | --- | --- |
 | `/x#<코드>`(명함 QR) | 명함 탭으로 옮겨 찍은 뒤와 같은 확인 시트. 로그아웃이면 로그인한 뒤, 프로필이 없으면 만든 뒤에 이어 뜬다. 코드 모양은 공용 코어 `exchangeCodeFromUrl`이 본다 |
+| `/claim#<코드>` | 웹에서 가입하지 않고 받아 둔 명함(게스트)을 계정으로 옮긴다: 로그아웃이면 로그인 시트 → 프로필이 없으면 프로필 만들기 → `POST /v1/guest/claims` `{code}` → 명함 탭에서 `받아 둔 명함 n장을 연락처함으로 옮겼어요`(0장이면 토스트 없이 탭만). 옮기는 동안 `받아 둔 명함을 연락처함으로 옮기고 있어요`, 실패(400 `GUEST_CLAIM_INVALID` 등) `받아 둔 명함을 옮기지 못했어요. 웹의 받은 명함 화면에서 다시 눌러 주세요`. 코드는 메모리에만 두고(로그 · 저장소에 남기지 않는다) 로그인 시트를 로그인하지 않고 닫거나 프로필 만들기를 닫으면 버린다(`GuestClaimCoordinator`). 가짜 상태에서는 `fail`로 시작하는 코드가 실패, `none`으로 시작하면 0장이다 |
 | `/activities/{id}` · `/programs/{id}` · `/organizations/{id}` | 그 상세를 루트의 시트로(닫기 버튼, 그 안에서 이어지는 상세는 시트 안에서 push) |
 | `/users/{handle}` | 그 사람의 프로필 시트 |
 | `/discover` · `/cards` · `/profile` · `/`(`/home`) | 그 탭(명함 · 내 프로필은 로그아웃이면 로그인 시트) |

@@ -5,7 +5,8 @@ import Foundation
 ///
 /// | 경로 | 가는 곳 |
 /// | --- | --- |
-/// | `/x#<코드>` | 명함 탭의 받기(찍은 뒤와 같은 확인 시트) |
+/// | `/x#<코드>` | 명함 탭에서 바로 받기 |
+/// | `/claim#<코드>` | 웹에서 받아 둔 명함(게스트)을 로그인한 계정으로 옮기기 |
 /// | `/activities/{id}` · `/programs/{id}` · `/organizations/{id}` | 그 상세 화면 |
 /// | `/users/{handle}` | 그 사람의 프로필 |
 /// | `/discover` · `/cards` · `/profile` · `/`(`/home`) | 그 탭 |
@@ -16,6 +17,8 @@ enum DeepLink: Equatable {
   case tab(AppTab)
   /// 명함 교환 코드(QR의 주소 조각)
   case exchange(code: String)
+  /// 게스트 이관 코드(웹의 "앱에서 이어받기"가 만든 10분짜리 코드)
+  case claim(code: String)
   case activity(id: String)
   case program(id: String)
   case organization(id: String)
@@ -58,6 +61,14 @@ enum DeepLink: Equatable {
       let scanned = "\(origin)/x#\(url.fragment() ?? "")"
       if let code = exchangeCodeFromUrl(scanned: scanned, webOrigin: origin) {
         return .exchange(code: code)
+      }
+      return .tab(.cards)
+    case "claim":
+      // 이관 코드는 교환 코드와 같은 모양(URL에 그대로 쓰는 43자)이라 같은 규칙으로 본다
+      let origin = "https://\(productionHost)"
+      let scanned = "\(origin)/x#\(url.fragment() ?? "")"
+      if let code = exchangeCodeFromUrl(scanned: scanned, webOrigin: origin) {
+        return .claim(code: code)
       }
       return .tab(.cards)
     case "activities":
