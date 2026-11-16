@@ -171,8 +171,8 @@ final class ContactListStore {
         list = status
         return switch status {
         case .closed: "목록이 닫혀서 켤 수 없어요"
-        case .disabled: "호스트가 참가자 목록을 껐어요"
-        case .notParticipant: "확정된 참가자만 목록에 보일 수 있어요"
+        case .disabled: "호스트가 연락처 공유를 껐어요"
+        case .notParticipant: "참여가 확정된 사람만 쓸 수 있어요"
         default: nil
         }
       }
@@ -236,7 +236,7 @@ final class ContactListStore {
       case (_, "CONTACT_NOT_IN_LIST"):
         // 상대가 목록에서 빠졌다(끔 · 신청 취소)
         remove(item)
-        return "\(item.name)님이 목록에서 빠졌어요"
+        return "그 사이 목록에서 빠진 사람이에요"
       case (_, "CARD_NOT_FOUND"):
         chosen[item.handle] = nil
         return "고른 명함을 찾을 수 없어요. 명함을 다시 골라 주세요"

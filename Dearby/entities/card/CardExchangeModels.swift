@@ -72,11 +72,11 @@ nonisolated enum CardExchangeFailure {
     case let error as APIError:
       switch (error.status, error.code) {
       case (_, "CARD_EXCHANGE_CODE_INVALID"):
-        return "쓸 수 없는 QR이에요. 상대 화면의 새 QR을 다시 찍어 주세요"
+        return "쓸 수 없는 QR이에요. 1분이 지났거나 이미 쓴 코드예요. 상대의 QR을 다시 찍어 주세요"
       case (_, "CARD_EXCHANGE_SELF"): return "내 QR이에요. 상대의 QR을 찍어 주세요"
       case (_, "PROFILE_NOT_FOUND"): return "프로필을 만든 뒤 명함을 받을 수 있어요"
       case (_, "CARD_NOT_FOUND"): return "고른 명함을 찾을 수 없어요. 명함을 다시 골라 주세요"
-      case (429, _): return "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요"
+      case (429, _): return "너무 여러 번 시도했어요. 잠시 뒤에 다시 찍어 주세요"
       default: return "명함을 받지 못했어요. 다시 시도해 주세요"
       }
     default: return "명함을 받지 못했어요. 다시 시도해 주세요"

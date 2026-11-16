@@ -100,8 +100,9 @@ final class AppRouter {
     case .program(let id): presentedDetail = .program(id)
     case .organization(let id): presentedDetail = .organization(id)
     case .profile(let handle): openProfile(handle: handle)
-    case .affiliationLink(let code):
+    case .affiliationLink(let code, let organizationID):
       // 소속 추가 시트가 떠 있으면 그 시트가 받아 잇고, 아니면 루트가 시트를 연다
+      AffiliationLinkInbox.shared.organizationID = organizationID
       AffiliationLinkInbox.shared.code = code
       selectedTab = .profile
       if !AffiliationLinkInbox.shared.isSheetOpen { presentsAffiliationAdd = true }

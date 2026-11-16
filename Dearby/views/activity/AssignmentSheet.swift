@@ -94,8 +94,8 @@ struct AssignmentSheet: View {
             } footer: {
               DearbyListCaption(
                 assignment.acceptLate
-                  ? "마감 전에는 몇 번이든 다시 낼 수 있어요. 마감 뒤에 내면 늦게 냄으로 표시돼요."
-                  : "마감 전에는 몇 번이든 다시 낼 수 있어요.")
+                  ? "마감 전에는 몇 번이든 다시 낼 수 있어요. 마감 뒤에 내면 늦게 냄으로 표시돼요. 낸 것은 호스트만 봐요"
+                  : "마감 전에는 몇 번이든 다시 낼 수 있어요. 낸 것은 호스트만 봐요")
             }
           }
           if let submission = assignment.submission {
@@ -126,12 +126,12 @@ struct AssignmentSheet: View {
                   .dearbyFieldRow()
               }
               if links.count < Self.maxLinks {
-                Button("링크 더하기") { links.append("") }
+                Button("링크 추가") { links.append("") }
               }
             } header: {
               DearbyListCaption(assignment.submission == nil ? "내기 · 링크(3개까지)" : "다시 내기 · 링크(3개까지)")
             } footer: {
-              if invalidLink { DearbyListCaption("https로 시작하는 주소만 낼 수 있어요") }
+              if invalidLink { DearbyListCaption("https로 시작하는 주소를 넣어 주세요") }
             }
             Section {
               TextField("메모", text: $memo, axis: .vertical)
@@ -176,7 +176,7 @@ struct AssignmentSheet: View {
         }
         if isOpen {
           ToolbarItem(placement: .confirmationAction) {
-            Button(assignment.submission == nil ? "내기" : "다시 내기") { Task { await send() } }
+            Button(assignment.submission == nil ? "과제 내기" : "다시 내기") { Task { await send() } }
               .disabled(!canSend)
           }
         }
@@ -184,7 +184,7 @@ struct AssignmentSheet: View {
       .confirmationDialog("낸 것을 거둘까요?", isPresented: $confirmsWithdraw, titleVisibility: .visible) {
         Button("거두기", role: .destructive) { Task { await withdraw() } }
       } message: {
-        Text("호스트에게 보이던 링크와 메모가 사라져요")
+        Text("거두면 아직 안 낸 것으로 돌아가요")
       }
     }
   }

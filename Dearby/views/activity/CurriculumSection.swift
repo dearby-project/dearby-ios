@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// 챕터와 과제(계약 02 "챕터와 과제", 서버 assignment.md, 시안 Curriculum · CurriculumPast): 활동 상세의 `일정과 과제` 묶음.
+/// 챕터와 과제(계약 02 "챕터와 과제", 서버 assignment.md, 시안 Curriculum · CurriculumPast): 활동 상세의 `커리큘럼`(챕터가 없으면 `과제`) 묶음.
 /// 맨 위 `지금 할 일`(지금 챕터의 가장 가까운 마감과 몇 개를 냈는지) → 챕터마다 펼치는 줄. 지금 챕터만 처음에 펼치고 지난 챕터는 접는다.
 /// 펼친 챕터는 속한 일정과, 마감이 같은 과제를 한 덩어리(`과제 n개 마감`)로 묶은 과제 줄(상태 · 남은 날)이다. 과제를 누르면 과제 시트.
-/// 챕터에 들지 않은 과제는 끝의 `그 밖의 과제`에 둔다. 과제는 확정된 참가자에게만 보인다
+/// 챕터에 들지 않은 과제는 끝의 `챕터 밖의 과제`에 둔다. 과제는 확정된 참가자에게만 보인다
 struct CurriculumSection: View {
   let store: CurriculumStore
   let schedules: [ActivitySchedule]
@@ -45,11 +45,12 @@ struct CurriculumSection: View {
       }
       if !loose.isEmpty {
         chapterRow(
-          id: Self.looseID, name: "그 밖의 과제", isCurrent: false,
+          id: Self.looseID, name: "챕터 밖의 과제", isCurrent: false,
           summary: "과제 \(loose.count)개", scheduleIDs: [], assignments: loose, today: today)
       }
     } header: {
-      Text("일정과 과제")
+      // 웹과 같은 제목: 챕터가 있으면 `커리큘럼`, 과제만 있으면 `과제`
+      Text(store.chapters.isEmpty ? "과제" : "커리큘럼")
         .dearbyText(.headline)
         .foregroundStyle(Color(.textPrimary))
         .textCase(nil)

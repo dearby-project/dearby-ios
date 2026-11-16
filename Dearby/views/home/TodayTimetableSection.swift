@@ -42,7 +42,7 @@ struct TodayTimetableSection: View {
           .listRowSeparator(.hidden)
       }
       if cards.count > 2 {
-        Button("오늘 일정 \(cards.count - 2)개 더 보기", action: openMyTimetable)
+        Button("오늘 일정 더 보기", action: openMyTimetable)
           .buttonStyle(.dearby(.mint, size: .small))
           .frame(maxWidth: .infinity)
           .listRowInsets(.dearbyRow)

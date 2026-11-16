@@ -3,7 +3,7 @@ import SwiftUI
 /// 참가자 목록으로 가는 값(활동 상세의 `참가자` 줄)
 struct ParticipantListDestination: Hashable {
   let activityID: String
-  /// 바깥 신청 활동이라 참가가 본인 기록이다(켜는 화면과 목록에 "Dearby가 확인하지 않음"을 알린다, 계약 D-24)
+  /// 바깥 신청 활동이라 참가가 본인 기록이다(켜는 화면과 목록에 "본인이 기록함"을 알린다, 계약 D-24)
   var selfRecorded = false
 }
 
@@ -148,7 +148,7 @@ struct ParticipantListView: View {
           .accessibilityLabel("불러오는 중")
       }
     case .loaded(let items) where items.isEmpty:
-      emptyRow("아직 목록에 보이는 참가자가 없어요", detail: "다른 참가자가 목록에 나 보이기를 켜면 여기에 보여요")
+      emptyRow("아직 목록을 켠 다른 참가자가 없어요", detail: "다른 참가자가 목록에 나 보이기를 켜면 여기에 보여요")
     case .loaded(let items):
       Section {
         Text("참가자 \(items.count)명 · 서로 켠 사람끼리만 봐요")
@@ -170,9 +170,9 @@ struct ParticipantListView: View {
     case .closed:
       emptyRow("참가자 목록이 닫혔어요", detail: "활동이 끝나고 30일이 지나면 목록을 닫아요. 이미 주고받은 명함은 연락처에 그대로 있어요")
     case .disabled:
-      emptyRow("호스트가 참가자 목록을 껐어요", detail: "다시 켜면 켜 둔 상태 그대로 보여요")
+      emptyRow("호스트가 연락처 공유를 껐어요", detail: "다시 켜면 켜 둔 상태 그대로 보여요")
     case .notParticipant:
-      emptyRow("확정된 참가자만 볼 수 있어요", detail: "신청을 취소했거나 아직 확정되지 않았어요")
+      emptyRow("참여가 확정된 사람만 쓸 수 있어요", detail: "신청을 취소했거나 아직 확정되지 않았어요")
     case .failed(let message):
       Section {
         DearbyFailureRow(message: message) { Task { await store.load(using: session) } }
@@ -260,7 +260,7 @@ struct ParticipantListView: View {
       "끄면 바로 목록에서 빠져요. 이미 상대가 받아 간 명함은 거둘 수 있지만 사본이 남을 수 있어요.",
     ]
     if selfRecorded {
-      lines.append("이 활동은 참가자가 직접 기록해요. Dearby가 참가를 확인하지 않았다는 표시가 함께 보여요.")
+      lines.append("이 활동은 참가자가 직접 기록해요. 목록에 \"본인이 기록함\"이 함께 보여요.")
     }
     return lines.joined(separator: "\n\n")
   }
@@ -272,7 +272,7 @@ struct ParticipantListView: View {
     } else if let day = mine.closesOn {
       parts.append("\(day.text(.parenthesized, today: .today()))부터 목록이 닫혀요")
     }
-    if selfRecorded { parts.append("참가는 본인이 기록한 것이라 Dearby가 확인하지 않았어요") }
+    if selfRecorded { parts.append("참가는 본인이 기록한 것이라 목록에 본인이 기록함으로 보여요") }
     return parts.joined(separator: " · ")
   }
 }

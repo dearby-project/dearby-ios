@@ -67,6 +67,15 @@ struct RootView: View {
     .environment(\.incomingExchange, router.incomingExchange)
     .environment(\.consumeIncomingExchange, consumeIncomingExchange)
     .sheet(item: $router.presentedDetail) { LinkedDetailSheet(detail: $0) }
+    #if DEBUG
+      // 가짜 상태: `DEARBY_FIXTURE_LINK=<주소>`로 받은 주소처럼 연다(시스템 확인 창 없이 링크 이동을 보려고)
+      .task {
+        if let link = DebugFixtures.value("LINK").flatMap(URL.init(string:)) {
+          try? await Task.sleep(for: .seconds(1))
+          router.open(link)
+        }
+      }
+    #endif
     // 유니버설 링크(웹 주소로 앱이 열림). 앱이 꺼져 있다가 링크로 켜졌을 때는 장면 대리자가 맡아 둔 주소를 여기서 받는다
     .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
       if let url = activity.webpageURL { router.open(url) }

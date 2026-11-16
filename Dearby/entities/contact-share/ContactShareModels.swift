@@ -43,7 +43,7 @@ nonisolated struct ContactListItem: Decodable, Identifiable, Hashable, Sendable 
   let handle: String
   let name: String
   let imageUrl: String?
-  /// 바깥 신청 활동이라 참가가 본인 기록이다(Dearby가 확인하지 않음)
+  /// 바깥 신청 활동이라 참가가 본인 기록이다(화면은 "본인이 기록함")
   let selfRecorded: Bool
   /// 내가 이 사람에게 지금 건넨 기록 id(거뒀거나 없으면 nil)
   var givenCardId: String?

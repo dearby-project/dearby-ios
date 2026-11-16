@@ -28,7 +28,7 @@ struct MyCardsView: View {
           if list.count < CardLimits.cards {
             DearbyGroupSection {
               NavigationLink(value: CardsRoute.newCard) {
-                DearbyAddRow(title: "명함 추가")
+                DearbyAddRow(title: "새 명함")
               }
             }
           }

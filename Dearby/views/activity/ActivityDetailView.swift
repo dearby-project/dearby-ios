@@ -217,7 +217,7 @@ struct ActivityDetailView: View {
               Task { await saving.setCompleted(completed, using: session) }
             }
           }
-          RelatingActivitiesSection(title: "이 활동과 관련된 활동", items: relating.items)
+          RelatingActivitiesSection(title: "이 활동과 이어진 활동", items: relating.items)
           ActivityDetailSections(
             activity: activity, resolved: activity.resolved(chosen), picker: trackPicker,
             today: today, showsSchedule: timeline.status == .unavailable)
@@ -382,7 +382,7 @@ struct ActivityDetailView: View {
     .confirmationDialog("내 활동에서 뺄까요?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
       Button("빼기", role: .destructive) { Task { await saving.remove(using: session) } }
     } message: {
-      Text("남긴 선발 결과도 함께 지워져요")
+      Text("남긴 선발 결과도 함께 지워져요. 다시 담아도 돌아오지 않아요")
     }
   }
 

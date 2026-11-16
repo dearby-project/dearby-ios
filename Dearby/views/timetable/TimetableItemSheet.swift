@@ -30,9 +30,9 @@ struct TimetableItemSheet: View {
             labeled("장소", place)
           }
           if let url = URL.web(item.onlineUrl) {
-            DearbyLinkRow(title: "접속 링크", url: url)
+            DearbyLinkRow(title: "온라인으로 참여하기", url: url)
           } else if item.online {
-            labeled("온라인", "접속 링크는 참가가 확정되면 보여요")
+            labeled("온라인", "참가가 확정되면 링크가 보여요")
           }
           if let description = ActivityLabels.nonEmpty(item.description) {
             Text(description)
@@ -62,7 +62,7 @@ struct TimetableItemSheet: View {
             }
           }
           if let audience = ActivityLabels.nonEmpty(item.audience) {
-            labeled("추천 대상", audience)
+            labeled("이런 분께 추천해요", audience)
           }
           if !item.tags.isEmpty { DearbyTagChips(names: item.tags) }
           if let url = URL.web(item.sourceUrl) {

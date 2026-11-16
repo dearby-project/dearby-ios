@@ -25,7 +25,7 @@ enum DeepLink: Equatable {
   case organization(id: String)
   case profile(handle: String)
   /// 소속 인증 메일의 1회용 코드
-  case affiliationLink(code: String)
+  case affiliationLink(code: String, organizationID: String?)
 
   /// 운영 웹의 호스트. Debug 빌드(웹 주소가 localhost)도 이 호스트의 링크를 받는다: Associated Domains가 이 호스트에만 걸려 있어
   /// 기기에서 열리는 유니버설 링크는 늘 이 주소다(Debug의 API가 다른 서버면 그 코드나 id는 그 서버에 없을 수 있다)
@@ -89,7 +89,13 @@ enum DeepLink: Equatable {
       }
       return .tab(.home)
     case "verify-affiliation":
-      if let code = EmailLink.code(in: url.absoluteString) { return .affiliationLink(code: code) }
+      if let code = EmailLink.code(in: url.absoluteString) {
+        // 웹에서 보낸 링크(웹 #253)와 앱이 보낸 링크 모두 `organizationId`를 싣는다
+        let organization = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+          .first { $0.name == "organizationId" }?.value
+        return .affiliationLink(
+          code: code, organizationID: organization.flatMap { isID($0) ? $0.lowercased() : nil })
+      }
       return .tab(.profile)
     case "discover": return .tab(.discover)
     case "qr", "cards": return .tab(.qr)
