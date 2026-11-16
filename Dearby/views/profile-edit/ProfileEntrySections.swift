@@ -115,7 +115,7 @@ struct ProfileEntrySections: View {
               Text(link.title ?? Self.display(link.url)).lineLimit(1)
               if link.title != nil {
                 Text(Self.display(link.url))
-                  .font(.dearby(.caption))
+                  .dearbyText(.caption)
                   .foregroundStyle(Color(.textSecondary))
                   .lineLimit(1)
               }
@@ -171,7 +171,7 @@ struct ProfileEntrySections: View {
       Spacer(minLength: 8)
       if isVerified {
         Text("인증됨")
-          .font(.dearby(.caption))
+          .dearbyText(.caption)
           .foregroundStyle(Color(.textSecondary))
           .accessibilityHidden(true)
       }

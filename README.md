@@ -1,6 +1,6 @@
 # dearby-ios
 
-Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 프로필 수정 · 프로젝트 · 설정 · 다른 사람 프로필(교환 전) · 홈 탭(모집 목록)과 활동 상세 · 프로그램 화면 · 조직 화면이 있고 발견 · 명함 탭 안의 화면은 아직 없습니다.
+Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 프로필 수정 · 프로젝트 · 설정 · 다른 사람 프로필(교환 전) · 홈 탭(모집 목록)과 활동 상세 · 프로그램 화면 · 조직 화면 · 명함 탭(내 QR · 찍기 · 받은 명함 · 내 명함 관리)· 발견 탭(검색 · 분야로 찾기 · 곧 모집해요 · 조직)이 있습니다.
 
 ## 실행
 
@@ -30,7 +30,7 @@ open Dearby.xcodeproj
 
 ## 설정 값
 
-빌드 설정은 `Dearby.xcodeproj`에 있습니다. Info.plist는 빌드 설정으로 만들고(`GENERATE_INFOPLIST_FILE`) 배열이라 빌드 설정으로 못 적는 항목(URL 스킴 · 글꼴 · 서버 주소 치환 · 로컬 네트워크)만 `Config/Info.plist`를 합칩니다(`INFOPLIST_FILE`).
+빌드 설정은 `Dearby.xcodeproj`에 있습니다. Info.plist는 빌드 설정으로 만들고(`GENERATE_INFOPLIST_FILE`) 배열이라 빌드 설정으로 못 적는 항목(URL 스킴 · 글꼴 · 서버 주소 치환 · 로컬 네트워크 · 앱 아이콘 바로가기)과 카메라 권한 문구만 `Config/Info.plist`를 합칩니다(`INFOPLIST_FILE`).
 
 | 항목 | 값 | 이유 |
 | --- | --- | --- |
@@ -42,6 +42,8 @@ open Dearby.xcodeproj
 | 개발 언어 | 한국어(`ko`) | 한국어 앱이라 원본 언어를 한국어로 둔다 |
 | 서버 주소 | Debug는 로컬, Release는 운영 | [서버 주소](#서버-주소) |
 | URL 스킴 | `dearby` | [딥 링크](#딥-링크) |
+| 카메라 권한 문구 | `NSCameraUsageDescription`(`Config/Info.plist`): `상대의 QR을 찍어 명함을 교환할 때 카메라를 써요.` | [명함 탭](#명함-탭)의 찍기 |
+| 앱 아이콘 바로가기 | `UIApplicationShortcutItems`(`Config/Info.plist`): `QR 교환` | [명함 탭](#명함-탭) |
 | Sign in with Apple | `Config/Dearby.entitlements`(`CODE_SIGN_ENTITLEMENTS`) | [로그인](#로그인) |
 | 로그인 client id | `DEARBY_GOOGLE_CLIENT_PREFIX` · `DEARBY_DISCORD_CLIENT_ID`(xcconfig) | [로그인](#로그인) |
 | App Store 앱 id | `DEARBY_APP_STORE_ID`(xcconfig, 지금 비어 있음) | [설정 화면](#설정-화면) |
@@ -87,13 +89,17 @@ SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. �
 Config/             서버 주소 · 로그인 · GitHub client id(Debug·Release xcconfig), 부분 Info.plist(URL 스킴·글꼴·설정 값 치환·로컬 네트워크), entitlements(Sign in with Apple). 앱 리소스가 아니다
 Dearby.xcodeproj/   프로젝트. Dearby 폴더를 통째로 앱 타깃에 연결한다(폴더 동기화)
 Dearby/
-  app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink)
-  views/            탭 루트 화면 네 개(home·discover·cards·profile). 발견 · 명함은 빈 자리이고 home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), program에 프로그램 화면(ProgramDetailView · 머리 ProgramHeadView)과 상세 도착지 셋을 한 번에 다는 `dearbyDetailDestinations`(DetailDestinations), organization에 조직 화면(OrganizationDetailView · 머리 OrganizationHeadView · 프로그램 행과 하위 조직 행 OrganizationRows), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), profile-job에 직업 화면(ProfileJobView), settings에 설정 화면들
+  app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink), 앱 아이콘 바로가기(QuickAction: 장면 대리자와 눌린 바로가기를 맡아 두는 곳)
+  views/            탭 루트 화면 네 개(home·discover·cards·profile). discover에 발견 탭(DiscoverView · 이름 검색 DiscoverSearchModel), home에 지원할 수 있는 활동의 전체 목록(OpenActivitiesView), cards에 명함 탭(CardsView: 내 QR · 찍기 · 받은 명함 목록)·받은 명함 상세(ReceivedCardDetailView)·내 명함 관리(MyCardsView), home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), program에 프로그램 화면(ProgramDetailView · 머리 ProgramHeadView)과 상세 도착지 셋을 한 번에 다는 `dearbyDetailDestinations`(DetailDestinations), organization에 조직 화면(OrganizationDetailView · 머리 OrganizationHeadView · 프로그램 행과 하위 조직 행 OrganizationRows), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), profile-job에 직업 화면(ProfileJobView), settings에 설정 화면들
   widgets/
     activity-list/  활동 목록 행(ActivityRow, 모집 줄을 쓰는 모양과 지난 활동 모양)과 불러오는 중 자리 표시 행(ActivityRowPlaceholder). 홈 · 프로그램 화면이 행을, 조직 화면이 자리 표시 행을 쓴다
     profile-header/ 프로필 머리(ProfileHeaderSection: 이름 · 소개 · 로고 줄)와 이메일 · 전화 묶음(ProfileContactSection). 내 프로필과 다른 사람 프로필이 함께 쓴다
     projects/       프로젝트 묶음(ProjectListSection · 줄 ProjectRow)과 읽기 전용 상세(ProjectDetailView)
   features/
+    recruitment-alert/ "열리면 알림" 걸기 · 풀기와 단추(RecruitmentAlertButton)
+    card-exchange/  내 QR의 코드 흐름(MyQRModel)과 패널(MyQRPanel)·찍기(ScanPanel · ScanModel · 확인 시트 ExchangeConfirmSheet)·카메라 QR 읽기(QRScannerView)·건넬 명함 고르기(CardPickerSheet · 줄 CardSummaryRow)·만난 곳 고르기(MetActivityPickerSheet)·QR 교환을 여는 환경 값(QRExchangeAction)
+    edit-card/      명함 만들기 · 고치기 · 지우기(CardEditView · CardEditModel)
+    received-card/  받은 명함 하나의 상태와 메모 · 만난 활동 고치기 · 빼기(ReceivedCardDetailModel)·메모 시트(ReceivedCardMemoSheet)
     auth/           로그인 시트(LoginSheet)·제공자 버튼·Google(SDK) · 디스코드(WebSignIn) 흐름·client id(SignInProviderConfig)
     create-profile/ 처음 프로필 만들기 시트(CreateProfileSheet)
     change-handle/  핸들 바꾸기 시트(ChangeHandleSheet)
@@ -103,6 +109,8 @@ Dearby/
     inquiry/        지원팀 문의 시트(InquirySheet)
     theme-mode/     화면 모드 값(ThemeMode)
   entities/
+    discover/       발견 목록의 줄 · 분야 · 조직 모델(DiscoverModels)·발견 목록 상태와 분야 · 조직 묶음(DiscoverFeedStore · DiscoverBrowseStore)
+    card/           내 명함 목록 상태(CardsStore)·명함 모델과 요청 본문(CardModels)·명함에 담을 수 있는 항목 만들기(CardItemCatalog)·받은 명함 모델(ReceivedCardModels)과 목록 상태(ReceivedCardsStore)·미리보기용 가짜 데이터(ReceivedCardSamples)·QR 교환 모델 · QR 주소 · 실패 문구(CardExchangeModels)
     classification/ 직무 · 직급 분류 나무 모델(ClassificationModels)·나무 불러오기(ClassificationTreeStore)·이름 · 별칭 검색(ClassificationSearch)·조직에서 쓸 직급(OrganizationRankStore)
     activity/       공개 활동 목록 상태(ActivityFeedStore: 홈은 모집 상태별, 프로그램 화면은 `programId`로 100개씩)·상세 상태(ActivityDetailStore)·응답 모델(ActivityModels)·행 · 머리 글과 날짜 묶기 · 남은 시간(ActivityLabels)·상세로 가는 값(ActivityDestination)·머리 값(ActivityHead)
     organization/   조직 응답 모델(OrganizationModels: 조직 · 요약 · 쪽)·조직 이름 검색(OrganizationSearch)·조직 화면으로 가는 값(OrganizationDestination)·하위 조직 상태(OrganizationChildrenStore)·썸네일(OrganizationThumbnail). 프로그램이 조직을 참조하고 조직은 프로그램을 모른다
@@ -112,8 +120,8 @@ Dearby/
     project/        내 프로젝트 목록 상태(ProjectsStore)·모델(ProjectModels)·폼 값과 요청 본문(ProjectEdit)·조회(ProjectLookups)·GitHub 저장소 목록(GitHubRepositoryCatalog)·기여 수 세기(ContributionCounter)·실패 문구(ProjectFailure)·글(ProjectLabels)·줄 내용(ProjectRowLabels)·관련 앱 아이콘(RelatedAppIcon)
   shared/
     api/            서버 주소(AppConfig)·API 클라이언트(APIClient)·오류(APIError, ProblemDetail)·불러오기 실패 문구(LoadFailure)
-    lib/            바깥으로 여는 웹 주소 검사(WebURL, 링크 줄의 호스트 `displayHost` 포함)·유니코드 문자 수로 자르기(StringClamp)·OAuth 인가 요청(OAuthAuthorization)과 인증 브라우저로 코드 받기(WebAuthorize)·연 · 월(YearMonth)·서울 달력의 날짜와 시각(CalendarDay · ClockTime)
-    ui/             직업 화면 묶음(DearbyGroup: 선 묶음 · 줄 · 라디오 DearbyRadio)·글자 계층(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)·`#RRGGBB` 색(HexColor)·메타 줄(DearbyMetaLine)·로고 또는 첫 글자 썸네일(DearbyLogoTile)·개수 줄(DearbyCountLine)·태그 칩(DearbyTagChips)·바깥 링크 줄(DearbyLinkRow)·목록 큰 제목 · 날짜 소제목 · 실패 줄 · 이어 받기 줄(DearbyListRows)
+    lib/            바깥으로 여는 웹 주소 검사(WebURL, 링크 줄의 호스트 `displayHost` 포함)·유니코드 문자 수로 자르기(StringClamp)·OAuth 인가 요청(OAuthAuthorization)과 인증 브라우저로 코드 받기(WebAuthorize)·연 · 월(YearMonth)·서울 달력의 날짜와 시각(CalendarDay · ClockTime)·화면 밝기 올렸다 되돌리기(ScreenBrightness)
+    ui/             목록 묶음(DearbyGroup: 선 묶음 · 줄 · 라디오 DearbyRadio)·글자 계층과 줄 간격(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·채움 버튼 모양(DearbyButton)·배지(DearbyBadge)·목록 틀과 고정 CTA(DearbyList)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)·`#RRGGBB` 색(HexColor)·메타 줄(DearbyMetaLine)·로고 또는 첫 글자 썸네일(DearbyLogoTile)·개수 줄(DearbyCountLine)·태그 칩(DearbyTagChips)·바깥 링크 줄(DearbyLinkRow)·목록 큰 제목 · 날짜 소제목 · 실패 줄 · 이어 받기 줄(DearbyListRows)·QR 그림(DearbyQRCode)
     assets/fonts/   Pretendard 글꼴과 라이선스
   Assets.xcassets   색 역할(Any·Dark)·강조 색·앱 아이콘·로그인 버튼 로고(GoogleG·DiscordSymbol)·서비스 로고(Logo…)
 ```
@@ -126,9 +134,11 @@ Dearby/
 * 루트는 `TabView`(홈 · 발견 · 명함 · 내 프로필)이고 `tabBarMinimizeBehavior(.onScrollDown)`로 루트에서 아래로 스크롤하면 탭 막대가 줄어듭니다(시안 ①-s). 탭마다 자기 `NavigationStack`을 가집니다.
 * 탭 막대는 탭 루트에서만 보입니다. 상세·안쪽 화면은 그 화면에서 `.toolbarVisibility(.hidden, for: .tabBar)`로 숨기고, 맞춤 대기열처럼 전체 화면 모달은 `fullScreenCover`로 띄웁니다.
 * 전환 애니메이션은 모두 0.3초 안으로 합니다(사용자 지시 2026-11-10. 시스템 기본 전환은 그대로 둡니다).
-* 탭 막대 라벨과 상태 표시줄은 시안대로 시스템 글꼴입니다. 내비게이션 제목도 지금은 시스템 글꼴로 두었습니다(시안이 따로 정하지 않았고 네이티브 쪽을 따른 선택).
+* 글꼴은 Pretendard입니다(사용자 지시 2026-11-16). 루트(`RootView`)에 기본 글꼴 `bodyLarge`를 걸어 글꼴을 따로 주지 않은 글(툴바 버튼, 목록 줄, 시트 안)도 Pretendard로 그리고, SwiftUI 글꼴이 닿지 않는 분할 전환과 탭 막대 라벨은 `DearbySystemFonts`가 UIKit appearance로 바꿉니다(크기는 시스템 값 그대로). `List`의 `Section("제목")`은 시스템 글꼴이라 새 화면은 `DearbyListCaption`을 머리글로 씁니다. 시스템 알림창 · 확인 대화상자 · 길게 눌러 나오는 메뉴 · 상태 표시줄 · Apple 로그인 버튼은 시스템이 그려 바꿀 수 없습니다. 글꼴 파일은 400 · 600 · 700 세 굵기만 넣었습니다(500 없음).
 
 ## 홈
+
+> 2026-11-16: `지원할 수 있는 활동`은 발견 목록(`GET /v1/discover/activities?recruitmentStatus=OPEN&size=5`)의 다섯 줄과 `모두 보기`로 바뀌었고 `모집 예정인 활동` 묶음은 발견 탭으로 옮겼습니다([발견 탭](#발견-탭)). 아래 설명 가운데 두 공개 목록을 `GET /v1/activities`로 받아 쪽을 이어 받는다는 부분은 프로그램 화면에만 남아 있습니다.
 
 시안 ① ② ①-s ①-K. 서버 [활동 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/activity.md)의 공개 목록(`GET /v1/activities`)과 한 건 조회를 로그인 없이(`sendPublic`) 씁니다.
 
@@ -141,11 +151,59 @@ Dearby/
 * 두 요청은 병렬이고(`ActivityFeedStore` 둘을 `HomeView`가 들고 조합) 날짜 소제목은 서울 날짜입니다(`CalendarDay`: 기기 시간대와 상관없음). 서버 순서를 지키며 같은 날짜를 한 묶음으로 모읍니다(쪽 사이에서 활동이 옮겨 같은 날짜가 떨어져 와도 한 묶음). 연도는 올해가 아닐 때만 붙입니다.
 * 쪽 이어 받기: 목록의 마지막 행이 나타나면 다음 쪽을 받습니다. 끝은 `totalCount`가 아니라 받은 쪽이 20개 미만인지로 정합니다(id로 중복을 거르면 개수가 어긋나서). 받은 쪽이 전부 이미 있는 활동이면 새 행이 없어 끝 행이 다시 나타나지 않으니 바로 다음 쪽(한 번에 최대 3쪽)을 이어 받습니다. 이어 받기가 실패하면 자동으로 다시 하지 않고 줄의 `다시 시도`를 누르면 합니다. 새로 고침이 시작되면 세대 번호를 올려 늦게 온 이어 받기 답을 버리고, 새로 고침 중에는 이어 받기를 시작하지 않습니다. 요청은 기다리는 화면과 따로 띄운 `Task`라서 탭을 옮기거나 당기던 손을 놓아도 끝까지 가며, 화면이 다시 나타나도 5분이 안 됐으면 다시 받지 않습니다(상세에서 돌아올 때 순서가 바뀌지 않게).
 * 두 목록에 같은 활동이 있으면(시작 분이 지나는 사이) 모집 예정에서 뺍니다(줌 전환 원본 id가 겹치지 않게).
-* 상태: 불러오는 중은 `redacted(.placeholder)` 행, 한쪽이 비면 그 묶음을 그리지 않고(안내할 동작이 없다), 둘 다 비면 `지금 모집하는 활동이 없어요` 하나, 한쪽만 실패하면 그 묶음 자리에 `다시 시도`, 둘 다 실패하면 전체 오류. 보이는 목록이 있는데 새로 고침이 실패하면 토스트로 알립니다.
+* 상태: 불러오는 중은 민트 막대 자리 표시 행(`ActivityRowPlaceholder`), 한쪽이 비면 그 묶음을 그리지 않고(안내할 동작이 없다), 둘 다 비면 `지금 모집하는 활동이 없어요` 하나, 한쪽만 실패하면 그 묶음 자리에 `다시 시도`, 둘 다 실패하면 전체 오류. 보이는 목록이 있는데 새로 고침이 실패하면 토스트로 알립니다.
 * 행(`ActivityRow`): 왼쪽 열은 종류 라벨 → 64 썸네일, 글 열은 `조직 · 프로그램` → 활동 이름 → 모집 줄 → 장소 줄 → 구분 줄. 모집 줄은 날짜가 소제목에 있어 시각만 씁니다: `모집 17:00 마감`, 모집 예정은 `모집 10:00 시작`. 서버는 모르는 시각을 채우지 않지만 화면은 시각 없는 마감을 23:59로, 시각 없는 시작을 00:00으로 채워 보입니다(시안 ③ 표시 규칙, 웹과 같음). 장소 줄은 `place.short`(없으면 이름, 주소)이고, 장소를 덮어쓰는 구분 항목이 있으면 `캠퍼스별로 달라요`(묶음이 여럿이면 `캠퍼스·트랙별로 달라요`)입니다. 구분 줄은 묶음마다 하나(`이름 서울 · 광주`)입니다. 썸네일은 프로그램 로고 → 조직의 보여 줄 로고 → 브랜드 색(프로그램 → 조직 → 청록) 바탕에 조직 첫 글자 순입니다.
-* 내 활동 행(`MyActivityRow`, 시안 ①): 서버 `GET /v1/my-activities`의 응답 하나(`MyActivity`)로 그립니다. 왼쪽 열 끝에 상태 글리프 줄(원 글리프 + 이름: 찜 빈 원 회색 · 선발 중 반 찬 원 호박색 · 대기 중 고리와 점 청록 · 참여 중 꽉 찬 원 청록 · 끝남 꽉 찬 원 회색)을 둡니다. 선발 중의 이름은 앞서 승인 대기(앱 참여 신청이 `PENDING`), 모집 마감 전이면 `지원`, 아니면 `currentStageId` 일정의 제목, 없으면 `선발 중`입니다. 글 열은 다음 일정 줄(`next`: 굵은 라벨 `모집 시작` · `마감` · 일정 제목 · `활동 시작` · `종료` + 청록 값)과 장소 줄입니다. 값은 24시간이 넘게 남으면 서울 달력의 일수 차 `D-5`, 이하면 `4시간 19분 후`(1시간 미만 `35분 후`), 이미 시작한 일정은 `진행 중`입니다. 시각이 없는 마감 · 끝은 23:59, 시작 · 일정은 00:00으로 봅니다. 장소 줄은 서버 "표시 규칙"의 남은 묶음(장소를 덮어쓰는 묶음 가운데 아직 고르지 않았고 뒤 묶음에서 이미 덮어쓰지 않은 것)이 있으면 `캠퍼스별로 달라요`, 없으면 고른 구분으로 해석한 `resolved.place`입니다. 구분 줄은 아직 고르지 않은 묶음만 남깁니다. 맨 아래에 진행 트랙(`MyActivityTrack`, 시안 `trk`)이 있습니다: 칸 = 첫 칸(`지원`, 이벤트 프로그램은 `등록`) + 해석된 일정의 선발 일정 + 활동 일정(서버 순서)이고, 지난 칸은 청록 채움, 지금 칸은 청록 테두리, 남은 칸은 회색입니다. 선발 중은 모집 마감 전이면 첫 칸이 지금, 아니면 `currentStageId` 칸이 지금이고, 대기 중은 선발 칸까지 지났으며, 참여 중은 시작한 마지막 활동 칸이 지금입니다. 4칸까지 보이고(지금 칸을 끝으로 하는 창) 뒤에 남은 칸 수를 `+N`으로 씁니다. 찜 · 끝남 · 앱 참여 신청에는 없습니다. 모르는 열거 값은 `unknown`으로 받아 목록이 깨지지 않고, 모르는 `status`는 글리프 줄을 그리지 않습니다.
+* 내 활동 행(`MyActivityRow`, 시안 ①): 서버 `GET /v1/my-activities`의 응답 하나(`MyActivity`)로 그립니다. 왼쪽 열 끝에 상태 글리프 줄(원 글리프 + 이름: 찜 빈 원 회색 · 선발 중 반 찬 원 호박색 · 대기 중 고리와 점 청록 · 참여 중 꽉 찬 원 청록 · 끝남 꽉 찬 원 회색)을 둡니다. 선발 중의 이름은 앞서 승인 대기(앱 참여 신청이 `PENDING`), 모집 마감 전이면 `지원`, 아니면 `currentStageId` 일정의 제목, 없으면 `선발 중`입니다. 글 열은 다음 일정 줄(`next`: 굵은 라벨 `모집 시작` · `마감` · 일정 제목 · `활동 시작` · `종료` + 청록 값)과 장소 줄입니다. 값은 24시간이 넘게 남으면 서울 달력의 일수 차 `D-5`, 이하면 `4시간 19분 후`(1시간 미만 `35분 후`), 이미 시작한 일정은 `진행 중`입니다. 시각이 없는 마감 · 끝은 23:59, 시작 · 일정은 00:00으로 봅니다. 장소 줄은 서버 "표시 규칙"의 남은 묶음(장소를 덮어쓰는 묶음 가운데 아직 고르지 않았고 뒤 묶음에서 이미 덮어쓰지 않은 것)이 있으면 `캠퍼스별로 달라요`, 없으면 고른 구분으로 해석한 `resolved.place`입니다. 구분 줄은 아직 고르지 않은 묶음만 남깁니다. 맨 아래에 진행 트랙(`MyActivityTrack`, 시안 `trk`)이 있습니다: 칸 = 첫 칸(`지원`, 이벤트 프로그램은 `등록`) + 해석된 일정의 선발 일정 + 활동 일정(서버 순서)이고, 지난 칸은 청록 채움, 지금 칸은 청록 테두리, 남은 칸은 민트입니다. 선발 중은 모집 마감 전이면 첫 칸이 지금, 아니면 `currentStageId` 칸이 지금이고, 대기 중은 선발 칸까지 지났으며, 참여 중은 시작한 마지막 활동 칸이 지금입니다. 4칸까지 보이고(지금 칸을 끝으로 하는 창) 뒤에 남은 칸 수를 `+N`으로 씁니다. 찜 · 끝남 · 앱 참여 신청에는 없습니다. 모르는 열거 값은 `unknown`으로 받아 목록이 깨지지 않고, 모르는 `status`는 글리프 줄을 그리지 않습니다.
 * 행을 누르면 `NavigationLink(value: ActivityDestination(…, zooms: true))`로 상세에 가고 `matchedTransitionSource` + `.navigationTransition(.zoom)`(배포 대상 iOS 26)을 씁니다. 동작 줄이기는 시스템이 처리합니다. 줌 출발점이 있는 홈 행만 `zooms`를 켜고, 프로그램 · 조직 화면에서 여는 활동은 기본 push입니다.
 * 아직 없는 것: 맞춤 대기열 카드(#17) · 내 활동 행의 시간표 버튼 · LIVE · 넓은 화면 두 칸(#41) · `발견에서 모두 보기`(발견 탭이 아직 비어 있어서). 자리는 `List` 앞쪽 `Section`과 `ActivityRow`의 왼쪽 열입니다.
+
+## 발견 탭
+
+계약 `dearby-contracts/product/02-states-policies.md` "발견", 서버 [발견 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/discover.md), 웹 `docs/flows/discover.md`. 모양은 홈의 활동 행 · 묶음 제목 · 날짜 소제목, 조직 화면의 조직 행, 민트 작은 버튼을 그대로 씁니다. 로그인하지 않아도 열립니다.
+
+| 순서 | 묶음 | 요청 |
+| --- | --- | --- |
+| 맨 위 | 검색(`.searchable`, "활동, 조직 검색") | 활동 `GET /v1/activities?q=` · 시리즈 `GET /v1/programs?q=` · 조직 `GET /v1/organizations?q=`(입력이 0.3초 멈춘 뒤, 묶음마다 20개) |
+| 1 | 맞춤 대기열 카드(로그인한 회원만) | 홈과 같은 카드와 예시 데이터(서버 API 없음) |
+| 2 | 분야로 찾기(칩) | `GET /v1/fields?recruiting=true`. 고르면 아래 두 묶음이 `fieldId`로 바뀌고 다시 누르면 푼다 |
+| 3 | 곧 모집해요(시작이 가까운 순). 분야를 고른 동안은 `{분야} 활동`(모집 중, 모집 예정 순) | `GET /v1/discover/activities?recruitmentStatus=UPCOMING`(분야: `?fieldId=`) |
+| 4 | 조직(`활동 n개`) | `GET /v1/discover/organizations?fieldId=` |
+
+* 한 줄은 프로그램(계약의 시리즈) 하나의 대표 회차이고 홈의 활동 행 그대로입니다(조직 · 시리즈 이름 줄 → 회차 이름 → 일정 줄 → 장소). 줄을 누르면 대표 회차의 활동 상세로 갑니다.
+* 일정 줄은 남은 날을 씁니다(`ActivityRow`의 `.countdown`, 웹 `discoverRow`와 같은 규칙. 발견의 줄과 검색 결과가 쓰고 날짜 소제목은 두지 않습니다): 모집 중은 `모집 마감 D-8`(마감을 모르면 `모집 중`), 모집 예정은 `모집 시작 12월 1일 (화) D-15`(시작을 모르면 `모집 예정`, 올해가 아니면 `2027년 1월 5일 (화)`). 남은 날은 서울 달력의 일수 차이고 24시간 이하면 `4시간 19분 후`, 1시간 미만이면 `35분 후`, 마감 분이 됐으면 `0분 후`입니다. 시각을 모르는 마감은 23:59, 시작은 00:00으로 봅니다. 모집이 끝난 활동(검색 결과)은 지난 활동 줄(`활동 종료 …` · `모집 마감`)입니다. 홈의 `지원할 수 있는 활동`과 그 전체 목록, 프로그램 화면의 활동 목록은 웹 홈처럼 날짜 소제목 + `모집 17:00 마감`(시각을 모르면 `모집 23:59 마감`)입니다.
+* 모집 예정인 줄에는 `열리면 알림` 단추가 붙습니다(걸면 `알림 받는 중`, 다시 누르면 취소). 걸기 `PUT /v1/recruitment-alerts/{id}`, 풀기 `DELETE`. 로그아웃 상태면 로그인 시트를 거쳐 이어서 겁니다. 활동 상세도 모집 예정이면 같은 단추를 담기 줄 아래에 둡니다(`GET /v1/recruitment-alerts/{id}`로 상태를 읽는다).
+* 묶음마다 처음 다섯 줄만 보이고 `모두 보기`로 그 자리에서 폅니다(웹과 같다). 편 뒤에는 목록 끝에서 `cursor`로 이어 받고 겹친 줄은 id로 거릅니다.
+* 보여 줄 것이 없는 묶음은 그리지 않습니다. 분야 · 줄 · 조직이 모두 없으면 `아직 모집 중이거나 모집 예정인 활동이 없어요` 한 줄, 줄을 받지 못하면 `활동을 불러오지 못했어요`와 다시 시도, 검색 결과가 없으면 `‘검색어’에 맞는 활동이나 조직이 없어요`입니다.
+* 지금 모집 중인 활동의 목록은 홈에만 있습니다: 홈의 `지원할 수 있는 활동`은 `GET /v1/discover/activities?recruitmentStatus=OPEN&size=5`의 다섯 줄이고 더 있으면 `모두 보기`가 전체 목록(`OpenActivitiesView`)을 엽니다. 홈의 `모집 예정인 활동` 묶음은 발견의 `곧 모집해요`와 겹쳐 뺐습니다. 맞춤 대기열 카드는 홈에서는 내 활동이 하나도 없을 때(로그아웃 포함)만 보입니다.
+* 가짜 상태(`DEARBY_FIXTURES=1`)에서 `DEARBY_FIXTURE_TAB=discover`, `DEARBY_FIXTURE_FIELD=1`(분야 하나를 고름), `DEARBY_FIXTURE_SEARCH=<검색어>`, `DEARBY_FIXTURE_EXPAND=1`, `DEARBY_FIXTURE_DISCOVER=empty`, `DEARBY_FIXTURE_SCREEN=openActivities`를 줄 수 있습니다.
+* 운영 서버의 실제 응답(발견 목록 OPEN · UPCOMING, 분야, 조직)을 Release 빌드가 그대로 읽어 그리는 것을 시뮬레이터에서 비로그인으로 확인했습니다(2026-11-16). 검색 세 주소는 응답의 칸을 모델과 견줘 보았고 화면으로는 가짜 데이터로만 확인했습니다.
+
+## 명함 탭
+
+계약 `dearby-contracts/product/05-profile.md`(명함)와 `02-states-policies.md` "QR 교환", 서버 [명함 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/card.md) · [명함 건네기 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/card-exchange.md). 화면 시안은 QR 화면(`Qr.dc.html`)뿐이고 구성 요소와 문구만 가져왔습니다. 모양은 이 앱의 기존 부품(분할 전환, `DearbyGroup`, `.dearby(…)` 버튼, `DearbyBadge`, 목록 줄, `ProfileHeaderSection`)을 다시 씁니다.
+
+| 화면 | 내용 |
+| --- | --- |
+| 명함 탭(`CardsView`) | 분할 전환 `내 QR \| 찍기` → 내 QR(또는 카메라) → `받은 명함`(최근에 만난 순). 우상단 `내 명함`은 명함 관리 |
+| 내 QR(`MyQRPanel`) | 건넬 명함 칩(누르면 고르기 시트) → QR(누르면 화면 가득) → `닉네임 · @핸들` → `53초 뒤 새 코드로 바뀌어요` → 만난 곳 줄(`바꾸기`) |
+| 찍기(`ScanPanel`) | 건넬 명함 칩 → 카메라. QR을 읽으면 확인 시트가 뜨고 `교환` 한 번으로 끝난다 |
+| 받은 명함 상세(`ReceivedCardDetailView`) | 프로필 머리(메신저 · SNS · 링크 로고는 한 번 눌러 연다) → 만난 곳 → 메모(300자, 본인만) → 이름과 소속 → 이메일 · 전화 → 활동 기록 → 프로젝트 → 빼기 |
+| 내 명함(`MyCardsView` · `CardEditView`) | 5장까지, 기본 명함, 명함마다 담을 프로필 항목 고르기, 지우기 |
+
+* **코드는 QR이 보이는 동안에만 만듭니다**(`CardsView.isQRVisible`): 명함 탭이 골라져 있고, 탭의 첫 화면이고, `내 QR`이고, 앱이 앞에 있을 때. 그 밖에는 `DELETE /v1/card-exchange-codes/current`로 안 쓴 코드를 끄고 화면 밝기를 되돌립니다. 보이는 동안에는 밝기를 끝까지 올립니다(`ScreenBrightness`).
+* 코드 흐름(`MyQRModel`): 먼저 골라 둘 명함(`GET /v1/cards/suggested`)을 받고 `POST /v1/card-exchange-codes`로 코드를 받아 `https://<웹 주소>/x#<code>`를 QR로 그립니다. 끝나기 3초 전에 새 코드를 받고, 그사이 2.5초마다 `GET …/current`를 물어 `USED`면 찍은 사람을 보이고(`○○님과 명함을 교환했어요` · `받은 명함 보기` · `거두기`) 바로 새 코드를 받습니다. 새 코드를 받지 못하면 `새로 고침`을 보입니다. 명함이나 만난 곳을 바꾸면 새 코드를 받습니다.
+* QR은 화면 모드와 상관없이 흰 바탕에 검은 점입니다(다크에서 뒤집으면 못 읽는 카메라가 있습니다).
+* 찍기: 카메라 권한은 `찍기`에 처음 들어올 때 묻습니다. 거부했으면 `설정 열기`를, 카메라가 없으면 안내만 보입니다. 이 앱의 웹 주소(`DEARBY_WEB_ORIGIN`)의 `/x#코드`가 아닌 QR은 `Dearby의 명함 QR이 아니에요` 토스트로 넘깁니다. 못 쓰는 코드(400 `CARD_EXCHANGE_CODE_INVALID`)와 내 코드(`CARD_EXCHANGE_SELF`)는 확인 시트의 버튼이 `다시 찍기`로 바뀝니다.
+* 받은 명함의 이메일 · 전화 줄은 누르면 메일 쓰기 · 전화 걸기, 길게 누르면 `복사`입니다(계약 05 "받은 항목은 누르면 바로 이어집니다"). 내 프로필의 같은 줄(누르면 복사, ↗가 열기)과 동작이 다릅니다.
+* 만난 곳은 내가 참가한 활동(`GET /v1/profiles/me/activities`의 참여 중 · 지난 활동)에서 고릅니다. 받은 명함에는 참가한 활동만 붙일 수 있고(서버 규칙), 내 QR의 만난 곳도 같은 목록을 씁니다.
+* 명함 지우기: 건넨 기록이 있으면 서버가 409 `CARD_IN_USE`를 주고, 그때 받은 사람들에게 무엇을 보일지(내 다른 명함으로 바꾸기 · 거두기)를 고르는 대화상자를 띄웁니다.
+* QR로 들어가는 길: 명함 탭, 홈 맨 위의 `QR 교환` 단추(로그인했고 프로필이 있을 때), 앱 아이콘 길게 누르기의 `QR 교환`. 뒤의 둘은 따로 화면을 띄우지 않고 명함 탭의 첫 화면 · `내 QR`로 보냅니다(`openQRExchange`): 한 사람의 살아 있는 코드는 하나라서 QR 화면을 두 곳에 두지 않았습니다.
+* 프로필 수정의 `기본` 묶음에 실명 칸(`realName`, 본인만 보는 선택 칸)이 있고 `이름`은 `닉네임`으로 적습니다.
+* 아직 없는 것: 받은 명함 찾기(이름 · 소속 · 활동 이름)와 활동별 묶어 보기, 건넨 명함 목록(상대마다 바꾸기 · 거두기. QR이 찍힌 직후의 거두기만 있음), 오늘 진행 중인 활동을 만난 곳으로 먼저 골라 두기, 받은 명함의 활동 기록 줄에서 활동 상세로 가기, 교환 알림(`CARD_EXCHANGED`) 받기, 연락처 앱으로 내보내기(출시 뒤), 홈 빠른 단추의 `오늘 시간표`.
+* QR 면과 만난 곳 줄은 선 묶음이 아니라 카드 면입니다(흰 면 + 옅은 그림자 + 0.5pt 선, 웹 `shadow-control`). 명함 목록 · 고르기 시트는 설정 화면과 같은 `DearbyGroup`(1pt 옅은 선)을 그대로 씁니다.
+* 시안의 문구 끝 마침표(`…교환돼요.`)는 뗐습니다(이 앱의 다른 안내 글에 마침표가 없습니다).
+* **가짜 상태로 화면 보기(Debug 전용)**: 실행할 때 환경 변수 `DEARBY_FIXTURES=1`을 주면 세션이 토큰 없는 가짜 사용자가 되고(로그인한 사용자용 요청이 서버로 나가지 않습니다) 프로필 · 명함 · 받은 명함 저장소가 `shared/api/DebugFixtures.swift`의 JSON을 서버 응답과 같은 해석기로 읽어 씁니다. `DEARBY_FIXTURE_TAB=cards`(처음 탭), `DEARBY_FIXTURE_MODE=scan`(찍기), `DEARBY_FIXTURE_QR=redeemed|failed|preparing`(내 QR 상태), `DEARBY_FIXTURE_RECEIVED=empty`, `DEARBY_FIXTURE_SCREEN=received|receivedBare|receivedLong|myCards|editCard|newCard|profileEdit|cardPicker|activityPicker|memo|confirm|confirmFailed`(안쪽 화면 하나를 바로 띄움, `app/DebugScreens.swift`)을 함께 줄 수 있습니다. 시뮬레이터에서는 `SIMCTL_CHILD_DEARBY_FIXTURES=1 xcrun simctl launch <기기> io.wid.dearby`처럼 줍니다. 이 코드는 모두 `#if DEBUG` 안이라 Release에는 들어가지 않습니다.
+* 화면은 시뮬레이터(iPhone 17)에서 위 가짜 상태로 라이트 · 다크 · 큰 글씨(접근성 아주 크게)를 캡처해 확인했습니다(사용자가 이 작업에 한해 시뮬레이터 확인을 허용). 실제 서버 응답, 코드 발급과 갱신, 카메라 읽기 · 밝기 · 앱 아이콘 바로가기는 확인하지 못했고 실기기에서 확인해야 합니다.
 
 ## 내 활동 참여 이력
 
@@ -193,47 +251,79 @@ Dearby/
 
 ## 색 역할
 
-`Assets.xcassets`의 색 asset이 라이트(Any)와 다크(Dark)를 함께 가집니다. 다크는 기본으로 시스템 설정을 따르고, 설정 › 화면 모드에서 라이트 · 다크로 고정할 수 있습니다([설정 화면](#설정-화면)). 값은 시안 `main`의 "다크 모드" 설명(역할 표)에서 읽었습니다. 코드에서는 `Color(.screenBackground)`처럼 asset 이름으로 씁니다.
+`Assets.xcassets`의 색 asset이 라이트(Any)와 다크(Dark)를 함께 가집니다. 다크는 기본으로 시스템 설정을 따르고, 설정 › 화면 모드에서 라이트 · 다크로 고정할 수 있습니다([설정 화면](#설정-화면)). 값은 웹 [디자인 시스템](https://github.com/fixabley/dearby-design-system)의 `src/styles.css`와 같습니다(2026-11-16부터 값의 원천은 웹. [AGENTS.md](AGENTS.md) "디자인"). 코드에서는 `Color(.screenBackground)`처럼 asset 이름으로 씁니다.
 
-| asset | 라이트 | 다크 | 시안 역할 이름·쓰임 |
+| asset | 라이트 | 다크 | 웹 토큰 · 쓰임 |
 | --- | --- | --- | --- |
-| `ScreenBackground` | `#FFFFFF` | `#0F1112` | Background, 화면 바탕 |
-| `Surface` | `#F1F1F4` | `#1A1D1F` | Surface, 시트·입력·검색 면 |
-| `Card` | `#FFFFFF` | `#202427` | Card, 카드 면(바탕보다 한 단계 밝게) |
-| `TextPrimary` | `#111113` | `#F2F4F5` | Label, 글자 |
-| `TextSecondary` | `#6E6E73` | `#9AA3A8` | SecondaryLabel, 보조 글자 |
-| `Divider` | `#D8D8DC` | 흰색 8% | Separator, 구분선 |
-| `AccentColor` | `#007F80` | `#2FB3B4` | 청록(글자·아이콘·테두리). 앱 tint |
-| `TealFill` | `#007F80` | `#007F80` | 청록 채움 면(CTA·D-day 배지·선택 칩). 두 모드 같고 흰 글자 |
-| `TealSoft` | `#E2F1F0` | 청록 16% | 민트 바탕(시간표 버튼·태그 칩) |
-| `Amber` | `#9A5B00` | `#F0B44C` | 호박(선발 중 같은 상태) |
-| `Danger` | `#D93025` | `#FF6B5F` | Red, 탈락·오류 |
-| `LogoTile` | `#FFFFFF` | `#2A2E31` | 로고의 흰 상자(흰 배경 로고가 다크에서 떠 보이지 않게) |
-| `CardShadow` | 검정 계열 8% | 투명 | 카드·컨트롤 그림자 |
-| `CardBorder` | 검정 3% | 흰색 6% | 카드·컨트롤 0.5pt 테두리 |
+| `ScreenBackground` | `#FFFFFF` | `#0F1112` | background, 화면 바탕 · 목록 줄 · 시트 |
+| `Card` | `#FFFFFF` | `#0F1112` | card, 카드 면. 바탕과 같은 색이고 경계는 그림자(라이트) · 0.5pt 테두리(다크) |
+| `TextPrimary` | `#111113` | `#F2F4F5` | foreground, 글자 |
+| `TextSecondary` | `#6E6E73` | `#9AA3A8` | muted-foreground, 보조 글자 |
+| `Divider` | `#D8D8DC` | 흰색 8% | border, 구분선 · 묶음과 선 배지의 1pt 테두리 |
+| `AccentColor` | `#007F80` | `#2FB3B4` | accent-foreground, 바탕 · 카드 위 청록 글자와 아이콘. 앱 tint |
+| `TealFill` | `#007F80` | `#007F80` | primary, 청록 채움 면(CTA · D-day 배지 · 진행 트랙). 두 모드 같고 흰 글자. 글자색으로 쓰지 않는다 |
+| `TealSoft` | `#E2F1F0` | 청록 16% | accent, 민트 면(태그 칩 · 민트 배지 · 빈 상태 원 · 자리 표시 · 트랙의 남은 칸) |
+| `MintSolid` | `#E2F1F0` | `#142B2C` | mint, 민트 채움 컨트롤(민트 버튼 · 담긴 담기 버튼). 다크는 뒤가 비치지 않게 불투명 |
+| `MintForeground` | `#007172` | `#2FB3B4` | mint-foreground, 민트 면 위 청록 글자(대비 5.01 · 5.83) |
+| `Amber` | `#9A5B00` | `#F0B44C` | amber, 호박(선발 중 같은 상태) |
+| `Danger` | `#D93025` | `#FF6B5F` | destructive, 탈락 · 오류 |
+| `LogoTile` | `#FFFFFF` | `#FFFFFF` | 로고 상자(아래 설명) |
+| `CardShadow` | 검정 계열 8% | 투명 | shadow-control, 카드 · 컨트롤 그림자(0 2 14) |
+| `CardBorder` | 검정 3% | 흰색 6% | shadow-control의 0.5pt 테두리 |
+| `PrimaryShadow` | 청록 25% | 투명 | shadow-primary, 청록 채움 버튼 아래 그림자(0 4 16) |
+| `ToastBackground` | 검정 85% | `#0F1112` | toast, 토스트 캡슐 |
+| `ToastBorder` | 투명 | 흰색 15% | 다크 토스트의 1pt 테두리 |
 
-* `TextSecondary` 라이트만 시안 값과 다릅니다: 시안 `#86868B`는 흰 바탕 대비가 약 3.6:1이라 본문 글자 기준 4.5:1에 못 미쳐 `#6E6E73`(약 5.1:1)으로 바꿨습니다(2026-11-13).
-* asset 이름을 시안 이름(`Background`·`Label`·`SecondaryLabel`·`Separator`·`Red`)과 다르게 한 까닭: Xcode가 만드는 `Color(.label)` 같은 심볼이 `UIColor.label`·`UIColor.red`와 겹쳐 컴파일러가 고르지 못하고, `background`는 SwiftUI의 `ShapeStyle.background`와 겹쳐 `.fill(.background)` 같은 곳에서 엉뚱하게 풀립니다. Android·웹과 대응할 때는 위 표의 시안 역할 이름 열을 기준으로 합니다.
-* 그림자 대신 테두리: `dearbyCardSurface()`(`shared/ui/DearbySurface.swift`)가 `CardShadow`와 `CardBorder`를 함께 쓰고, 다크에서는 그림자 색이 투명이라 0.5pt 테두리만 남습니다. 모드를 코드에서 나누지 않습니다.
-* 시안이 정하지 않은 값(토스트, 꺼진 스위치 같은 것)은 필요한 화면에서 시안 기준으로 더합니다.
+* 회색 채움 면은 쓰지 않습니다(웹 `muted` = 바탕색). 옛 `Surface`(#F1F1F4 · #1A1D1F) asset은 없앴고, 구분은 선 · 여백 · 그림자로 냅니다. 시스템이 깔아 주는 회색도 덮습니다: `Form` 바탕(`dearbyForm()`), 목록 줄의 면(`dearbyRowSurface()`. 시스템 기본은 다크에서 순검정이라 바탕 #0F1112와 어긋납니다), 로그인 시트 바탕. 남은 시스템 회색은 내 프로필의 분할 `Picker` 트랙과 `searchable` 검색 칸입니다(네이티브 컨트롤이라 그대로 둠).
+* 청록 글자는 놓이는 바탕으로 고릅니다(웹 DESIGN.md "색"): 바탕 · 카드 위는 `AccentColor`, 민트 면 위는 `MintForeground`, 청록 채움 위는 흰색. `TealFill`은 다크 바탕에서 대비가 3.92:1이라 글자색으로 쓰지 않습니다.
+* `LogoTile`만 웹과 다릅니다: 웹 Thumbnail의 안쪽 상자는 다크에서 바탕색이지만, 받는 로고 그림에 흰 바탕이 들어 있는 것이 많아 다크에서 어두운 상자 안에 흰 네모가 떠 보입니다(시뮬레이터에서 확인, 2026-11-16). 그래서 두 모드 모두 흰 상자입니다.
+* `TextSecondary` 라이트 `#6E6E73`은 흰 바탕 대비 약 5.1:1입니다(시안 `#86868B`는 3.6:1이라 2026-11-13에 바꿨고 웹도 같은 값입니다).
+* asset 이름을 웹 토큰 이름(`background` · `foreground` · `border` · `destructive`)과 다르게 한 까닭: Xcode가 만드는 `Color(.label)` 같은 심볼이 `UIColor.label`·`UIColor.red`와 겹쳐 컴파일러가 고르지 못하고, `background`는 SwiftUI의 `ShapeStyle.background`와 겹쳐 `.fill(.background)` 같은 곳에서 엉뚱하게 풀립니다. Android·웹과 대응할 때는 위 표의 웹 토큰 열을 기준으로 합니다.
+* 그림자 대신 테두리: `dearbyCardSurface()`(`shared/ui/DearbySurface.swift`)가 `CardShadow`와 `CardBorder`를 함께 쓰고, 다크에서는 그림자 색이 투명이라 0.5pt 테두리만 남습니다. 모드를 코드에서 나누지 않습니다(맞춤 대기열 카드의 그러데이션만 `colorScheme`으로 나눕니다: 라이트 `#E3F3F2` → `#F4F8F8`, 다크는 카드 면).
+* 스위치는 시스템 `Toggle` 그대로입니다(켬 초록은 웹 success `#34C759`와 같은 iOS 기본값).
+
+## 모서리와 부품
+
+웹 `--radius-*`와 부품의 모양을 `shared/ui`에 한 번씩만 둡니다.
+
+| 값 · 부품 | 모양 | 쓰는 곳 |
+| --- | --- | --- |
+| `DearbyRadius.mark` 6 | sm | 작은 마크(대기열 커버 더미) |
+| `DearbyRadius.control` 12 | md | 썸네일(56~76) · 기본 버튼 · 메뉴 · 목록 묶음 · 입력 상자 |
+| `DearbyRadius.cta` 14 | 웹 Button `lg` | 높이 52 고정 CTA와 그 옆 정사각 버튼 |
+| `DearbyRadius.section` 16 | lg | 섹션 카드, 96 이상 썸네일 |
+| `DearbyRadius.card` 20 | xl | 커버 · 배너 · 카드 |
+| `.buttonStyle(.dearby(kind, size:, fillsWidth:))` | `primary` 청록 채움 + 흰 글자(라이트만 청록 그림자) · `mint` 민트 + `MintForeground` · `outline` 바탕 + 글자색 + 카드 그림자. `large` 52/14/17 · `regular` 44/12/15 · `small` 32 캡슐/13 | 고정 CTA(`DearbyBottomCTAButton`), 빈 상태 · 실패의 다시 불러오기, 대기열 행동 줄, 실패 줄의 다시 시도 |
+| `DearbyBadge(text, kind:)` | 높이 24 캡슐, 12/700. `primary` 청록 채움 · `mint` 민트 · `muted` 바탕 + 1pt 선 + 보조 글자 | 남은 시간(`primary`), 모집 상태 · `직접 입력`(`muted`), `모집 중 n` · `출시`(`mint`) |
+| `DearbyGroup` · `DearbyGroupSection` | 바탕색 면 + 1pt 선 + 모서리 12, 줄 사이 0.5pt 선, 줄 제목 17 · 값 15 | 설정 · 계정 · 권한 · 화면 모드 · 직업 화면 |
+| `DearbyEmptyLine` | 56 민트 원 + 26 아이콘 + 17/600 글 | 목록 안의 빈 묶음 |
+
+* 버튼은 캡슐이 아닙니다. 캡슐은 로그인 버튼 · 배지와 칩 · 작은 버튼(`small`)과 아이콘 버튼에만 씁니다.
+* 채움 버튼은 `.borderedProminent`를 쓰지 않습니다(tint를 빼먹으면 다크에서 `#2FB3B4`가 됩니다). 면을 직접 칠하므로 눌린 동안은 60%로 흐려지고 꺼지면 50%입니다. `small`은 보이는 높이가 32지만 누르는 자리는 44입니다.
+* 웹과 다르게 둔 곳: 프로필 수정의 묶음은 줄을 밀어 지우는 `List`라 선 테두리 없이 바탕색 줄 + 구분선이고(`dearbyInsetList()`), 화면 전체의 빈 상태는 시스템 `ContentUnavailableView`이며, 선 배지의 글자는 500 굵기 글꼴 파일이 없어 700입니다.
 
 ## 글자 계층
 
-`Font.dearby(_:)`로 시안의 열 가지 계층을 씁니다(`Text("활동명").font(.dearby(.headline))`). 새 크기를 만들지 않습니다. `relativeTo`로 Dynamic Type을 따라 커집니다.
+`dearbyText(_:)`로 웹 디자인 시스템의 글자 계층을 씁니다(`Text("활동명").dearbyText(.headline)`). 새 크기를 만들지 않습니다. `relativeTo`로 Dynamic Type을 따라 커집니다.
 
-| 스타일 | 크기/굵기 | 쓰임 |
-| --- | --- | --- |
-| `title` | 26/700 | 화면 제목 |
-| `section` | 22/700 | 섹션 제목 |
-| `headline` | 17/600 | 소제목·행 제목·고정 CTA |
-| `innerTitle` | 15/600 | 행 안 제목 |
-| `body` | 15/400 | 본문 |
-| `caption` | 13/400 | 보조(메타 줄·날짜·안내) |
-| `controlLabel` | 13/600 | 컨트롤 라벨(버튼·칩·링크) |
-| `badge` | 12/700 | 배지 |
-| `micro` | 11/400 | 마이크로(트랙 이름) |
-| `microBold` | 11/700 | 마이크로(현재 단계·진행 일수·알림 수) |
+| 스타일 | 크기/굵기 | 줄 높이 | 쓰임 |
+| --- | --- | --- | --- |
+| `title` | 26/700 | 1.22 | 화면 제목 |
+| `section` | 22/700 | 1.25 | 섹션 제목 |
+| `headline` | 17/600 | 1.28 | 소제목·행 제목·고정 CTA |
+| `bodyLarge` | 17/400 | 1.4 | 입력 칸·목록 묶음의 줄 제목(웹 body-lg) |
+| `innerTitle` | 15/600 | 1.6 | 행 안 제목·기본 버튼 |
+| `body` | 15/400 | 1.6 | 본문 |
+| `caption` | 13/400 | 1.4 | 보조(메타 줄·날짜·안내) |
+| `controlLabel` | 13/600 | 1.4 | 컨트롤 라벨(작은 버튼·칩·링크) |
+| `badge` | 12/700 | 1 | 배지 |
+| `micro` | 11/400 | 1.2 | 마이크로(트랙 이름) |
+| `microSemibold` | 11/600 | 1.2 | 종류 라벨 |
+| `microBold` | 11/700 | 1.2 | 마이크로(현재 단계·진행 일수·알림 수) |
 
+* 줄 높이: `dearbyText`가 글꼴과 함께 줄 간격(`lineSpacing`)을 줍니다. 값은 `크기 × (웹 줄 높이 − 1.193)`이고 1.193은 Pretendard 파일에서 잰 글꼴 자체의 줄 높이입니다(본문 15pt는 약 6.1pt). Dynamic Type 배율을 함께 따릅니다. 줄 간격은 여러 줄일 때 줄 사이에만 더해져서 한 줄짜리 글의 높이는 웹보다 낮습니다(본문 한 줄 약 18pt, 웹 24px): 줄 사이 간격을 여백 값으로 잡아 둔 화면이 많아 한 줄 높이는 바꾸지 않았습니다. 글꼴의 줄 높이가 웹 값보다 큰 배지 · 마이크로는 0입니다.
+* `Font.dearby(_:)`는 글꼴만 줍니다. `Text`를 `+`로 이어 붙이거나 조건으로 계층을 고르는 곳에서만 씁니다.
+* 웹의 display(34/800)는 쓰는 화면이 없고 800 굵기 파일도 넣지 않아 없습니다.
 * 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard) 1.3.9 정적 세 굵기(Regular 400·SemiBold 600·Bold 700)입니다. 가변 글꼴 대신 정적 파일을 쓴 까닭은 SwiftUI `Font.custom`에서 굵기를 고르기 쉽고 설치 크기가 작기 때문입니다(옛 모노레포가 같은 파일로 측정: 정적 3굵기 설치 +4.7MB, 가변 +6.7MB).
 * 출처: 옛 모노레포 `shared/assets/fonts/pretendard`의 복사본(npm `pretendard` 1.3.9에서 온 것, SHA-256은 그 폴더 README의 값과 같음). 라이선스 전문은 디자인 시스템 저장소 `static/fonts/pretendard/LICENSE.txt`(SIL OFL 1.1, 예약 글꼴 이름과 Adobe·Inter·M+ 저작권 줄 포함)를 `Dearby/shared/assets/fonts/pretendard/Pretendard-LICENSE.txt`로 그대로 복사했고 앱에도 함께 들어갑니다. 글꼴 파일은 바꾸지 않습니다(OFL은 예약 글꼴 이름 `Pretendard`를 바꾼 파일에 쓰지 못하게 합니다).
 * 한국어 줄바꿈(시안은 iOS `hangulWordPriority`로 어절 단위): SwiftUI `Text`에는 `lineBreakStrategy` API가 없어 뼈대에는 아무것도 넣지 않았습니다. macOS SwiftUI에서는 기본으로 어절 단위로 끊기는 것을 확인했지만 iOS는 확인 전입니다. 긴 글이 많은 첫 화면(홈 · 활동 상세)을 실기기로 볼 때 음절 단위로 끊기면 그 문단만 UIKit 래퍼 등으로 해결합니다.
@@ -277,10 +367,12 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 | Google | 공식 SDK [GoogleSignIn-iOS](https://github.com/google/GoogleSignIn-iOS)(SPM). 버튼을 누르면 `POST /v1/auth/google/nonce`로 nonce를 받아 `GIDSignIn.signIn(withPresenting:hint:additionalScopes:nonce:)`에 넣고, 돌아온 `idToken`과 nonce를 `{idToken, nonce}`로 보낸다(연결은 `POST /v1/identities/google`). 돌아오는 주소는 앱의 `onOpenURL`이 `GIDSignIn.handle(_:)`로 SDK에 넘긴다. 버튼은 SDK의 `GIDSignInButton`이 아니라 우리 `GoogleSignInButton`이다 | `DEARBY_GOOGLE_CLIENT_PREFIX`(iOS 유형 OAuth 클라이언트 id의 `<번호>-<값>`). client id(`<앞부분>.apps.googleusercontent.com`)는 코드가, URL 스킴(`com.googleusercontent.apps.<앞부분>`)은 Info.plist가 이 한 값에서 만든다. 스킴은 Info.plist URL Types로 들어간다. 같은 client id가 서버 `GOOGLE_CLIENT_IDS`에 있어야 한다(ID 토큰의 `aud`) |
 | 디스코드 | 같은 브라우저 세션으로 인가 코드 + PKCE(scope `openid identify email`), `{code, codeVerifier, redirectUri}`를 보낸다. 리디렉션은 `discord-<Client ID>:/authorize/callback` | `DEARBY_DISCORD_CLIENT_ID`. 그 리디렉션이 디스코드 포털과 서버 `DISCORD_REDIRECT_URIS`에 있어야 한다 |
 
+* 레포의 xcconfig에는 client id가 비어 있습니다. 이 Mac에서 빌드할 때는 `Config/Local.xcconfig`(Git 제외)에 적고, `Debug.xcconfig`와 `Release.xcconfig`가 모두 이 파일을 있을 때만 읽습니다(Release가 읽지 않아 Release로 설치한 시뮬레이터 앱에서 Google · 디스코드 버튼이 숨겨진 일이 있었습니다). `Local.xcconfig`에 서버 주소도 적었다면 Release 빌드도 그 주소를 쓰니 주의합니다.
 * client id는 공개 값이라 `Config/Debug.xcconfig` · `Config/Release.xcconfig`의 빌드 설정으로 받고 Info.plist(`DearbyGoogleClientPrefix` · `DearbyDiscordClientID`)를 거쳐 `SignInProviderConfig`가 읽습니다. 비어 있거나 모양이 틀리면(구글은 숫자·영문·`-`, 디스코드는 숫자) 그 버튼을 숨깁니다. Google은 앞부분이 비어도 Info.plist에 스킴 항목이 `com.googleusercontent.apps.`(자리값)로 들어가 빈 스킴은 생기지 않고, 버튼이 숨어 SDK는 불리지 않습니다(SDK는 스킴이 없으면 예외로 앱을 멈추는데 스킴과 client id가 한 값에서 나와 어긋날 수 없습니다). Debug에서 잠깐 바꿀 때는 `Config/Local.xcconfig`에 같은 이름으로 적습니다.
 * 서버가 꺼 둔 제공자(503 `PROVIDER_DISABLED`)는 그 버튼을 숨깁니다. Apple은 nonce를 받을 때, Google은 누른 뒤 nonce를 받을 때, 디스코드는 마지막 로그인 요청에서 압니다.
 * 디스코드 · GitHub: 돌아온 주소는 scheme · `state`(요청마다 32바이트 무작위) · `iss`(있을 때만, RFC 9207)를 확인하고 맞지 않으면 버립니다. `error=access_denied`와 브라우저 시트의 취소는 안내 없이 끝냅니다. 콜백 scheme은 `ASWebAuthenticationSession`이 직접 받으므로 Info.plist에 등록하지 않습니다. 브라우저 세션은 시스템 기본(비임시)이라 제공자 로그인 쿠키를 공유하고, 열 때마다 "로그인하기 위해 … 사용하려고 합니다" 시스템 확인이 뜹니다.
 * Google SDK: 취소(`GIDSignInError.canceled`)는 안내 없이 끝냅니다. SDK가 키체인에 남기는 Google 인증 상태는 서버에 ID 토큰만 보내므로 받은 즉시 `signOut()`으로 지웁니다. 옛 방식의 `prompt=select_account`는 SDK에 넣을 방법이 없어서, 로그아웃 뒤 계정 고르기가 어떻게 뜨는지는 실기기 확인 전입니다.
+* 로그인 버튼 셋은 보이는 높이 40의 캡슐이고 한 칸은 44입니다(누르는 자리. 시스템 Apple 버튼만 보이는 40 그대로). 높이가 40인 까닭: Apple 지침(HIG "Sign in with Apple")이 제목 크기를 버튼 높이의 43%로 정해서, 40이어야 Apple 버튼의 글자가 Google · 디스코드의 17pt와 같은 크기가 됩니다(56일 때는 Apple만 24pt쯤). Apple 버튼을 Pretendard로 직접 그리려면 Apple Design Resources의 공식 로고 자산이 있어야 하고(직접 만든 로고 · SF Symbol은 지침이 허용하지 않음), 그 파일이 `secrets/apple-logo/`에 오면 바꿉니다.
 * Google · 디스코드 버튼은 각 회사 지침의 로고와 행동 문구를 씁니다. Google "G"는 Google이 공개한 [signin-assets.zip](https://developers.google.com/identity/branding-guidelines)의 `PNG @4x` 라이트 · 다크 버튼에서 G 영역 80×80만 잘라 낸 그림(옛 모노레포 `shared/assets/prototype/google-sign-in`과 같은 파일, SHA-256 라이트 `232f08aa…1fd2da` · 다크 `778712f3…eacd14`)이고 모서리에 바탕색이 들어 있어 버튼 바탕은 라이트 #FFFFFF · 다크 #131314만 씁니다. 디스코드 심볼은 디자인 시스템 `icons.ts`의 `discord` 경로(디스코드 브랜드 페이지 공식 심볼)를 그대로 옮긴 단색 SVG이고 블러플 바탕 위에 흰색으로 그립니다.
 
 ### 세션과 토큰
@@ -301,14 +393,14 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 
 ## 설정 화면
 
-내 프로필 탭 우상단 톱니(`gearshape`, 로그인했을 때)에서 push합니다(시안 ㉗-h · ㉗-hK · ㉗-c · ㉗-c2 · ㉗-e · ㉗-f). 프로필이 없어도 열립니다. 목록은 `insetGrouped` `List`에 줄 면만 Surface 색이고(`dearbyInsetList()` · `dearbyRowSurface()`), 눌림 표시는 목록 기본입니다. 안쪽 화면은 탭 막대를 숨깁니다.
+내 프로필 탭 우상단 톱니(`gearshape`, 로그인했을 때)에서 push합니다(시안 ㉗-h · ㉗-hK · ㉗-c · ㉗-c2 · ㉗-e · ㉗-f). 프로필이 없어도 열립니다. 목록은 `ScrollView` 안의 선 묶음(`DearbyGroupSection` · 줄 `SettingsRow`: 회색 채움 없이 1pt 선과 모서리 12, 웹 ListGroup과 같은 모양)이고, 줄은 `Button` · `NavigationLink`라 눌림 표시는 기본 흐림입니다. 안쪽 화면은 탭 막대를 숨깁니다.
 
 | 화면 | 줄 | API |
 | --- | --- | --- |
 | 설정(`views/settings/SettingsView`) | 사진 · 이름 카드(프로필 수정으로) → 계정 설정 → 환경설정(권한 · 화면 모드 값) → 리소스(스토어 리뷰하러 가기 · 지원팀 문의하기) → 로그아웃(확인 대화상자) → 바닥 줄 버전 · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스 | `POST /v1/inquiries`(문의 시트) |
 | 계정(`AccountSettingsView`) | 핸들(시트) → 연결된 로그인(연결 · 해제) → 계정 삭제(확인 대화상자) · 가입일 | `PATCH /v1/profiles/me`, `GET /v1/identities/me`, `POST · DELETE /v1/identities/{provider}`, `DELETE /v1/users/me` |
 | 권한(`PermissionsView`) | 캘린더 접근: 지금 상태, 누르면 시스템 설정 | 없음(`EKEventStore.authorizationStatus`로 읽기만) |
-| 화면 모드(`ThemeModeView`) | 시스템 · 라이트 · 다크 체크 목록 | 없음 |
+| 화면 모드(`ThemeModeView`) | 시스템 · 라이트 · 다크 라디오 줄 | 없음 |
 
 * 연결 추가는 로그인 시트와 같은 증표 받기(`features/auth/CredentialSource`)를 쓰고 `IdentityStore.link`가 `/v1/identities/{provider}`로 보냅니다. Apple은 로그인 시트에서는 시스템 버튼이고, 연결 줄에서는 누를 때 nonce를 받아 `@Environment(\.authorizationController)`로 시스템 창을 엽니다. client id가 비어 숨기는 제공자는 연결 줄도 숨기고, 누른 뒤 503 `PROVIDER_DISABLED`면 이 화면 동안 숨깁니다. 연결 · 해제가 끝나면 목록과 프로필(디스코드 연락처)을 다시 불러옵니다.
 * 해제는 연결이 둘 이상일 때만 보이고 확인 대화상자를 거칩니다. 서버 409 `LAST_SIGN_IN_METHOD`는 알림창, 404(이미 끊김)는 목록을 다시 불러옵니다. 이 세션을 연 제공자를 해제해도 세션은 유지됩니다(서버 auth.md).

@@ -8,32 +8,36 @@ struct ProjectDetailView: View {
 
   var body: some View {
     List {
-      Section {
-        VStack(alignment: .leading, spacing: 4) {
-          Text(project.name)
-            .font(.dearby(.title))
-            .accessibilityAddTraits(.isHeader)
-          Text(ProjectLabels.period(from: project.from, to: project.to))
-            .font(.dearby(.caption))
-            .foregroundStyle(Color(.textSecondary))
+      Group {
+        Section {
+          VStack(alignment: .leading, spacing: 4) {
+            Text(project.name)
+              .dearbyText(.title)
+              .accessibilityAddTraits(.isHeader)
+            Text(ProjectLabels.period(from: project.from, to: project.to))
+              .dearbyText(.caption)
+              .foregroundStyle(Color(.textSecondary))
+          }
+          .accessibilityElement(children: .combine)
+          .listRowSeparator(.hidden)
         }
-        .accessibilityElement(children: .combine)
-        .listRowSeparator(.hidden)
-      }
-      if !project.relatedApps.isEmpty {
-        Section("관련 앱") {
-          ForEach(Array(project.relatedApps.enumerated()), id: \.offset) { _, app in
-            RelatedAppRow(app: app)
+        if !project.relatedApps.isEmpty {
+          Section("관련 앱") {
+            ForEach(Array(project.relatedApps.enumerated()), id: \.offset) { _, app in
+              RelatedAppRow(app: app)
+            }
+          }
+        }
+        if !project.gitHubRepositories.isEmpty {
+          Section("GitHub 저장소") {
+            ForEach(project.gitHubRepositories, id: \.fullName) { repository in
+              RepositoryRow(repository: repository)
+            }
           }
         }
       }
-      if !project.gitHubRepositories.isEmpty {
-        Section("GitHub 저장소") {
-          ForEach(project.gitHubRepositories, id: \.fullName) { repository in
-            RepositoryRow(repository: repository)
-          }
-        }
-      }
+      // 줄의 면도 화면 바탕색이다(시스템 기본은 다크에서 순검정이라 바탕과 어긋난다)
+      .dearbyRowSurface()
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)

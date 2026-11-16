@@ -27,7 +27,7 @@ struct MyProfileView: View {
             Label("로그인이 필요해요", systemImage: "person.crop.circle")
           } actions: {
             Button("로그인") { openLogin() }
-              .buttonStyle(.borderedProminent)
+              .buttonStyle(.dearby())
           }
         } else {
           signedInList
@@ -78,7 +78,7 @@ struct MyProfileView: View {
         Label("아직 프로필이 없어요", systemImage: "person.crop.circle")
       } actions: {
         Button("프로필 만들기") { openCreateProfile() }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.dearby())
       }
       .background(Color(.screenBackground))
     case .failed:
@@ -86,7 +86,7 @@ struct MyProfileView: View {
         Label("프로필을 불러오지 못했어요", systemImage: "person.crop.circle")
       } actions: {
         Button("다시 불러오기") { Task { await profile.load() } }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.dearby())
       }
       .background(Color(.screenBackground))
     default:
@@ -96,34 +96,38 @@ struct MyProfileView: View {
 
   private var signedInList: some View {
     List {
-      switch profile.status {
-      case .loaded(let me):
-        ProfileHeaderSection(profile: me, joinedAt: me.joinedAt)
-        ProfileContactSection(rows: ProfileLinks.contactRows(me.contacts), toast: $toast)
-        Section {
-          Picker("보기", selection: $tab) {
-            ForEach(ProfileTab.allCases, id: \.self) { Text($0.rawValue) }
+      Group {
+        switch profile.status {
+        case .loaded(let me):
+          ProfileHeaderSection(profile: me, joinedAt: me.joinedAt)
+          ProfileContactSection(rows: ProfileLinks.contactRows(me.contacts), toast: $toast)
+          Section {
+            Picker("보기", selection: $tab) {
+              ForEach(ProfileTab.allCases, id: \.self) { Text($0.rawValue) }
+            }
+            .pickerStyle(.segmented)
           }
-          .pickerStyle(.segmented)
-        }
-        .listRowSeparator(.hidden)
-        switch tab {
-        case .activities:
-          ProfileActivitiesSections(
-            status: activities.status, items: activities.items,
-            failureMessage: activities.failureMessage
-          ) { Task { await activities.load(using: session) } }
-        case .projects:
-          ProjectListSection(status: projects.status) { Task { await projects.load() } }
-        }
-      case .missing, .failed:
-        EmptyView()
-      case .unknown, .loading:
-        Section {
-          ProgressView()
-            .frame(maxWidth: .infinity)
+          .listRowSeparator(.hidden)
+          switch tab {
+          case .activities:
+            ProfileActivitiesSections(
+              status: activities.status, items: activities.items,
+              failureMessage: activities.failureMessage
+            ) { Task { await activities.load(using: session) } }
+          case .projects:
+            ProjectListSection(status: projects.status) { Task { await projects.load() } }
+          }
+        case .missing, .failed:
+          EmptyView()
+        case .unknown, .loading:
+          Section {
+            ProgressView()
+              .frame(maxWidth: .infinity)
+          }
         }
       }
+      // 줄의 면도 화면 바탕색이다(시스템 기본은 다크에서 순검정이라 바탕과 어긋난다)
+      .dearbyRowSurface()
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)

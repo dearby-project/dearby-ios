@@ -28,13 +28,14 @@ private struct ToastModifier: ViewModifier {
     content
       .overlay(alignment: .bottom) {
         if let message {
-          // 시안에 토스트 값이 없어 웹과 같게 어두운 반투명 캡슐에 흰 글자를 쓴다
+          // 웹 토스트와 같다: 라이트는 검정 85% 캡슐, 다크는 화면 바탕색 캡슐에 흰색 15% 1pt 선(색 asset이 모드를 나눈다)
           Text(message.text)
-            .font(.dearby(.controlLabel))
+            .dearbyText(.controlLabel)
             .foregroundStyle(.white)
             .padding(.horizontal, 18)
             .padding(.vertical, 11)
-            .background(.black.opacity(0.85), in: .capsule)
+            .background(Color(.toastBackground), in: .capsule)
+            .overlay { Capsule().strokeBorder(Color(.toastBorder), lineWidth: 1) }
             .padding(.bottom, 16)
             .transition(.opacity)
             .accessibilityHidden(true)

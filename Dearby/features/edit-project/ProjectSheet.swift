@@ -84,6 +84,7 @@ struct ProjectSheet: View {
       TextField("프로젝트 이름", text: $model.draft.name)
         .focused($isNameFocused)
         .accessibilityLabel("이름, 필수")
+        .dearbyFieldRow()
     } header: {
       Text("이름")
     }

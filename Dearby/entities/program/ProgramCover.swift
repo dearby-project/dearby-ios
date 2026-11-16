@@ -38,7 +38,7 @@ struct ProgramCover: View {
       HexColor(program.brandColor) ?? HexColor(program.organization?.brandColor)
       ?? HexColor(program.host?.brandColor)
     return Text(showsNameWithoutCover ? program.name : "")
-      .font(.dearby(.title))
+      .dearbyText(.title)
       .foregroundStyle(tint?.isLight == true ? Color.black.opacity(0.85) : Color.white)
       .multilineTextAlignment(.center)
       .padding(16)

@@ -17,6 +17,9 @@ struct ActivityDetailView: View {
   @State private var toast: ToastMessage?
   /// 선발 결과를 남긴 지원함을 빼기 전에 묻는다
   @State private var confirmsRemoval = false
+  /// 모집 예정인 활동에 "열리면 알림"을 걸었는지
+  @State private var isAlerted = false
+  @State private var isChangingAlert = false
   private let summary: ActivitySummary?
 
   init(destination: ActivityDestination) {
@@ -49,7 +52,7 @@ struct ActivityDetailView: View {
           Text(message)
         } actions: {
           Button("다시 시도") { Task { await store.load(using: session) } }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.dearby())
         }
         .background(Color(.screenBackground))
       }
@@ -59,7 +62,11 @@ struct ActivityDetailView: View {
     .toolbarVisibility(.hidden, for: .tabBar)
     .task { await store.load(using: session) }
     // 로그인 · 로그아웃 · 계정 바뀜마다 내 기록을 다시 묻는다
-    .task(id: session.userID) { await saving.load(using: session) }
+    .task(id: session.userID) {
+      async let alerted = RecruitmentAlert.isSet(activityID: store.id, using: session)
+      await saving.load(using: session)
+      isAlerted = await alerted
+    }
     .onChange(of: saving.failure) { _, failure in
       if let failure { toast = failure }
     }
@@ -75,48 +82,61 @@ struct ActivityDetailView: View {
     let head = head
     let trackPicker = picker(head?.trackGroups ?? [])
     return List {
-      if let head {
-        Section {
-          ActivityHeadView(head: head, today: today, trackPicker: trackPicker) {
-            program = PushedProgram(destination: ProgramDestination(head.program))
-          }
-          .listRowInsets(.dearbyRow)
-          .listRowSeparator(.hidden)
-          // 참여 방식(지원함을 둘지)은 상세 응답에만 있어 응답이 온 뒤에 그린다
-          if case .loaded(let activity) = store.status {
-            saveRow(appliesOutside: activity.joinMode == .external)
-          }
-        }
-      }
-      switch store.status {
-      case .loaded(let activity):
-        ActivityDetailSections(
-          activity: activity, resolved: activity.resolved(chosen), picker: trackPicker,
-          today: today)
-        if cta != nil {
+      Group {
+        if let head {
           Section {
-            Text("자격과 최신 일정은 공식 사이트에서 확인해 주세요.")
-              .font(.dearby(.caption))
-              .foregroundStyle(Color(.textSecondary))
+            ActivityHeadView(head: head, today: today, trackPicker: trackPicker) {
+              program = PushedProgram(destination: ProgramDestination(head.program))
+            }
+            .listRowInsets(.dearbyRow)
+            .listRowSeparator(.hidden)
+            // 참여 방식(지원함을 둘지)은 상세 응답에만 있어 응답이 온 뒤에 그린다
+            if case .loaded(let activity) = store.status {
+              saveRow(appliesOutside: activity.joinMode == .external)
+              // 모집 예정이면 모집이 시작될 때 알림을 받을 수 있다(계약 "열리면 알림")
+              if activity.recruitmentStatus == .upcoming {
+                RecruitmentAlertButton(
+                  isOn: isAlerted, isBusy: isChangingAlert, action: toggleAlert
+                )
+                .frame(maxWidth: .infinity)
+                .listRowInsets(.dearbyRow)
+                .listRowSeparator(.hidden)
+              }
+            }
+          }
+        }
+        switch store.status {
+        case .loaded(let activity):
+          ActivityDetailSections(
+            activity: activity, resolved: activity.resolved(chosen), picker: trackPicker,
+            today: today)
+          if cta != nil {
+            Section {
+              Text("자격과 최신 일정은 공식 사이트에서 확인해 주세요.")
+                .dearbyText(.caption)
+                .foregroundStyle(Color(.textSecondary))
+                .listRowSeparator(.hidden)
+            }
+            .listRowInsets(.dearbyRow)
+          }
+        case .loading:
+          Section {
+            ProgressView()
+              .frame(maxWidth: .infinity)
               .listRowSeparator(.hidden)
+              .accessibilityLabel("불러오는 중")
           }
           .listRowInsets(.dearbyRow)
+        case .failed(let message) where head != nil:
+          Section {
+            DearbyFailureRow(message: message) { Task { await store.load(using: session) } }
+          }
+        case .notFound, .failed:
+          EmptyView()
         }
-      case .loading:
-        Section {
-          ProgressView()
-            .frame(maxWidth: .infinity)
-            .listRowSeparator(.hidden)
-            .accessibilityLabel("불러오는 중")
-        }
-        .listRowInsets(.dearbyRow)
-      case .failed(let message) where head != nil:
-        Section {
-          DearbyFailureRow(message: message) { Task { await store.load(using: session) } }
-        }
-      case .notFound, .failed:
-        EmptyView()
       }
+      // 줄의 면도 화면 바탕색이다(시스템 기본은 다크에서 순검정이라 바탕과 어긋난다)
+      .dearbyRowSurface()
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
@@ -125,6 +145,28 @@ struct ActivityDetailView: View {
       async let activity: Void = store.load(using: session)
       async let mine: Void = saving.load(using: session)
       _ = await (activity, mine)
+    }
+  }
+
+  // MARK: 열리면 알림
+
+  /// 걸거나 푼다. 로그아웃 상태면 로그인 시트를 거쳐 이어서 건다
+  private func toggleAlert() {
+    let session = session
+    let id = store.id
+    let next = !isAlerted
+    openLogin {
+      Task { @MainActor in
+        isChangingAlert = true
+        defer { isChangingAlert = false }
+        do {
+          try await RecruitmentAlert.set(next, activityID: id, using: session)
+          isAlerted = next
+        } catch SessionError.signedOut {
+        } catch {
+          toast = ToastMessage(RecruitmentAlert.failureMessage(for: error))
+        }
+      }
     }
   }
 

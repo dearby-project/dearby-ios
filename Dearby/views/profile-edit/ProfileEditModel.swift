@@ -1,14 +1,16 @@
 import Observation
 import SwiftUI
 
-/// 이름 · 소개와 소개 공개의 초안(직업은 따로 화면이 있고 고를 때마다 바로 저장한다)
+/// 닉네임 · 실명 · 소개와 소개 공개의 초안(직업은 따로 화면이 있고 고를 때마다 바로 저장한다)
 struct ProfileEditDraft: Equatable {
   var name: String
+  var realName: String
   var bio: String
   var bioPublic: Bool
 
   init(_ profile: MyProfile) {
     name = profile.name
+    realName = profile.realName ?? ""
     bio = profile.bio ?? ""
     bioPublic = profile.bioPublic
   }
@@ -17,6 +19,7 @@ struct ProfileEditDraft: Equatable {
   var normalized: ProfileEditDraft {
     var copy = self
     copy.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    copy.realName = realName.trimmingCharacters(in: .whitespacesAndNewlines)
     copy.bio = bio.trimmingCharacters(in: .whitespacesAndNewlines)
     if copy.bio.isEmpty { copy.bioPublic = false }
     return copy
@@ -53,6 +56,11 @@ final class ProfileEditModel {
     if fixed != draft.name { draft.name = fixed }
   }
 
+  func fixRealName() {
+    let fixed = ProfileInput.line(draft.realName, max: ProfileLimits.realName)
+    if fixed != draft.realName { draft.realName = fixed }
+  }
+
   func fixBio() {
     let fixed = ProfileInput.bio(draft.bio)
     if fixed != draft.bio { draft.bio = fixed }
@@ -69,7 +77,8 @@ final class ProfileEditModel {
       let next = draft.normalized
       do {
         try await store.update { _ in
-          ProfilePatch(name: next.name, bio: next.bio, bioPublic: next.bioPublic)
+          ProfilePatch(
+            name: next.name, realName: next.realName, bio: next.bio, bioPublic: next.bioPublic)
         }
         dismiss()
       } catch SessionError.signedOut {

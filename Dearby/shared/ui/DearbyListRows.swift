@@ -17,12 +17,12 @@ struct DearbySectionTitleRow: View {
     Section {
       VStack(alignment: .leading, spacing: 2) {
         Text(title)
-          .font(.dearby(.section))
+          .dearbyText(.section)
           .foregroundStyle(Color(.textPrimary))
           .accessibilityAddTraits(.isHeader)
         if let sub {
           Text(sub)
-            .font(.dearby(.caption))
+            .dearbyText(.caption)
             .foregroundStyle(Color(.textSecondary))
         }
       }
@@ -43,7 +43,7 @@ struct DearbySectionLinkRow<Value: Hashable>: View {
       NavigationLink(value: value) {
         HStack(spacing: 4) {
           Text(title)
-            .font(.dearby(.section))
+            .dearbyText(.section)
             .foregroundStyle(Color(.textPrimary))
           Image(systemName: "chevron.right")
             .font(.footnote.weight(.bold))
@@ -66,7 +66,7 @@ struct DearbyDayHeader: View {
 
   var body: some View {
     Text(day.text(.full, today: today))
-      .font(.dearby(.headline))
+      .dearbyText(.headline)
       .foregroundStyle(Color(.textPrimary))
       .textCase(nil)
   }
@@ -83,11 +83,11 @@ struct DearbyFailureRow: View {
   var body: some View {
     VStack(alignment: centered ? .center : .leading, spacing: 10) {
       Text(message)
-        .font(.dearby(.body))
+        .dearbyText(.body)
         .foregroundStyle(Color(.textSecondary))
         .multilineTextAlignment(centered ? .center : .leading)
       Button(retryTitle, action: retry)
-        .buttonStyle(.bordered)
+        .buttonStyle(.dearby(.mint, size: .small))
     }
     .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
     .listRowInsets(.dearbyRow)
@@ -117,5 +117,21 @@ struct DearbyMoreFooter: View {
         DearbyFailureRow(message: "더 불러오지 못했어요", centered: centered, retry: retry)
       }
     }
+  }
+}
+
+/// `List` 묶음의 머리글 · 바닥글 글(13pt 보조색, Pretendard). 문자열만 주는 `Section("제목")`은 시스템 글꼴로 그려져서 이것을 쓴다
+struct DearbyListCaption: View {
+  let text: String
+
+  init(_ text: String) {
+    self.text = text
+  }
+
+  var body: some View {
+    Text(text)
+      .dearbyText(.caption)
+      .foregroundStyle(Color(.textSecondary))
+      .textCase(nil)
   }
 }

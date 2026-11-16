@@ -37,6 +37,7 @@ struct AppAddSheet: View {
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
           .accessibilityLabel("링크")
+          .dearbyFieldRow()
       } header: {
         Text("링크")
       }
@@ -73,6 +74,7 @@ struct AppAddSheet: View {
         Section {
           TextField("앱 이름", text: $model.name)
             .accessibilityLabel("앱 이름")
+            .dearbyFieldRow()
         } header: {
           Text("앱 이름")
         } footer: {

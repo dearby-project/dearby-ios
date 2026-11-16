@@ -63,7 +63,10 @@ nonisolated protocol ProfileContent {
 /// 내 프로필(`GET /v1/profiles/me`). 모든 항목과 공개 여부가 온다
 nonisolated struct MyProfile: ProfileContent, Decodable, Equatable, Sendable {
   let handle: String
+  /// 닉네임. 누구에게나 보인다
   let name: String
+  /// 실명. 본인만 보고, 명함에 담아 건넸을 때만 그 명함을 받은 사람에게 보인다. 없으면 nil
+  let realName: String?
   /// 직업(지금 상태 · 현직업 · 희망 직무)을 함께 공개한다
   let jobPublic: Bool
   /// 지금 상태(`EMPLOYED` · `STUDENT` · `UNEMPLOYED` · `FREELANCE`), 비어 있으면 `nil`

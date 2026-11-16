@@ -11,7 +11,16 @@ struct ProfileTarget: Identifiable, Equatable {
 /// 앱 전체의 이동 상태: 고른 탭, 루트에 하나씩 있는 시트, 아직 받는 화면이 없는 딥 링크
 @Observable
 final class AppRouter {
-  var selectedTab: AppTab = .home
+  #if DEBUG
+    var selectedTab: AppTab =
+      switch DebugFixtures.value("TAB") {
+      case "cards": .cards
+      case "discover": .discover
+      default: .home
+      }
+  #else
+    var selectedTab: AppTab = .home
+  #endif
 
   /// 로그인 시트. 아래 화면은 환경 값 `openLogin`으로 연다
   var isLoginSheetPresented = false
@@ -22,6 +31,9 @@ final class AppRouter {
 
   /// 다른 사람 프로필 시트(교환 전). 아래 화면은 `openProfile(handle:)`로 연다
   var presentedProfile: ProfileTarget?
+
+  /// QR 교환을 열 때마다 올린다. 명함 탭이 이 값이 바뀐 것을 보고 탭의 첫 화면 · 내 QR로 돌아간다
+  var qrExchangeRequest = 0
 
   /// 받는 화면이 없는 `dearby://` 주소. 그 경로를 처리하는 화면이 읽고 `nil`로 비운다
   /// (처음 고른 탭만 본문을 만들 수 있으니 경로가 탭을 정해야 하면 화면이 아니라 여기 `open`에서 탭을 고른다. 연달아 오면 마지막 것만 남는다)

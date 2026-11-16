@@ -34,12 +34,14 @@ struct ProfileLinkSheet: View {
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
           .accessibilityLabel("주소")
+          .dearbyFieldRow()
       } header: {
         Text("주소")
       }
       Section {
         TextField("선택", text: $model.title)
           .accessibilityLabel("이름")
+          .dearbyFieldRow()
       } header: {
         Text("이름")
       }

@@ -28,16 +28,16 @@ struct ActivitySaveButton: View {
       VStack(spacing: 5) {
         Image(systemName: symbol)
           .font(.system(size: 22))
-          .foregroundStyle(Color.accentColor)
+          .foregroundStyle(saveType == nil ? Color.accentColor : Color(.mintForeground))
           .accessibilityHidden(true)
         Text(title)
-          .font(.dearby(.controlLabel))
-          .foregroundStyle(saveType == nil ? Color(.textPrimary) : Color.accentColor)
+          .dearbyText(.controlLabel)
+          .foregroundStyle(saveType == nil ? Color(.textPrimary) : Color(.mintForeground))
       }
       .frame(maxWidth: .infinity, minHeight: 66)
       .dearbyCardSurface(
         cornerRadius: DearbyRadius.control,
-        fill: saveType == nil ? Color(.card) : Color(.tealSoft)
+        fill: saveType == nil ? Color(.card) : Color(.mintSolid)
       )
       .contentShape(.rect)
     }

@@ -41,6 +41,12 @@ final class MyProfileStore {
 
   /// 다시 묻는다. 묻는 사이 로그아웃하거나 다른 계정이 되면 답을 버린다
   func load() async {
+    #if DEBUG
+      if DebugFixtures.isOn {
+        status = .loaded(DebugFixtures.decode(DebugFixtures.profile))
+        return
+      }
+    #endif
     guard let userID = session.userID else { return reset() }
     let started = generation
     // 이미 보이는 프로필은 다시 묻는 동안에도 그대로 둔다

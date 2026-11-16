@@ -100,12 +100,12 @@ struct ProfileJobView: View {
       } label: {
         DearbyGroupRow {
           Text("지금 상태")
-            .font(.dearby(.body))
+            .dearbyText(.body)
             .foregroundStyle(Color(.textPrimary))
             .lineLimit(1)
         } trailing: {
           Text(me.knownEmploymentStatus?.label ?? "선택 안 함")
-            .font(.dearby(.body))
+            .dearbyText(.body)
             .foregroundStyle(Color(.textSecondary))
             .lineLimit(1)
           Image(systemName: "chevron.up.chevron.down")
@@ -119,7 +119,7 @@ struct ProfileJobView: View {
       .buttonStyle(.plain)
       DearbyGroupRow {
         Text("구직 중")
-          .font(.dearby(.body))
+          .dearbyText(.body)
           .foregroundStyle(Color(.textPrimary))
           .lineLimit(1)
       } trailing: {
@@ -208,7 +208,7 @@ struct ProfileJobView: View {
     DearbyGroup {
       DearbyGroupRow {
         Text("공개")
-          .font(.dearby(.body))
+          .dearbyText(.body)
           .foregroundStyle(Color(.textPrimary))
           .lineLimit(1)
       } trailing: {

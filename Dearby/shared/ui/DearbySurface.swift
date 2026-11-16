@@ -1,9 +1,10 @@
 import SwiftUI
 
 extension View {
-  /// 카드·컨트롤의 면. 라이트는 부드러운 그림자, 다크는 그림자 없이 0.5pt 테두리로 경계를 낸다.
+  /// 카드·컨트롤의 면(웹 `shadow-control`). 면의 색 `Card`는 두 모드 모두 화면 바탕과 같고,
+  /// 라이트는 부드러운 그림자, 다크는 그림자 없이 0.5pt 테두리로 경계를 낸다.
   /// 두 모드의 차이는 `CardShadow`·`CardBorder` 색 asset(Any · Dark)이 가져서 여기서 모드를 나누지 않는다.
-  /// 켜진 컨트롤(민트 면)은 `fill`을 `TealSoft`로 준다
+  /// 켜진 컨트롤(민트 면)은 `fill`을 불투명한 민트 `MintSolid`로 준다
   func dearbyCardSurface(cornerRadius: CGFloat = DearbyRadius.card, fill: Color = Color(.card))
     -> some View
   {
@@ -22,7 +23,7 @@ extension View {
 
 #Preview("라이트") {
   Text("카드")
-    .font(.dearby(.headline))
+    .dearbyText(.headline)
     .foregroundStyle(Color(.textPrimary))
     .padding(DearbyMetrics.screenHorizontal)
     .dearbyCardSurface()
@@ -32,7 +33,7 @@ extension View {
 
 #Preview("다크") {
   Text("카드")
-    .font(.dearby(.headline))
+    .dearbyText(.headline)
     .foregroundStyle(Color(.textPrimary))
     .padding(DearbyMetrics.screenHorizontal)
     .dearbyCardSurface()

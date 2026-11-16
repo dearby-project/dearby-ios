@@ -19,7 +19,7 @@ struct OrganizationHeadView: View {
             .padding(.leading, 18)
         }
       Text(summary.name)
-        .font(.dearby(.title))
+        .dearbyText(.title)
         .foregroundStyle(Color(.textPrimary))
         .padding(.top, 14)
         .accessibilityAddTraits(.isHeader)
@@ -56,7 +56,7 @@ struct OrganizationHeadView: View {
       ForEach(ancestors) { ancestor in
         Button(ancestor.name) { openAncestor(ancestor) }
           .buttonStyle(.borderless)
-          .font(.dearby(.body))
+          .dearbyText(.body)
           .foregroundStyle(Color.accentColor)
           .accessibilityHint("상위 조직 화면 열기")
         Image(systemName: "chevron.right")

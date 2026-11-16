@@ -41,7 +41,7 @@ struct ProgramDetailView: View {
           Text(message)
         } actions: {
           Button("다시 시도") { Task { await load() } }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.dearby())
         }
         .background(Color(.screenBackground))
       }
@@ -63,30 +63,34 @@ struct ProgramDetailView: View {
   private var list: some View {
     let today = CalendarDay.today()
     return List {
-      if let program {
-        Section {
-          ProgramHeadView(program: program) {
-            organization = PushedOrganization(destination: OrganizationDestination($0))
-          }
-          .listRowInsets(.dearbyRow)
-          .listRowSeparator(.hidden)
-        }
-      }
-      if !detail.isNotFound {
-        switch detail.status {
-        case .loading where summary == nil:
-          loadingRow
-        default:
-          EmptyView()
-        }
-        activitySections(today: today)
-        if let url = URL.web(program?.websiteUrl) {
+      Group {
+        if let program {
           Section {
-            DearbyLinkRow(title: "공식 사이트", url: url)
+            ProgramHeadView(program: program) {
+              organization = PushedOrganization(destination: OrganizationDestination($0))
+            }
+            .listRowInsets(.dearbyRow)
+            .listRowSeparator(.hidden)
           }
-          .listRowInsets(.dearbyRow)
+        }
+        if !detail.isNotFound {
+          switch detail.status {
+          case .loading where summary == nil:
+            loadingRow
+          default:
+            EmptyView()
+          }
+          activitySections(today: today)
+          if let url = URL.web(program?.websiteUrl) {
+            Section {
+              DearbyLinkRow(title: "공식 사이트", url: url)
+            }
+            .listRowInsets(.dearbyRow)
+          }
         }
       }
+      // 줄의 면도 화면 바탕색이다(시스템 기본은 다크에서 순검정이라 바탕과 어긋난다)
+      .dearbyRowSurface()
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)

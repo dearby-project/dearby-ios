@@ -1,29 +1,5 @@
 import SwiftUI
 
-/// 관련 앱 줄에 붙는 작은 글자 캡슐(시안 `출시` `직접 입력`). 회색 채움 대신 `출시`는 청록 옅은 바탕, `직접 입력`은 테두리만 쓴다
-struct ProjectTag: View {
-  enum Kind {
-    case released, manual
-  }
-
-  let text: String
-  let kind: Kind
-
-  var body: some View {
-    Text(text)
-      .font(.dearby(.badge))
-      .foregroundStyle(kind == .released ? Color.accentColor : Color(.textSecondary))
-      .padding(.horizontal, 8)
-      .padding(.vertical, 2)
-      .background {
-        switch kind {
-        case .released: Capsule().fill(Color(.tealSoft))
-        case .manual: Capsule().strokeBorder(Color(.divider), lineWidth: 1)
-        }
-      }
-  }
-}
-
 /// 관련 앱 한 줄의 내용(시안 ㉙-u7 · ㉙-u9): 아이콘 · 이름 · 플랫폼 · 링크 종류 · 개발자, 오른쪽 캡슐. 화면 읽기는 하나로 묶어 읽는다
 struct RelatedAppLabel: View {
   let app: RelatedApp
@@ -33,15 +9,15 @@ struct RelatedAppLabel: View {
     HStack(spacing: 12) {
       RelatedAppIcon(app: app, size: iconSize)
       VStack(alignment: .leading, spacing: 2) {
-        Text(app.name).font(.dearby(.innerTitle)).lineLimit(1)
+        Text(app.name).dearbyText(.innerTitle).lineLimit(1)
         Text(ProjectLabels.appKind(app))
-          .font(.dearby(.caption))
+          .dearbyText(.caption)
           .foregroundStyle(Color(.textSecondary))
           .lineLimit(1)
       }
       Spacer(minLength: 4)
-      if app.released == true { ProjectTag(text: "출시", kind: .released) }
-      if app.appSource == "LINK" { ProjectTag(text: "직접 입력", kind: .manual) }
+      if app.released == true { DearbyBadge("출시", kind: .mint) }
+      if app.appSource == "LINK" { DearbyBadge("직접 입력", kind: .muted) }
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(ProjectLabels.accessibilityName(of: app))
@@ -66,7 +42,7 @@ struct RepositoryLabel: View {
         .frame(width: 40)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
-        Text(repository.fullName).font(.dearby(.innerTitle)).lineLimit(1)
+        Text(repository.fullName).dearbyText(.innerTitle).lineLimit(1)
         if let role = ProjectLabels.role(of: repository) { caption(role) }
         if isCounting {
           HStack(spacing: 6) {
@@ -86,6 +62,6 @@ struct RepositoryLabel: View {
   }
 
   private func caption(_ text: String) -> some View {
-    Text(text).font(.dearby(.caption)).foregroundStyle(Color(.textSecondary))
+    Text(text).dearbyText(.caption).foregroundStyle(Color(.textSecondary))
   }
 }

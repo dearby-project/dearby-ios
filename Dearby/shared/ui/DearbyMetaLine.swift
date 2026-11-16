@@ -8,23 +8,39 @@ struct DearbyMetaLine: View {
   var label: String?
   let value: String
   var accentValue = false
+  /// 값 뒤에 붙는 청록 배지 글(12/700): 날짜 뒤의 D-day(`모집 시작 12월 1일 (화) D-15`)
+  var accent: String?
+  /// 아이콘은 웹 MetaLine처럼 글자색 15pt이고 큰 글씨에서 글자와 함께 커진다
+  @ScaledMetric(relativeTo: .footnote) private var iconSize: CGFloat = 15
 
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 6) {
       Image(systemName: systemImage)
-        .font(.footnote)
-        .foregroundStyle(Color(.textSecondary))
-        .frame(width: 14)
+        .font(.system(size: iconSize))
+        .foregroundStyle(Color(.textPrimary))
+        .frame(width: iconSize)
         .accessibilityHidden(true)
-      if let label {
+      if let accent {
+        // 라벨 · 날짜 · 남은 날을 한 글로 이어 큰 글씨에서 낱말 단위로 줄바꿈되게 한다(칸을 나누면 라벨이 글자마다 꺾인다)
+        let labelText = Text(label ?? "")
+          .font(.dearby(.controlLabel)).foregroundStyle(Color(.textPrimary))
+        let valueText = Text(value.isEmpty ? "" : " \(value)")
+          .font(.dearby(.caption)).foregroundStyle(Color(.textSecondary))
+        let accentText = Text(" \(accent)")
+          .font(.dearby(.badge)).foregroundStyle(Color.accentColor)
+        Text("\(labelText)\(valueText)\(accentText)")
+          .fixedSize(horizontal: false, vertical: true)
+      } else if let label {
         Text(label)
-          .font(.dearby(.controlLabel))
+          .dearbyText(.controlLabel)
           .foregroundStyle(Color(.textPrimary))
       }
-      Text(value)
-        .font(.dearby(accentValue ? .badge : .caption))
-        .foregroundStyle(accentValue ? Color.accentColor : Color(.textSecondary))
-        .fixedSize(horizontal: false, vertical: true)
+      if accent == nil, !value.isEmpty {
+        Text(value)
+          .font(.dearby(accentValue ? .badge : .caption))
+          .foregroundStyle(accentValue ? Color.accentColor : Color(.textSecondary))
+          .fixedSize(horizontal: false, vertical: true)
+      }
     }
     .accessibilityElement(children: .combine)
   }

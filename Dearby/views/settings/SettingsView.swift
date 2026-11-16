@@ -16,70 +16,71 @@ struct SettingsView: View {
   private let config = AppConfig.current
 
   var body: some View {
-    List {
-      profileCard
+    ScrollView {
+      VStack(spacing: 0) {
+        profileCard
 
-      Section {
-        NavigationLink {
-          AccountSettingsView()
-        } label: {
-          SettingsRow(title: "계정 설정", systemImage: "person.crop.circle")
-        }
-      }
-      .dearbyRowSurface()
-
-      Section {
-        NavigationLink {
-          PermissionsView()
-        } label: {
-          SettingsRow(title: "권한", systemImage: "hand.raised")
-        }
-        NavigationLink {
-          ThemeModeView()
-        } label: {
-          SettingsRow(title: "화면 모드", systemImage: "moon", value: themeMode.label)
-        }
-      } header: {
-        Text("환경설정")
-      }
-      .dearbyRowSurface()
-
-      Section {
-        if let reviewURL {
-          Button {
-            openURL(reviewURL)
+        DearbyGroupSection {
+          NavigationLink {
+            AccountSettingsView()
           } label: {
-            SettingsRow(title: "스토어 리뷰하러 가기", systemImage: "star", isExternal: true)
+            SettingsRow(title: "계정 설정", systemImage: "person.crop.circle", showsChevron: true)
           }
         }
-        Button {
-          isInquiryPresented = true
-        } label: {
-          SettingsRow(title: "지원팀 문의하기", systemImage: "bubble.left")
-        }
-      } header: {
-        Text("리소스")
-      }
-      .dearbyRowSurface()
 
-      Section {
-        Button {
-          isConfirmingSignOut = true
-        } label: {
-          Text("로그아웃")
-            .foregroundStyle(Color(.textPrimary))
-            .frame(maxWidth: .infinity)
+        DearbyGroupSection("환경설정") {
+          NavigationLink {
+            PermissionsView()
+          } label: {
+            SettingsRow(title: "권한", systemImage: "hand.raised", showsChevron: true)
+          }
+          NavigationLink {
+            ThemeModeView()
+          } label: {
+            SettingsRow(
+              title: "화면 모드", systemImage: "moon", value: themeMode.label, showsChevron: true)
+          }
         }
-      }
-      .dearbyRowSurface()
 
-      Section {
+        DearbyGroupSection("리소스") {
+          if let reviewURL {
+            Button {
+              openURL(reviewURL)
+            } label: {
+              SettingsRow(title: "스토어 리뷰하러 가기", systemImage: "star", isExternal: true)
+            }
+          }
+          Button {
+            isInquiryPresented = true
+          } label: {
+            SettingsRow(title: "지원팀 문의하기", systemImage: "bubble.left", showsChevron: true)
+          }
+        }
+
+        DearbyGroupSection {
+          Button {
+            isConfirmingSignOut = true
+          } label: {
+            DearbyGroupRow {
+              Text("로그아웃")
+                .dearbyText(.bodyLarge)
+                .foregroundStyle(Color(.textPrimary))
+                .frame(maxWidth: .infinity)
+            } trailing: {
+            }
+          }
+        }
+
         footer
           .frame(maxWidth: .infinity)
-          .listRowBackground(Color.clear)
+          .padding(.top, 28)
       }
+      // 줄의 누름 표시는 묶음의 다른 화면과 같게 `Button` · `NavigationLink`의 기본 흐림이다
+      .buttonStyle(.plain)
+      .padding(.horizontal, DearbyMetrics.screenHorizontal)
+      .padding(.bottom, 40)
     }
-    .dearbyInsetList()
+    .background(Color(.screenBackground))
     .dearbyLeadingTitle("설정")
     .toolbarVisibility(.hidden, for: .tabBar)
     .dearbyToast($toast)
@@ -100,26 +101,29 @@ struct SettingsView: View {
   /// 사진 · 이름 카드(시안 ㉗-h): 누르면 프로필 수정. 프로필을 불러온 뒤에만 보인다
   @ViewBuilder private var profileCard: some View {
     if case .loaded(let me) = profile.status {
-      Section {
+      DearbyGroupSection {
         NavigationLink {
           ProfileEditView()
         } label: {
-          HStack(spacing: 16) {
-            DearbyAvatar(
-              name: me.name, imageURL: URL.web(me.imageUrl), diameter: 56, style: .section)
-            VStack(alignment: .leading, spacing: 2) {
-              Text(me.name)
-                .font(.dearby(.headline))
-                .foregroundStyle(Color(.textPrimary))
-              Text("프로필 수정")
-                .font(.dearby(.caption))
-                .foregroundStyle(Color(.textSecondary))
+          DearbyGroupRow(minHeight: 80) {
+            HStack(spacing: 16) {
+              DearbyAvatar(
+                name: me.name, imageURL: URL.web(me.imageUrl), diameter: 56, style: .section)
+              VStack(alignment: .leading, spacing: 2) {
+                Text(me.name)
+                  .dearbyText(.headline)
+                  .foregroundStyle(Color(.textPrimary))
+                Text("프로필 수정")
+                  .dearbyText(.caption)
+                  .foregroundStyle(Color(.textSecondary))
+              }
             }
+          } trailing: {
+            DearbyChevron()
           }
           .accessibilityElement(children: .combine)
         }
       }
-      .dearbyRowSurface()
     }
   }
 
@@ -132,7 +136,7 @@ struct SettingsView: View {
         VStack(spacing: 6) { policyLinks }
       }
     }
-    .font(.dearby(.caption))
+    .dearbyText(.caption)
     .foregroundStyle(Color(.textSecondary))
     .tint(Color(.textSecondary))
   }

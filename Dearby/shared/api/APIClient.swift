@@ -96,7 +96,7 @@ nonisolated struct APIClient: Sendable {
   }
 
   /// 시각은 ISO 8601이다(소수 초가 있거나 없을 수 있다)
-  private static func decoder() -> JSONDecoder {
+  static func decoder() -> JSONDecoder {
     let decoder = JSONDecoder()
     decoder.dateDecodingStrategy = .custom { decoder in
       let text = try decoder.singleValueContainer().decode(String.self)

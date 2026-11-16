@@ -1,21 +1,43 @@
 import SwiftUI
 
 extension View {
-  /// 설정류 목록의 틀(시안 ㉗-h): inset 묶음, 바탕은 화면 바탕. 묶음 안 줄의 면은 `dearbyRowSurface()`를 각 `Section`에 붙인다
+  /// 줄을 밀어 지우는 목록(프로필 수정)의 틀: inset 묶음, 바탕은 화면 바탕. 묶음 안 줄의 면은 `dearbyRowSurface()`를 각 `Section`에 붙인다.
+  /// 밀기가 없는 설정류 화면은 `List` 대신 `DearbyGroup`으로 그린다
   func dearbyInsetList() -> some View {
     self
       .listStyle(.insetGrouped)
+      .dearbyForm()
+      .dearbyText(.body)
+  }
+
+  /// 입력 시트의 틀(`Form`): 기본 회색 바탕을 화면 바탕으로 덮는다. 줄의 면은 `dearbyRowSurface()`가 덮는다
+  func dearbyForm() -> some View {
+    self
       .scrollContentBackground(.hidden)
       .background(Color(.screenBackground))
-      .font(.dearby(.body))
   }
 
-  /// 묶음 안 줄의 면(시안 `--fill`, 다크 `#1A1D1F`인 Surface). 줄 누름 표시는 목록의 기본을 그대로 쓴다
+  /// 목록(`Form`) 안에서 입력 칸 한 줄을 묶음 상자(`DearbyGroup`: 화면 바탕 + 가는 선)로 그린다.
+  /// 회색 면 대신 선으로 칸의 경계를 낸다. 입력 글자는 웹 입력과 같은 17(`bodyLarge`)이다. 줄 구분선은 숨긴다. 좌우 8은 `insetGrouped` 줄이 모서리를 크게 깎아
+  /// 상자 테두리 모서리가 잘리는 것을 피하는 여백이다
+  func dearbyFieldRow() -> some View {
+    DearbyGroup {
+      self
+        .dearbyText(.bodyLarge)
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+    }
+    .listRowInsets(EdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 8))
+    .listRowSeparator(.hidden)
+  }
+
+  /// 묶음 안 줄의 면: 회색 채움 없이 화면 바탕과 같은 색(라이트 흰색 · 다크 검은색). 묶음 구분은 줄 사이 선과 여백이 맡는다.
+  /// 줄 누름 표시는 목록의 기본을 그대로 쓴다
   func dearbyRowSurface() -> some View {
-    listRowBackground(Color(.surface))
+    listRowBackground(Color(.screenBackground))
   }
 
-  /// 시트 아래에 붙는 청록 캡슐 CTA 한 개
+  /// 시트 아래에 붙는 청록 고정 CTA 한 개
   func dearbyBottomCTA(_ title: String, isEnabled: Bool, action: @escaping () -> Void)
     -> some View
   {
@@ -35,7 +57,8 @@ extension View {
   }
 }
 
-/// 아래에 붙는 청록 캡슐 버튼. 있다가 없다가 하는 버튼은 `safeAreaInset` 안에서 이 버튼만 조건부로 둔다
+/// 아래에 붙는 청록 고정 CTA(웹 Button `lg`: 높이 52, 모서리 14, 라이트에서만 청록 그림자).
+/// 있다가 없다가 하는 버튼은 `safeAreaInset` 안에서 이 버튼만 조건부로 둔다
 /// (`dearbyBottomCTA`를 조건부로 붙이면 화면 본문의 정체성이 바뀐다)
 struct DearbyBottomCTAButton: View {
   let title: String
@@ -45,18 +68,11 @@ struct DearbyBottomCTAButton: View {
   let action: () -> Void
 
   var body: some View {
-    Button(action: action) {
-      Text(title)
-        .font(.dearby(.headline))
-        .frame(maxWidth: .infinity, minHeight: 34)
-    }
-    .buttonStyle(.borderedProminent)
-    .buttonBorderShape(.capsule)
-    .controlSize(.large)
-    .tint(Color(.tealFill))
-    .disabled(!isEnabled)
-    .padding(.horizontal, insetsToScreen ? DearbyMetrics.screenHorizontal : 0)
-    .padding(.bottom, insetsToScreen ? 8 : 0)
+    Button(title, action: action)
+      .buttonStyle(.dearby(size: .large, fillsWidth: true))
+      .disabled(!isEnabled)
+      .padding(.horizontal, insetsToScreen ? DearbyMetrics.screenHorizontal : 0)
+      .padding(.bottom, insetsToScreen ? 8 : 0)
   }
 }
 

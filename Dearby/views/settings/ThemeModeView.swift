@@ -6,17 +6,27 @@ struct ThemeModeView: View {
   @AppStorage(ThemeMode.storageKey) private var themeMode = ThemeMode.system
 
   var body: some View {
-    List {
-      Section {
-        Picker("화면 모드", selection: $themeMode) {
-          ForEach(ThemeMode.allCases) { Text($0.label) }
+    ScrollView {
+      DearbyGroupSection {
+        ForEach(ThemeMode.allCases) { mode in
+          Button {
+            themeMode = mode
+          } label: {
+            DearbyGroupRow {
+              Text(mode.label)
+                .dearbyText(.bodyLarge)
+                .foregroundStyle(Color(.textPrimary))
+            } trailing: {
+              DearbyRadio(isSelected: themeMode == mode)
+            }
+          }
+          .buttonStyle(.plain)
+          .accessibilityAddTraits(themeMode == mode ? .isSelected : [])
         }
-        .pickerStyle(.inline)
-        .labelsHidden()
       }
-      .dearbyRowSurface()
+      .padding(.horizontal, DearbyMetrics.screenHorizontal)
     }
-    .dearbyInsetList()
+    .background(Color(.screenBackground))
     .dearbyLeadingTitle("화면 모드")
     .toolbarVisibility(.hidden, for: .tabBar)
   }

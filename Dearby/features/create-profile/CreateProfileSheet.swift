@@ -23,6 +23,7 @@ struct CreateProfileSheet: View {
         Section {
           TextField("이름", text: $model.name)
             .textContentType(.name)
+            .dearbyFieldRow()
         } header: {
           Text("이름 *")
         } footer: {
@@ -30,8 +31,10 @@ struct CreateProfileSheet: View {
             Text(errorMessage).foregroundStyle(Color(.danger))
           }
         }
+        .dearbyRowSurface()
       }
-      .font(.dearby(.body))
+      .dearbyForm()
+      .dearbyText(.body)
       .dearbyLeadingTitle("프로필 만들기")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

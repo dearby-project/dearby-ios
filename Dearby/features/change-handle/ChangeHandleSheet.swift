@@ -17,10 +17,12 @@ struct ChangeHandleSheet: View {
       Form {
         HandleFieldSection(handle: $model.handle, check: $model.check, current: model.current)
         if let errorMessage = model.errorMessage {
-          Section { Text(errorMessage).foregroundStyle(Color(.danger)) }
+          Section { Text(errorMessage).dearbyText(.body).foregroundStyle(Color(.danger)) }
+            .dearbyRowSurface()
         }
       }
-      .font(.dearby(.body))
+      .dearbyForm()
+      .dearbyText(.body)
       .dearbyLeadingTitle("핸들 바꾸기")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

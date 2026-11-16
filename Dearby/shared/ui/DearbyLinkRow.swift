@@ -8,9 +8,9 @@ struct DearbyLinkRow: View {
   var body: some View {
     Link(destination: url) {
       HStack {
-        Text(title).font(.dearby(.controlLabel))
+        Text(title).dearbyText(.controlLabel)
         Text(url.displayHost)
-          .font(.dearby(.caption))
+          .dearbyText(.caption)
           .foregroundStyle(Color(.textSecondary))
         Spacer(minLength: 0)
         Image(systemName: "arrow.up.right")

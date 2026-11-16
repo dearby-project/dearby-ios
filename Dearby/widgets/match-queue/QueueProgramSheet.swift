@@ -13,14 +13,14 @@ struct QueueProgramSheet: View {
           .clipShape(RoundedRectangle(cornerRadius: DearbyRadius.card, style: .continuous))
           .padding(.bottom, 4)
         Text(program.title)
-          .font(.dearby(.title))
+          .dearbyText(.title)
           .foregroundStyle(Color(.textPrimary))
         Text(program.organization)
-          .font(.dearby(.body))
+          .dearbyText(.body)
           .foregroundStyle(Color(.textSecondary))
         if let kind = ProgramKind.label(for: program.kind) {
           Label(kind, systemImage: ProgramKind.symbol(for: program.kind))
-            .font(.dearby(.caption))
+            .dearbyText(.caption)
             .foregroundStyle(Color(.textSecondary))
         }
         if !program.fields.isEmpty {
@@ -33,12 +33,12 @@ struct QueueProgramSheet: View {
         ])
         if !program.desc.isEmpty {
           Text(program.desc)
-            .font(.dearby(.body))
+            .dearbyText(.body)
             .foregroundStyle(Color(.textPrimary))
         }
         if !program.openActivities.isEmpty {
           Text("모집 중")
-            .font(.dearby(.section))
+            .dearbyText(.section)
             .foregroundStyle(Color(.textPrimary))
             .accessibilityAddTraits(.isHeader)
             .padding(.top, 16)
@@ -57,10 +57,10 @@ struct QueueProgramSheet: View {
   private func row(_ activity: QueueProgram.OpenActivity) -> some View {
     VStack(alignment: .leading, spacing: 3) {
       Text(activity.hostLine)
-        .font(.dearby(.caption))
+        .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))
       Text(activity.title)
-        .font(.dearby(.headline))
+        .dearbyText(.headline)
         .foregroundStyle(Color(.textPrimary))
       DearbyMetaLine(systemImage: "calendar", value: activity.recruitment)
       if let place = activity.place {

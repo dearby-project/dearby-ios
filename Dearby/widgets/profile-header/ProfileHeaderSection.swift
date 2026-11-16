@@ -16,26 +16,26 @@ struct ProfileHeaderSection: View {
           DearbyAvatar(name: profile.name, imageURL: URL.web(profile.imageUrl))
           VStack(alignment: .leading, spacing: 2) {
             Text(profile.name)
-              .font(.dearby(.title))
+              .dearbyText(.title)
               .accessibilityAddTraits(.isHeader)
             Text("@\(profile.handle)")
-              .font(.dearby(.caption))
+              .dearbyText(.caption)
               .foregroundStyle(Color(.textSecondary))
             if let job = ProfileJobText.summary(for: profile) {
-              Text(job).font(.dearby(.body)).lineLimit(1).padding(.top, 2)
+              Text(job).dearbyText(.body).lineLimit(1).padding(.top, 2)
             }
           }
           .accessibilityElement(children: .combine)
         }
         if let bio = profile.bio {
           Text(bio)
-            .font(.dearby(.body))
+            .dearbyText(.body)
             .lineLimit(3)
             .padding(.top, 14)
         }
         if let joinedAt {
           Label(Self.joinedText(joinedAt), systemImage: "calendar")
-            .font(.dearby(.caption))
+            .dearbyText(.caption)
             .foregroundStyle(Color(.textSecondary))
             .padding(.top, 10)
         }
@@ -69,7 +69,7 @@ private struct LinkGroup: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       Text(group.group.label)
-        .font(.dearby(.caption))
+        .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))
         .accessibilityAddTraits(.isHeader)
       WrappingHStack(spacing: 10) {
@@ -78,7 +78,8 @@ private struct LinkGroup: View {
           Link(destination: item.url) {
             LinkIcon(icon: item.icon)
               .frame(width: 40, height: 40)
-              .background(Color(.surface), in: .circle)
+              .background(Color(.screenBackground), in: .circle)
+              .overlay { Circle().strokeBorder(Color(.divider), lineWidth: 1) }
               // 눈에 보이는 원은 40이고 누르는 자리는 44까지 넓힌다
               .frame(minWidth: 44, minHeight: 44)
               .contentShape(.rect)

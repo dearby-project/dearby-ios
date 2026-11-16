@@ -25,10 +25,10 @@ struct QueueIntroView: View {
       .accessibilityHidden(true)
       VStack(spacing: 6) {
         Text("오늘 프로그램 \(programs.count)개를 골랐어요")
-          .font(.dearby(.section))
+          .dearbyText(.section)
           .foregroundStyle(Color(.textPrimary))
         Text("관심사와 팔로우를 바탕으로")
-          .font(.dearby(.caption))
+          .dearbyText(.caption)
           .foregroundStyle(Color(.textSecondary))
       }
       .multilineTextAlignment(.center)
@@ -45,7 +45,7 @@ struct QueueIntroView: View {
       Double(programs.count - 1 - n) * Self.staggerTotal / Double(max(programs.count - 1, 1))
     return QueueCoverTile(program: program, logoSize: 64)
       .frame(width: 220, height: 260)
-      .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+      .clipShape(RoundedRectangle(cornerRadius: DearbyRadius.card, style: .continuous))
       .shadow(color: .black.opacity(0.16), radius: 14, y: 10)
       .scaleEffect(1 - Double(n) * 0.045)
       .rotationEffect(.degrees(Self.rotations[n % Self.rotations.count]))

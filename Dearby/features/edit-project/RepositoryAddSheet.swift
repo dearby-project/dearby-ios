@@ -208,7 +208,7 @@ struct RepositoryAddSheet: View {
             }
           }
           if let detail = detail(of: repository, isAdded: isAdded) {
-            Text(detail).font(.dearby(.caption)).foregroundStyle(Color(.textSecondary))
+            Text(detail).dearbyText(.caption).foregroundStyle(Color(.textSecondary))
           }
         }
         Spacer(minLength: 0)

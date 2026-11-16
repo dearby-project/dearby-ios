@@ -1,12 +1,20 @@
 import SwiftUI
 
-/// 로고 또는 첫 글자가 든 정사각 썸네일(프로그램 · 조직 공통): 로고는 흰 상자(다크는 `LogoTile`)에 담아 어두운 바탕에서도 떠 보이게 하고,
+/// 로고 또는 첫 글자가 든 정사각 썸네일(프로그램 · 조직 공통): 로고는 `LogoTile` 상자에 담고 가는 테두리로 경계를 낸다.
+/// 상자는 라이트 · 다크 모두 흰색이다: 받는 로고 그림에 흰 바탕이 들어 있는 것이 많아, 웹처럼 다크에서 바탕색 상자를 쓰면
+/// 어두운 상자 안에 흰 네모가 떠 보인다(시뮬레이터에서 확인). 어두운 로고가 다크 바탕에서 사라지지도 않는다.
 /// 로고가 없거나 받는 동안과 받지 못했을 때는 `tint`(없으면 청록) 바탕에 첫 글자를 그린다. 누를 수 없고 화면 읽기에서는 숨긴다
 struct DearbyLogoTile: View {
   let logoURL: URL?
   let tint: HexColor?
   let initial: String
   var size: CGFloat = 64
+
+  /// 모서리(웹 Thumbnail): 56부터 96 미만은 12, 그보다 작으면 10, 96부터는 16
+  private var cornerRadius: CGFloat {
+    if size >= 96 { return DearbyRadius.section }
+    return size >= 56 ? DearbyRadius.control : 10
+  }
 
   var body: some View {
     AsyncImage(url: logoURL) { phase in
@@ -22,9 +30,9 @@ struct DearbyLogoTile: View {
       }
     }
     .frame(width: size, height: size)
-    .clipShape(.rect(cornerRadius: size * 0.19, style: .continuous))
+    .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
     .overlay {
-      RoundedRectangle(cornerRadius: size * 0.19, style: .continuous)
+      RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         .strokeBorder(Color(.cardBorder), lineWidth: 0.5)
     }
     .accessibilityHidden(true)

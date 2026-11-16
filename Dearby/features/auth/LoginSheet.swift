@@ -43,7 +43,8 @@ struct LoginSheet: View {
 
   var body: some View {
     NavigationStack {
-      VStack(spacing: 12) {
+      // 칸 높이 44 안에 보이는 면이 40이라 보이는 간격은 12다
+      VStack(spacing: 8) {
         if !model.disabled.contains(.apple) {
           appleButton
         }
@@ -67,7 +68,7 @@ struct LoginSheet: View {
         }
         if let errorMessage = model.errorMessage {
           Text(errorMessage)
-            .font(.dearby(.caption))
+            .dearbyText(.caption)
             .foregroundStyle(Color(.danger))
             .multilineTextAlignment(.center)
         }
@@ -103,8 +104,8 @@ struct LoginSheet: View {
     .presentationDetents(
       contentHeight > 0 ? [.height(contentHeight + safeAreaHeight)] : [.medium]
     )
-    // 시스템 시트의 유리 · 회색 바탕 대신 흰색(다크는 검은색)
-    .presentationBackground(colorScheme == .dark ? Color.black : Color.white)
+    // 시스템 시트의 유리 · 회색 바탕 대신 화면 바탕색(라이트 흰색 · 다크 #0F1112)
+    .presentationBackground(Color(.screenBackground))
     .interactiveDismissDisabled(model.isBusy)
     .task(id: model.appleNonceRound) { await model.prepareAppleNonce(using: session) }
     .onChange(of: model.errorMessage) { _, message in
@@ -121,6 +122,8 @@ struct LoginSheet: View {
     .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
     .frame(height: signInButtonHeight)
     .clipShape(.capsule)
+    // 다른 두 버튼과 같은 칸 높이(시스템 버튼이라 누르는 자리는 보이는 40 그대로다)
+    .frame(height: signInButtonSlotHeight)
     .disabled(model.appleNonce == nil)
   }
 
