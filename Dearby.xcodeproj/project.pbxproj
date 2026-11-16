@@ -51,6 +51,14 @@
 			);
 			sourceTree = "<group>";
 		};
+		D1A0000000000000000000E2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D1A0000000000000000000A1 /* Dearby.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
 		D1A0000000000000000001B1 /* Config */ = {
 			isa = PBXGroup;
 			children = (
@@ -60,14 +68,6 @@
 				D1A0000000000000000001A4 /* Dearby.entitlements */,
 			);
 			path = Config;
-			sourceTree = "<group>";
-		};
-		D1A0000000000000000000E2 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				D1A0000000000000000000A1 /* Dearby.app */,
-			);
-			name = Products;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -121,12 +121,12 @@
 				Base,
 			);
 			mainGroup = D1A0000000000000000000E1;
+			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				D1A0000000000000000003A1 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 				D1A0000000000000000003B1 /* XCLocalSwiftPackageReference "Vendor/DearbyCore" */,
 				D1A0000000000000000003C1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
-			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
 			productRefGroup = D1A0000000000000000000E2 /* Products */;
 			projectDirPath = "";
@@ -351,6 +351,27 @@
 		};
 /* End XCBuildConfiguration section */
 
+/* Begin XCConfigurationList section */
+		D1A000000000000000000101 /* Build configuration list for PBXProject "Dearby" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1A000000000000000000111 /* Debug */,
+				D1A000000000000000000112 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D1A000000000000000000102 /* Build configuration list for PBXNativeTarget "Dearby" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1A000000000000000000121 /* Debug */,
+				D1A000000000000000000122 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
 /* Begin XCLocalSwiftPackageReference section */
 		D1A0000000000000000003B1 /* XCLocalSwiftPackageReference "Vendor/DearbyCore" */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -393,27 +414,6 @@
 			productName = FirebaseMessaging;
 		};
 /* End XCSwiftPackageProductDependency section */
-
-/* Begin XCConfigurationList section */
-		D1A000000000000000000101 /* Build configuration list for PBXProject "Dearby" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				D1A000000000000000000111 /* Debug */,
-				D1A000000000000000000112 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		D1A000000000000000000102 /* Build configuration list for PBXNativeTarget "Dearby" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				D1A000000000000000000121 /* Debug */,
-				D1A000000000000000000122 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-/* End XCConfigurationList section */
 	};
 	rootObject = D1A0000000000000000000D1 /* Project object */;
 }

@@ -83,6 +83,8 @@ nonisolated struct NotificationSettingsPatch: Encodable, Sendable {
 nonisolated enum NotificationTarget: Equatable, Sendable {
   /// 활동 상세(`RECRUITMENT_OPENED`, 모르는 종류도 `activityId`가 있으면)
   case activity(String)
+  /// 활동 상세에서 그 과제를 띄운다(`ASSIGNMENT_POSTED` · `ASSIGNMENT_DUE`)
+  case assignment(activityID: String, assignmentID: String)
   /// 그 사람에게서 받은 명함(`CARD_EXCHANGED`의 `receivedCardId`)
   case receivedCard(String)
   /// 상대의 프로필(`CARD_EXCHANGED`인데 아직 받은 명함이 없다)
@@ -105,7 +107,11 @@ nonisolated enum NotificationTarget: Equatable, Sendable {
       }
       return
     }
-    if let activityID, !activityID.isEmpty {
+    if type.hasPrefix("ASSIGNMENT_"), let activityID, !activityID.isEmpty,
+      let assignmentID = data["assignmentId"], !assignmentID.isEmpty
+    {
+      self = .assignment(activityID: activityID, assignmentID: assignmentID)
+    } else if let activityID, !activityID.isEmpty {
       self = .activity(activityID)
     } else {
       self = .none
