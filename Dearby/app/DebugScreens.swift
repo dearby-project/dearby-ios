@@ -40,6 +40,11 @@
     case participants
     /// 설정 › 차단한 사람(`DEARBY_FIXTURE_BLOCKS=empty`면 빈 목록). 받은 명함 상세의 차단하기 확인은 `received` + `DEARBY_FIXTURE_BLOCK=confirm`
     case blockedUsers
+    /// 앱 참여 신청 시트(트랙 · 지원서). `DEARBY_FIXTURE_TRACKS=capacity`면 트랙 묶음이 있고 `DEARBY_FIXTURE_TRACKFULL=t-seoul`이면 그 트랙이 찬 모습.
+    /// 막대는 `activityOpen` + `DEARBY_FIXTURE_JOIN=approval`(+ `DEARBY_FIXTURE_APPLICATION=pending|approved|rejected`)
+    case applySheet
+    /// 내 지원서 시트(`DEARBY_FIXTURE_APPLICATION=pending`)
+    case myApplication
   }
 
   nonisolated private struct TimelineFixtureList: Decodable {
@@ -74,6 +79,45 @@
       }
       .sheet(item: $opened) {
         AssignmentSheet(assignment: $0, chapterName: "3주차 · 트랜잭션", store: store, session: session)
+      }
+    }
+  }
+
+  /// 앱 참여 신청 시트 · 내 지원서 시트(가짜 활동 첫 줄을 상세 가게에서 읽어 정원 · 구분 덮어쓰기를 받는다)
+  private struct JoinPreview: View {
+    let showsApplication: Bool
+    @Environment(SessionStore.self) private var session
+    @State private var store = ActivityDetailStore(id: "ac000000-0000-4000-8000-000000000001")
+    @State private var join = JoinModel(activityID: "ac000000-0000-4000-8000-000000000001")
+    @State private var isLoaded = false
+
+    var body: some View {
+      Group {
+        if isLoaded, case .loaded(let activity) = store.status {
+          if showsApplication {
+            MyApplicationSheet(
+              activity: activity, application: join.application, chosen: [],
+              canRevise: true, canChangeTracks: true
+            ) { _ in }
+          } else {
+            ApplySheet(
+              activity: activity, purpose: .apply, model: join, chosen: [], answers: []
+            ) { trackIDs, answers in
+              await join.apply(trackIDs: trackIDs, answers: answers, using: session) != nil
+            }
+          }
+        } else {
+          Color(.screenBackground)
+        }
+      }
+      .task {
+        await store.load(using: session)
+        await join.loadQuestions(using: session)
+        await join.loadApplication(using: session)
+        if DebugFixtures.value("TRY") == "1" {
+          _ = await join.apply(trackIDs: ["t-seoul", "t-ai"], answers: [], using: session)
+        }
+        isLoaded = true
       }
     }
   }
@@ -190,6 +234,7 @@
               activityID: "ac000000-0000-4000-8000-000000000001", selfRecorded: true))
         }
       case .blockedUsers: NavigationStack { BlockedUsersView() }
+      case .applySheet, .myApplication: JoinPreview(showsApplication: screen == .myApplication)
       case .curriculum, .assignment: CurriculumPreview(showsSheet: screen == .assignment)
       case .trackSheet:
         if let timeline = fixtureTimeline {

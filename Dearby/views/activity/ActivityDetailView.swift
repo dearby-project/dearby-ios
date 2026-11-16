@@ -6,6 +6,7 @@ import SwiftUI
 /// 머리 아래 행동 줄에서 지원함 · 찜으로 담고 바꾸고 뺀다(`ActivitySaveModel`, 로그아웃 상태면 로그인 시트를 거쳐 이어 담는다).
 /// 담긴 활동이면 고른 구분은 내 기록의 것이고, 담긴 뒤 구분을 바꾸면 기록도 바꾼다. 고른 뒤 값이 달라진 칸은 아래 토스트로 알린다(③-i).
 /// 모집 중이면 아래에 떠 있는 버튼이 신청 링크(없으면 공식 안내)를, 아니면 공식 안내를 연다.
+/// 앱에서 참여하는 활동(`INSTANT` · `APPROVAL`)은 그 자리가 참여 막대다(`JoinBar`: 신청 · 지원서 · 취소).
 /// 이 화면은 `NavigationStack` 안에 push한다(탭 막대는 숨긴다). 캘린더 · 겹침 확인 · 지도는 이슈 #19의 다음 차례
 struct ActivityDetailView: View {
   @Environment(SessionStore.self) private var session
@@ -13,6 +14,8 @@ struct ActivityDetailView: View {
   @Environment(\.openLogin) private var openLogin
   @State private var store: ActivityDetailStore
   @State private var saving: ActivitySaveModel
+  /// 앱 참여 신청(지원서 질문 · 낸 답)
+  @State private var join: JoinModel
   /// 선발 과정 · 일정 카드의 재료. 없는 서버이거나 받지 못하면 지금의 일정 묶음을 그린다
   @State private var timeline: ActivityTimelineStore
   @State private var isChoosingTrack = false
@@ -41,6 +44,7 @@ struct ActivityDetailView: View {
   init(destination: ActivityDestination) {
     _store = State(initialValue: ActivityDetailStore(id: destination.id))
     _saving = State(initialValue: ActivitySaveModel(activityID: destination.id))
+    _join = State(initialValue: JoinModel(activityID: destination.id))
     _timeline = State(initialValue: ActivityTimelineStore(activityID: destination.id))
     _timetable = State(initialValue: ActivityTimetableStore(activityID: destination.id))
     _curriculum = State(initialValue: CurriculumStore(activityID: destination.id))
@@ -57,7 +61,11 @@ struct ActivityDetailView: View {
         // 토스트는 떠 있는 버튼 위에 뜨도록 막대보다 안쪽에 붙인다
         .dearbyToast($toast, duration: .seconds(2.5))
         .dearbyFloatingBar {
-          if let cta {
+          if case .loaded(let activity) = store.status, activity.joinMode != .external {
+            JoinBar(activity: activity, model: join, saving: saving, toast: $toast) {
+              Task { await store.load(using: session) }
+            }
+          } else if let cta {
             DearbyBottomCTAButton(title: cta.title) { openURL(cta.url) }
           }
         }
@@ -120,7 +128,16 @@ struct ActivityDetailView: View {
     }
     .sheet(isPresented: $isChoosingTrack) {
       if let current = timeline.timeline {
-        TrackChoiceSheet(choice: current.trackChoice) { trackIDs in
+        let activity: Activity? =
+          if case .loaded(let activity) = store.status { activity } else { nil }
+        TrackChoiceSheet(
+          choice: current.trackChoice,
+          capacities: activity.map(ActivityTimelineLabels.capacities) ?? [:],
+          lockedGroupIDs: activity.map {
+            ActivityTimelineLabels.lockedGroupIDs(current, activity: $0)
+          }
+            ?? []
+        ) { trackIDs in
           Task { await timeline.pick(trackIDs, using: session) }
         }
       }

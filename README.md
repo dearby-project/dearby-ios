@@ -332,6 +332,14 @@ Dearby/
   * 거꾸로 이 활동(과 이 활동의 시리즈)을 고른 활동은 `이 활동과 이어진 활동`(`GET /v1/activities/{id}/related-activities`), 프로그램 화면에는 활동 묶음 다음에 `이 시리즈와 관련된 활동`(`GET /v1/programs/{id}/related-activities`)으로 보입니다(`RelatingActivitiesSection`). 같은 호스트가 아니면 줄에 `회원이 연 활동` 배지. 비었거나 받지 못하면 묶음이 없습니다.
   * 자격 제한(`eligibility`)은 서버가 늘 `NONE`이라 그리지 않습니다. 고르기 · 끊기(호스트 동작)는 앱에 넣지 않았습니다.
   * 가짜 상태: `DEARBY_FIXTURE_SCREEN=related`(두 묶음만) · `activityOpen` · `program`(SW 마에스트로 시리즈 화면, 가짜 프로그램과 활동 줄로 그림).
+* 앱 참여 신청(서버 participation.md "앱 참여 신청" · "지원서 질문과 답변", 활동 API "트랙 설정", 계약 02 "신청의 상태" · "참가자의 트랙을 정하는 방식", 웹 docs/flows/hosting.md 참여 막대와 같은 글, 2026-11-17): `joinMode`가 `INSTANT` · `APPROVAL`이면 아래 버튼 자리가 참여 막대(`features/join-activity/JoinBar`)다.
+  * 막대: 담지 않았고 모집 중이면 `참여하기`(바로 참여) · `참여 신청`(개설자 승인), 아니면 누를 수 없는 `모집 예정` · `모집 마감`. 대기 `승인 대기 중`, 승인 `참여 확정`(수료면 `수료했어요`), 거절 `참여하지 못했어요` · (모집 중이고 승인 방식이면) `다시 신청`. 신청한 뒤에는 `지원서`와 `신청 취소` · `참여 취소`(알림창 "취소하면 이 활동의 내 기록이 지워져요. 낸 지원서도 함께 지워져요", `DELETE /v1/my-activities/{id}`). 큰 글씨에서는 단추가 상태 글 아래로 내려간다. 로그아웃이면 로그인 시트, 프로필이 없으면 프로필 만들기를 먼저 연다. 개설자인지는 앱이 묻지 않아 개설자에게도 막대가 보인다.
+  * 신청 시트(`ApplySheet`): "지원할 때 고름"(`mode` `APPLY`) 구분마다 트랙 하나(정원을 둔 트랙은 `정원 30명`) → 지원서 질문(짧은 답 · 긴 답 · 하나 고르기 · 여러 개 고르기 · 링크, 필수는 `필수`) → `개설자에게 이름 · 핸들 · 사진과 답이 보여요` → `신청`(바로 참여는 `참여`). 제목은 질문이 있으면 `지원서`, 없으면 `참여를 신청할까요` · `참여할까요`. 칸의 문제는 그 칸 아래(`꼭 답해 주세요` · `https로 시작하는 주소를 넣어 주세요` · 글자 수), 고르지 않은 구분은 머리 옆 `골라 주세요`. `POST /v1/activities/{id}/applications {trackIds, answers}`. 질문은 `GET …/questions`(토큰 없이)를 받은 뒤에만 시트를 연다. 팀으로 지원하기는 트랙 묶음과 지원서 사이에 묶음(`extraSections`)으로 더한다.
+  * 정원: 서버가 남은 자리를 주지 않아 찬 트랙을 미리 알 수 없다. 409 `TRACK_FULL`이면 `고른 트랙은 정원이 찼어요. 다른 트랙을 골라 주세요`를 시트 아래에 두고 `detail` 끝의 트랙 id를 `정원이 찼어요`로 표시해 고를 수 없게 한다. 그 밖의 실패는 웹과 같은 글(`FULL` "정원이 찼어요", `RECRUITMENT_NOT_OPEN` "모집 중이 아니에요" 뒤 활동을 다시 받음, `APPLICATION_REJECTED`, `APPLICATION_DECIDED`, `ANSWER_REQUIRED`는 그 칸에 "꼭 답해 주세요").
+  * 내 지원서(`MyApplicationSheet`, `GET /v1/my-applications/{id}`): 고른 트랙 · 낸 답. 모집 중이고 대기 · 승인이면 `트랙 바꾸기`(답은 그대로, 계약 "모집 마감 전까지 지원자가 바꿀 수 있습니다"), 대기이고 모집 중이면 `답 고치기`. 토스트 `참여를 신청했어요` · `참여가 확정됐어요` · `트랙을 바꿨어요` · `지원서를 고쳤어요`.
+  * 구분 카드의 트랙 이름 뒤 `· 정원 30명`, 일정 보기용 트랙 고르기 시트에도 정원 줄.
+  * 다른 트랙의 일정 가리기(`hideOtherTracks`): 서버가 확정된 참가자에게 이미 걸러 주므로 화면은 빈 자리를 따로 두지 않는다. 확정된 참가자는 가린 구분을 일정 보기에서 바꿀 수 없다: 그 구분뿐이면 고른 트랙 줄에 `바꾸기` 대신 `호스트가 다른 트랙의 일정을 가렸어요`, 섞여 있으면 시트에서 그 구분은 내 트랙만 보이고 바닥에 `호스트가 다른 ○○의 일정을 가렸어요`.
+  * 가짜 상태: `DEARBY_FIXTURE_SCREEN=activityOpen DEARBY_FIXTURE_JOIN=approval|instant`(+ `DEARBY_FIXTURE_APPLICATION=pending|approved|rejected`, `DEARBY_FIXTURE_TRACKS=capacity`), 시트만 `applySheet`(+ `DEARBY_FIXTURE_TRACKFULL=t-seoul DEARBY_FIXTURE_TRY=1`이면 정원이 찬 모습) · `myApplication`.
 * 그리지 않는 것: 소개 글(서버에 칸이 없음), 분야 태그(분야 화면은 서버가 없음), 내 활동에 추가 · 캘린더 연동 · 겹침 확인 · 지도(#19), 선발 결과 선택지(`statusOptions`, 내 활동).
 
 ## 프로그램 화면

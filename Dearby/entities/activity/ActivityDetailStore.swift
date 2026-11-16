@@ -25,7 +25,20 @@ final class ActivityDetailStore {
     #if DEBUG
       // 가짜 상태: 발견 목록의 가짜 줄에서 같은 id의 활동을 상세 모양으로 읽는다
       if DebugFixtures.isOn {
-        let list = DebugFixtures.decode(DebugFixtures.discoverLines, as: FixtureActivities.self)
+        // `DEARBY_FIXTURE_TRACKS=capacity`: 첫 활동에 정원 · 가리기가 있는 구분을 넣는다
+        var json = DebugFixtures.discoverLines
+        if let groups = DebugFixtures.detailTrackGroups,
+          let range = json.range(of: #""trackGroups": []"#)
+        {
+          json.replaceSubrange(range, with: #""trackGroups": "# + groups)
+        }
+        // `DEARBY_FIXTURE_JOIN=approval|instant`: 첫 활동을 앱 참여 활동으로
+        if let join = DebugFixtures.value("JOIN"),
+          let range = json.range(of: #""joinMode": "EXTERNAL""#)
+        {
+          json.replaceSubrange(range, with: #""joinMode": ""# + join.uppercased() + "\"")
+        }
+        let list = DebugFixtures.decode(json, as: FixtureActivities.self)
         status = list.items.first { $0.id == id }.map(Status.loaded) ?? .notFound
         return
       }
