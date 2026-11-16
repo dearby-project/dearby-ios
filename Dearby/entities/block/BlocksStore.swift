@@ -105,7 +105,7 @@ final class BlocksStore {
     } catch let error as APIError where error.status == 404 {
       return "찾을 수 없는 프로필이에요. 핸들이 바뀌었거나 탈퇴했어요"
     } catch {
-      return "차단하지 못했어요. 잠시 뒤 다시 시도해 주세요"
+      return "차단하지 못했어요. 다시 시도해 주세요"
     }
   }
 

@@ -26,6 +26,7 @@ struct ParticipantListView: View {
   @State private var toast: ToastMessage?
   @State private var opened: ContactListItem?
   @State private var blocking: BlockTarget?
+  @State private var reporting: BlockTarget?
 
   init(destination: ParticipantListDestination) {
     self.destination = destination
@@ -56,7 +57,9 @@ struct ParticipantListView: View {
         PublicProfileView(handle: item.handle)
       }
     }
-    .blockConfirmation($blocking, toast: $toast) { store.removeBlocked($0.handle) }
+    .blockConfirmation($blocking, reporting: $reporting, toast: $toast) {
+      store.removeBlocked($0.handle)
+    }
     .dearbyToast($toast)
     .refreshable { await store.load(using: session) }
     .task {
@@ -227,7 +230,7 @@ struct ParticipantListView: View {
         BlockMenuButton(
           target: BlockTarget(handle: item.handle, name: item.name),
           isBlocked: blocks.isBlocked(item.handle),
-          onBlock: { blocking = $0 },
+          onReport: { reporting = $0 }, onBlock: { blocking = $0 },
           onUnblock: { blocks.unblock($0, using: session, toast: $toast) })
       } label: {
         Image(systemName: "ellipsis")
