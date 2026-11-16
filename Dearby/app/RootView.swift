@@ -43,6 +43,17 @@ struct RootView: View {
       CreateProfileSheet()
     }
     .sheet(item: $router.presentedProfile) { PublicProfileSheet(handle: $0.handle) }
+    // 동아리 등록 요청이 거절됐다는 알림: 설정 › 소속(내 요청 상태)
+    .sheet(isPresented: $router.presentsAffiliations) {
+      NavigationStack {
+        AffiliationsView()
+          .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+              Button("닫기") { router.presentsAffiliations = false }
+            }
+          }
+      }
+    }
     // 소속 인증 메일의 링크로 앱이 열렸다: 보낸 상태가 이 기기에 있으면 시트가 이어서 인증한다
     .sheet(isPresented: $router.presentsAffiliationAdd) {
       if let userID = session.userID {
@@ -215,9 +226,11 @@ struct RootView: View {
       let activityID = payload.activityID, let scheduleID = payload.data["scheduleId"]
     {
       let session = session
+      let optionID = StageQuestion(type: payload.type, data: payload.data)?.optionID(for: kind)
       Task {
         try? await StageRecords.answer(
-          activityID: activityID, scheduleID: scheduleID, kind: kind, using: session)
+          activityID: activityID, scheduleID: scheduleID, kind: kind, optionID: optionID,
+          using: session)
       }
     }
     switch payload.target {
@@ -227,6 +240,8 @@ struct RootView: View {
     case .receivedCard(let id): router.openReceived(id: id)
     case .profile(let handle): router.openProfile(handle: handle)
     case .qr: router.selectedTab = .qr
+    case .organization(let id): router.presentedDetail = .organization(id)
+    case .clubRequests: router.presentsAffiliations = true
     case .none: break
     }
   }

@@ -377,6 +377,12 @@ struct ReceivedCardSections: View {
                   .foregroundStyle(Color(.textSecondary))
                   .lineLimit(1)
               }
+              // 수료(본인 기록이면 `본인이 기록함`, 주최 측이면 날짜만)
+              if let completion = MyActivityLabels.completionValue(record.completion) {
+                Text("수료 \(completion)")
+                  .dearbyText(.caption)
+                  .foregroundStyle(Color(.textSecondary))
+              }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if record.selfRecorded { DearbyBadge("본인이 기록함", kind: .muted) }

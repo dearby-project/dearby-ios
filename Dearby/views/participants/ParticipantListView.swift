@@ -58,7 +58,7 @@ struct ParticipantListView: View {
       toast = ToastMessage(notice)
     }
     .alert("목록에 나를 보일까요?", isPresented: $isConfirmingOn) {
-      Button("나중에", role: .cancel) {}
+      Button("나중에", role: .cancel) { Task { await store.markAsked(using: session) } }
       Button("보이기") { setShown(true) }
     } message: {
       Text(Self.turnOnMessage(selfRecorded: destination.selfRecorded))
@@ -123,20 +123,16 @@ struct ParticipantListView: View {
     }
   }
 
-  /// 처음 들어왔는데 꺼져 있으면 한 번 묻는다(활동마다 한 번. 거절하면 스위치로 켠다)
+  /// 처음 들어왔는데 꺼져 있으면 한 번 묻는다(물었는지는 서버가 기억한다: 켜기 · 끄기 · "나중에"가 남긴다. 거절하면 스위치로 켠다)
   private func askOnceIfOff() {
-    guard let mine = store.mine, mine.enabled, mine.participant, !mine.closed, !mine.shown
-    else { return }
-    let key = "dearby-contact-share-asked-\(destination.activityID)"
+    guard let mine = store.mine else { return }
     #if DEBUG
-      if DebugFixtures.isOn {
+      if DebugFixtures.isOn, mine.enabled, mine.participant, !mine.closed, !mine.shown {
         isConfirmingOn = true
         return
       }
     #endif
-    guard !UserDefaults.standard.bool(forKey: key) else { return }
-    UserDefaults.standard.set(true, forKey: key)
-    isConfirmingOn = true
+    if mine.shouldAsk { isConfirmingOn = true }
   }
 
   // MARK: 목록
@@ -212,15 +208,14 @@ struct ParticipantListView: View {
         PublicProfileView(handle: item.handle)
       }
     } label: {
-      ParticipantRowLabel(item: item, summary: summary(store.profiles[item.handle]))
+      ParticipantRowLabel(item: item, summary: item.summary)
     }
     .listRowInsets(.dearbyRow)
     .listRowSeparator(.hidden, edges: .bottom)
-    .task { await store.loadProfile(handle: item.handle, using: session) }
   }
 
   private func giveRow(_ item: ContactListItem) -> some View {
-    let name = store.cardName(for: item, in: cards.cards)
+    let name = store.cardName(for: item)
     let phase: GiveCardPhase =
       if item.givenCardId != nil {
         .given(cardName: name)
@@ -246,15 +241,10 @@ struct ParticipantListView: View {
     .listRowSeparator(.hidden, edges: .top)
   }
 
+  /// 지금 건넨 명함(고르기 시트의 체크). 목록은 이름만 주므로 내 명함에서 이름으로 찾는다
   private func givenCardID(_ item: ContactListItem) -> String? {
-    item.givenCardId.flatMap { store.givenCardIDs[$0] }
-  }
-
-  /// 공개 프로필 요약 한 줄: 직업 요약, 없으면 소개의 첫 줄
-  private func summary(_ profile: PublicProfile?) -> String? {
-    guard let profile else { return nil }
-    if let job = ProfileJobText.summary(for: profile) { return job }
-    return profile.bio?.split(separator: "\n").first.map(String.init)
+    guard item.givenCardId != nil, let name = item.givenCardName else { return nil }
+    return cards.cards.first { $0.name == name }?.id
   }
 
   private func report(_ message: String?) {

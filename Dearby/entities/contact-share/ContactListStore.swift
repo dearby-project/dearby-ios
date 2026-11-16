@@ -30,11 +30,6 @@ final class ContactListStore {
   private(set) var suggested: ProfileCard?
   /// 건네기 전에 줄에서 직접 고른 명함(핸들마다)
   private(set) var chosen: [String: ProfileCard] = [:]
-  /// 건넨 기록 id → 지금 건넨 내 명함 id(`GET /v1/given-cards`). 목록은 건넨 기록 id만 주므로 명함 이름을 여기서 찾는다
-  private(set) var givenCardIDs: [String: String] = [:]
-  /// 줄의 공개 프로필 요약(`GET /v1/profiles/{handle}`, 토큰 없이). 줄이 보일 때 한 번씩 받는다
-  private(set) var profiles: [String: PublicProfile] = [:]
-  @ObservationIgnored private var requestedProfiles: Set<String> = []
   /// 끝났을 때 토스트로 알릴 글
   var notice: String?
 
@@ -48,7 +43,7 @@ final class ContactListStore {
 
   // MARK: 불러오기
 
-  /// 내 공유 상태와(켰으면) 목록, 건넨 기록, 먼저 골라 둘 명함을 받는다
+  /// 내 공유 상태와(켰으면) 목록, 먼저 골라 둘 명함을 받는다. 줄의 공개 프로필 요약과 건넨 명함 이름은 목록에 실려 온다
   func load(using session: SessionStore) async {
     #if DEBUG
       if DebugFixtures.isOn {
@@ -57,35 +52,22 @@ final class ContactListStore {
       }
     #endif
     async let state = Self.myState(activityID: activityID, using: session)
-    async let given: Void = loadGivenCards(using: session)
     async let card: Void = loadSuggested(using: session)
     if let state = try? await state { mine = state }
     await loadList(using: session)
-    _ = await (given, card)
+    await card
   }
 
-  /// 줄의 공개 프로필을 받아 둔다(직업 · 소개 요약). 못 받으면 요약 없이 그린다
-  func loadProfile(handle: String, using session: SessionStore) async {
-    guard !requestedProfiles.contains(handle) else { return }
-    requestedProfiles.insert(handle)
+  /// 처음 들어가면 묻기에 켜지도 끄지도 않고 답했다(`PATCH {asked: true}`). 못 남겨도 화면은 그대로 둔다
+  func markAsked(using session: SessionStore) async {
     #if DEBUG
-      if DebugFixtures.isOn {
-        profiles[handle] = DebugFixtures.publicProfile(handle: handle).map {
-          DebugFixtures.decode($0, as: PublicProfile.self)
-        }
-        return
-      }
+      if DebugFixtures.isOn { return }
     #endif
-    guard HandleRule.isValid(handle) else { return }
-    do {
-      profiles[handle] = try await session.sendPublic(
-        APIRequest(method: .get, path: "/v1/profiles/\(handle)"))
-    } catch let error as APIError where error.status == 404 {
-      // 없는 프로필: 다시 묻지 않는다
-    } catch {
-      // 취소됐거나 못 받았다: 다음에 줄이 보일 때 다시 묻는다
-      requestedProfiles.remove(handle)
-    }
+    let state: MyContactShare? = try? await session.send(
+      APIRequest(
+        method: .patch, path: "/v1/my-activities/\(activityID)/contact-share",
+        body: ContactShareAskedBody()))
+    if let state { mine = state }
   }
 
   /// 활동 상세가 `참가자` 줄을 둘지 묻는다(로그인한 사용자만. 로그아웃 상태면 `SessionError.signedOut`)
@@ -137,16 +119,6 @@ final class ContactListStore {
         list = .failed(LoadFailure.message(for: error, subject: "참가자 목록"))
       }
     }
-  }
-
-  private func loadGivenCards(using session: SessionStore) async {
-    guard
-      let given: GivenCardList = try? await session.send(
-        APIRequest(method: .get, path: "/v1/given-cards"))
-    else { return }
-    givenCardIDs = Dictionary(
-      given.items.compactMap { item in item.cardId.map { (item.id, $0) } },
-      uniquingKeysWith: { first, _ in first })
   }
 
   private func loadSuggested(using session: SessionStore) async {
@@ -211,11 +183,8 @@ final class ContactListStore {
   // MARK: 명함 건네기
 
   /// 그 사람에게 나갈(또는 이미 건넨) 내 명함 이름. 모르면 nil
-  func cardName(for item: ContactListItem, in cards: [ProfileCard]) -> String? {
-    if let givenID = item.givenCardId {
-      let cardID = givenCardIDs[givenID]
-      return cards.first { $0.id == cardID }?.name
-    }
+  func cardName(for item: ContactListItem) -> String? {
+    if item.givenCardId != nil { return item.givenCardName }
     return (chosen[item.handle] ?? suggested)?.name
   }
 
@@ -238,10 +207,11 @@ final class ContactListStore {
     let wasGiven = item.givenCardId != nil
     #if DEBUG
       if DebugFixtures.isOn {
-        let cardID = (card ?? suggested)?.id ?? ""
         let givenID = item.givenCardId ?? "fixture-given-\(item.handle)"
-        givenCardIDs[givenID] = cardID
-        replace(item, givenCardId: givenID)
+        var row = item
+        row.givenCardId = givenID
+        row.givenCardName = (card ?? suggested)?.name
+        replace(row)
         notice = wasGiven ? "건넨 명함을 바꿨어요" : "\(item.name)님에게 명함을 줬어요"
         return nil
       }
@@ -252,7 +222,6 @@ final class ContactListStore {
           method: .post, path: "/v1/activities/\(activityID)/card-gifts",
           body: CardGiftBody(handle: item.handle, cardId: card?.id)))
       replace(row)
-      await loadGivenCards(using: session)
       chosen[item.handle] = nil
       notice = wasGiven ? "건넨 명함을 바꿨어요" : "\(item.name)님에게 명함을 줬어요"
       return nil
@@ -309,7 +278,6 @@ final class ContactListStore {
       return "거두지 못했어요. 잠시 뒤 다시 시도해 주세요"
     }
     replace(item, givenCardId: nil)
-    givenCardIDs[givenID] = nil
     notice = "건넨 명함을 거뒀어요"
     return nil
   }
@@ -338,9 +306,6 @@ final class ContactListStore {
       let state = DebugFixtures.decode(DebugFixtures.myContactShare(), as: MyContactShare.self)
       mine = state
       suggested = DebugFixtures.decode(DebugFixtures.cards, as: ProfileCardList.self).items.first
-      if givenCardIDs.isEmpty {
-        givenCardIDs = ["fixture-given-harin": "7c64f073-3891-4c6b-9ffe-50173c90fcc7"]
-      }
       if !state.enabled {
         list = .disabled
       } else if !state.participant {
@@ -360,20 +325,9 @@ final class ContactListStore {
 extension ContactListItem {
   /// 건넨 기록만 바꾼 줄(거두기 · 가짜 상태)
   nonisolated fileprivate func with(givenCardId: String?) -> ContactListItem {
-    ContactListItem(
-      handle: handle, name: name, imageUrl: imageUrl, selfRecorded: selfRecorded,
-      givenCardId: givenCardId, receivedCardId: receivedCardId)
-  }
-
-  nonisolated fileprivate init(
-    handle: String, name: String, imageUrl: String?, selfRecorded: Bool, givenCardId: String?,
-    receivedCardId: String?
-  ) {
-    self.handle = handle
-    self.name = name
-    self.imageUrl = imageUrl
-    self.selfRecorded = selfRecorded
-    self.givenCardId = givenCardId
-    self.receivedCardId = receivedCardId
+    var row = self
+    row.givenCardId = givenCardId
+    if givenCardId == nil { row.givenCardName = nil }
+    return row
   }
 }

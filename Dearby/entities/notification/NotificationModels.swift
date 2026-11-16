@@ -28,6 +28,9 @@ nonisolated struct AppNotification: Decodable, Identifiable, Equatable, Sendable
     NotificationTarget(type: type, activityID: activityId, data: data)
   }
 
+  /// 선발 결과 묻기(`STAGE_QUESTION`)의 답할 거리: 묻는 일정과 통과 · 탈락 버튼이 남길 선택지(탈락 선택지가 없으면 nil)
+  var stageQuestion: StageQuestion? { StageQuestion(type: type, data: data) }
+
   enum CodingKeys: String, CodingKey {
     case id, type, subject, message, iconUrl, thumbnailUrl, activityId, data, createdAt, readAt
   }
@@ -92,10 +95,22 @@ nonisolated enum NotificationTarget: Equatable, Sendable {
   case profile(String)
   /// QR 탭(가입하지 않은 사람이 내 명함을 받았다. 건넨 명함을 거두는 곳)
   case qr
+  /// 조직 화면(동아리 등록 요청이 승인됨 `CLUB_REQUEST_RESULT`)
+  case organization(String)
+  /// 설정 › 소속의 내 동아리 등록 요청(거절됨, 또는 조직을 모를 때)
+  case clubRequests
   /// 누를 곳이 없다
   case none
 
   init(type: String, activityID: String?, data: [String: String]) {
+    if type == "CLUB_REQUEST_RESULT" {
+      if data["result"] == "APPROVED", let id = data["organizationId"], !id.isEmpty {
+        self = .organization(id)
+      } else {
+        self = .clubRequests
+      }
+      return
+    }
     if type == "CARD_EXCHANGED" {
       if data["guest"] == "true" {
         self = .qr
@@ -144,5 +159,27 @@ nonisolated struct PushPayload: Equatable, Sendable {
 
   var target: NotificationTarget {
     NotificationTarget(type: type, activityID: activityID, data: data)
+  }
+}
+
+/// 선발 결과 묻기(서버 notification.md "선발 결과 묻기"): `data.scheduleId`의 단계에 통과 · 탈락을 바로 남긴다.
+/// 통과는 `passedStatusOptionId`, 탈락은 `failedStatusOptionId`(그 일정에 탈락 선택지가 없으면 빠진다), `round`는 1(첫 묻기) · 2(다시 묻기)
+nonisolated struct StageQuestion: Equatable, Sendable {
+  let scheduleID: String
+  let passedOptionID: String?
+  let failedOptionID: String?
+
+  init?(type: String, data: [String: String]) {
+    guard type == "STAGE_QUESTION", let schedule = data["scheduleId"], !schedule.isEmpty else {
+      return nil
+    }
+    scheduleID = schedule
+    passedOptionID = data["passedStatusOptionId"].flatMap { $0.isEmpty ? nil : $0 }
+    failedOptionID = data["failedStatusOptionId"].flatMap { $0.isEmpty ? nil : $0 }
+  }
+
+  /// 행동(`PASSED` · `FAILED`)이 남길 선택지
+  func optionID(for kind: String) -> String? {
+    kind == "PASSED" ? passedOptionID : kind == "FAILED" ? failedOptionID : nil
   }
 }

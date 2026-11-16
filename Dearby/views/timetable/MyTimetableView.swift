@@ -6,8 +6,8 @@ struct MyTimetableDestination: Hashable {}
 /// 내 시간표(서버 timetable.md "내 시간표", 계약 02 "내 시간표"): 확정된 참가자인 모든 활동의 한 주(월~일). 위의 요일 줄에서 날을 고르고
 /// (칸이 있는 날에 점) 그날의 칸을 시작 순서로 보인다. 칸은 활동 이름 · 일정 · 시각 · 장소이고 다른 칸과 겹치면 `겹쳐요`,
 /// 아래에 그 칸의 내 일정 줄(고를 것이 남은 시간대는 제목 없이). 칸을 누르면 그 활동의 시간표.
-/// "이 일정만" 고친 칸은 `바뀐 일정`(바꾼 제목 · 장소), 보강은 `보강`, 그날 취소된 회차는 줄을 그어, 쉬는 날은 `쉬는 날` 줄로 보인다
-/// (`ScheduleChangesStore`: 시간표 응답에는 이 표시가 없어 활동마다 일정과 쉬는 날을 따로 받는다)
+/// "이 일정만" 고친 칸은 `바뀐 일정`, 보강은 `보강`, 취소된 회차는 `취소됨`과 줄 긋기, 쉬는 날과 겹친 칸은 `쉬는 날`(모두 칸에 실려 온다,
+/// 서버 timetable.md "회차 예외"). 쉬는 날에는 반복 회차의 칸이 없어 그날은 `쉬는 날` 줄로 보인다(활동마다 쉬는 날만 받는다)
 struct MyTimetableView: View {
   @Environment(SessionStore.self) private var session
   @State private var store = MyWeekTimetableStore()
@@ -46,15 +46,19 @@ struct MyTimetableView: View {
   private func loadChanges() async {
     await mine.load(using: session)
     var sources = mine.items.filter { $0.status == .participating || $0.status == .waiting }.map {
-      ScheduleChangesStore.Source(activityID: $0.activityId, name: $0.activity.name)
+      ScheduleChangesStore.Source(
+        activityID: $0.activityId, name: $0.activity.name, withSchedules: false)
     }
     sources += store.blocks.map {
-      ScheduleChangesStore.Source(activityID: $0.activityId, name: $0.activityName)
+      ScheduleChangesStore.Source(
+        activityID: $0.activityId, name: $0.activityName, withSchedules: false)
     }
     #if DEBUG
       if DebugFixtures.isOn {
         sources.append(
-          .init(activityID: DebugFixtures.bootcampActivityID, name: "개발 부트캠프 14기"))
+          .init(
+            activityID: DebugFixtures.bootcampActivityID, name: "개발 부트캠프 14기",
+            withSchedules: false))
       }
     #endif
     await changes.load(sources, using: session)
@@ -146,9 +150,8 @@ struct MyTimetableView: View {
       }
     case .loaded:
       let blocks = store.blocks(on: selected)
-      let cancelled = changes.cancellations(on: selected)
       let holidays = changes.holidays(on: selected)
-      if blocks.isEmpty, cancelled.isEmpty, holidays.isEmpty {
+      if blocks.isEmpty, holidays.isEmpty {
         ContentUnavailableView(
           "이날은 일정이 없어요", systemImage: "calendar",
           description: Text("참가가 확정된 활동의 일정이 여기에 모여요"))
@@ -156,16 +159,11 @@ struct MyTimetableView: View {
         List {
           // 줄의 면은 화면 바탕색이다(목록에 붙이면 줄까지 닿지 않아 다크에서 순검정이 된다)
           Group {
-            if !holidays.isEmpty || !cancelled.isEmpty {
+            if !holidays.isEmpty {
               Section {
                 ForEach(holidays) { mark in
                   ScheduleChangeLine(
                     holiday: mark.holiday, today: .today(), activityName: mark.activityName)
-                }
-                ForEach(cancelled) { item in
-                  ScheduleChangeLine(
-                    exception: item.exception, schedule: item.schedule, today: .today(),
-                    activityName: item.activityName)
                 }
               }
               .listRowInsets(.dearbyRow)
@@ -198,29 +196,30 @@ struct MyTimetableView: View {
   }
 
   private func blockHead(_ block: TimetableBlock) -> some View {
-    let change = changes.change(
-      activityID: block.activityId, scheduleID: block.scheduleId, on: block.from?.day)
-    return VStack(alignment: .leading, spacing: 3) {
+    VStack(alignment: .leading, spacing: 3) {
       HStack(alignment: .firstTextBaseline, spacing: 6) {
         Text(block.activityName)
           .dearbyText(.headline)
-          .foregroundStyle(Color(.textPrimary))
+          .foregroundStyle(Color(block.cancelled ? .textSecondary : .textPrimary))
+          .strikethrough(block.cancelled)
         if block.overlapping { DearbyBadge("겹쳐요", kind: .muted) }
-        if change != nil {
-          DearbyBadge(
-            ScheduleChangeLabels.changed, kind: .mint, systemImage: "arrow.triangle.2.circlepath")
-        } else if changes.isMakeup(activityID: block.activityId, scheduleID: block.scheduleId) {
-          DearbyBadge(ScheduleChangeLabels.makeup, kind: .mint)
-        }
+        TimetableBlockBadges(block: block)
       }
-      // 시간표 응답의 칸은 바꾼 시각만 담고 바꾼 제목 · 장소는 일정의 것이라 회차 예외의 값으로 덮는다
+      // 바꾼 제목 · 시각 · 장소는 칸에 이미 들어 있다
       let meta = ActivityTimelineLabels.join([
-        ActivityLabels.nonEmpty(change?.title) ?? block.title,
-        TimetableLabels.momentRange(block.from, block.to),
-        ActivityLabels.placeLine(change?.place ?? block.place),
+        block.title, TimetableLabels.momentRange(block.from, block.to),
+        ActivityLabels.placeLine(block.place),
       ])
       if !meta.isEmpty {
-        Text(meta).dearbyText(.caption).foregroundStyle(Color(.textSecondary))
+        Text(meta)
+          .dearbyText(.caption)
+          .foregroundStyle(Color(.textSecondary))
+          .strikethrough(block.cancelled)
+      }
+      if let holiday = block.holiday {
+        Text(ActivityTimelineLabels.join(["쉬는 날이지만 그대로 열려요", holiday.name]))
+          .dearbyText(.caption)
+          .foregroundStyle(Color(.textSecondary))
       }
     }
     .accessibilityElement(children: .combine)

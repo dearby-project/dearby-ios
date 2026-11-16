@@ -100,8 +100,9 @@ struct ActivityTimetableView: View {
   private static func hasChanges(_ changes: ScheduleChangesStore.Changes?) -> Bool {
     guard let changes else { return false }
     let today = CalendarDay.today()
-    let repeats = changes.schedules.contains { $0.repeat != nil }
-    return changes.schedules.contains { !ScheduleChangeLabels.upcoming($0, today: today).isEmpty }
+    let schedules = changes.schedules ?? []
+    let repeats = schedules.contains { $0.repeat != nil }
+    return schedules.contains { !ScheduleChangeLabels.upcoming($0, today: today).isEmpty }
       || (repeats && !ScheduleChangeLabels.upcoming(changes.holidays, today: today).isEmpty)
   }
 
@@ -451,7 +452,7 @@ private struct ScheduleChangesSheet: View {
       List {
         Group {
           if let changes {
-            ForEach(changes.schedules.filter { $0.repeat != nil }) { schedule in
+            ForEach((changes.schedules ?? []).filter { $0.repeat != nil }) { schedule in
               let upcoming = ScheduleChangeLabels.upcoming(schedule, today: today)
               if !upcoming.isEmpty {
                 Section {
@@ -464,7 +465,7 @@ private struct ScheduleChangesSheet: View {
               }
             }
             let holidays = ScheduleChangeLabels.upcoming(changes.holidays, today: today)
-            if !holidays.isEmpty, changes.schedules.contains(where: { $0.repeat != nil }) {
+            if !holidays.isEmpty, (changes.schedules ?? []).contains(where: { $0.repeat != nil }) {
               Section {
                 ForEach(holidays) { ScheduleChangeLine(holiday: $0, today: today) }
               } header: {

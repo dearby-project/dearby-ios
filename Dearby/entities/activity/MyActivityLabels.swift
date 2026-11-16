@@ -173,7 +173,12 @@ nonisolated enum MyActivityLabels {
   /// 행 하나를 화면 읽기로 읽는 글: 제목 → 상태 → 다음 일정 → 장소 → 구분 → 진행 트랙 → 조직 · 프로그램 → 종류
   /// 수료 줄의 값: `2026년 11월 16일 (월)`, 본인 기록이면 뒤에 `본인이 기록함`
   static func completionValue(_ item: MyActivity) -> String? {
-    guard let completion = item.completion else { return nil }
+    completionValue(item.completion)
+  }
+
+  /// 받은 명함의 활동 기록처럼 내 활동이 아닌 곳의 같은 수료 값
+  static func completionValue(_ completion: MyCompletion?) -> String? {
+    guard let completion else { return nil }
     let day = CalendarDay.today(now: completion.completedAt)
     let date = day.text(.parenthesized, today: .today())
     return completion.isSelfRecorded ? "\(date) · 본인이 기록함" : date
