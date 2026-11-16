@@ -273,6 +273,9 @@ Dearby/
 
 ## 색 역할
 
+> 다크 면의 단계(2026-11-16, 디자인 시스템 확정 값): 바탕 `ScreenBackground` `#0F1112` → 카드 면 `Card` `#171A1B`(바깥 0.5pt 흰색 6% 선) → 조작 면 `Control` `#1F2325`(누르는 흰 면: 보조 버튼 · 행동 줄의 칸 · 아이콘 버튼. 바깥 0.5pt 흰색 6% 선 + 위쪽 안쪽 1pt 흰색 8% 선 `ControlHighlight`). 토스트도 `#1F2325`에 흰색 15% 선입니다. 민트 채움 버튼과 켜진 칸에는 위쪽 밝은 선만 더합니다. 묶음(`DearbyGroup`) · 입력 칸 · 칩 · 테두리 배지는 면을 올리지 않고 흰색 8% 선만 쓰고 테두리 배지의 바탕은 투명입니다. 라이트 값은 그대로입니다(조작 면 = 카드 면 = 흰색, 위쪽 선은 투명). 카드는 `dearbyCardSurface()`, 조작 면은 `dearbyControlSurface()`, 위쪽 선은 `dearbyTopHighlight(in:)`입니다. 시스템이 그리는 것(탭 막대 · 내비게이션 막대의 유리, 시트 · 메뉴 · 대화상자의 면, 분할 전환)은 그대로 두었습니다.
+
+
 `Assets.xcassets`의 색 asset이 라이트(Any)와 다크(Dark)를 함께 가집니다. 다크는 기본으로 시스템 설정을 따르고, 설정 › 화면 모드에서 라이트 · 다크로 고정할 수 있습니다([설정 화면](#설정-화면)). 값은 웹 [디자인 시스템](https://github.com/fixabley/dearby-design-system)의 `src/styles.css`와 같습니다(2026-11-16부터 값의 원천은 웹. [AGENTS.md](AGENTS.md) "디자인"). 코드에서는 `Color(.screenBackground)`처럼 asset 이름으로 씁니다.
 
 | asset | 라이트 | 다크 | 웹 토큰 · 쓰임 |

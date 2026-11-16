@@ -6,7 +6,7 @@
   enum DebugScreen: String {
     case received, receivedBare, receivedLong
     case myCards, editCard, newCard
-    case profileEdit
+    case profileEdit, settings
     case openActivities
     /// 모집 예정인 활동의 상세(열리면 알림). `DEARBY_FIXTURE_ALERT=on`이면 알림을 건 모습
     case activityUpcoming
@@ -51,6 +51,7 @@
       case .editCard: NavigationStack { CardEditView(original: cardList[1]) }
       case .newCard: NavigationStack { CardEditView(original: nil) }
       case .profileEdit: NavigationStack { ProfileEditView() }
+      case .settings: NavigationStack { SettingsView() }
       case .activityUpcoming: activityDetail(index: 4)
       case .activityOpen: activityDetail(index: 0)
       case .openActivities: NavigationStack { OpenActivitiesView().dearbyDetailDestinations() }

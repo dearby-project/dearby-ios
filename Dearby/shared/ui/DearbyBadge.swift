@@ -8,7 +8,7 @@ struct DearbyBadge: View {
     case primary
     /// 민트 면 + 민트 위 청록 글자: 개수, `출시`
     case mint
-    /// 화면 바탕 + 1pt 선 + 보조 글자: 모집 상태, `직접 입력`
+    /// 투명한 바탕 + 1pt 선 + 보조 글자(카드 위에서도 그 면이 비친다): 모집 상태, `직접 입력`
     case muted
   }
 
@@ -46,7 +46,7 @@ struct DearbyBadge: View {
     switch kind {
     case .primary: Color(.tealFill)
     case .mint: Color(.tealSoft)
-    case .muted: Color(.screenBackground)
+    case .muted: .clear
     }
   }
 
