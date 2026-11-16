@@ -16,6 +16,7 @@
     case notifications, notificationSettings
     /// 활동 상세의 선발 과정 · 일정 묶음만(`DEARBY_FIXTURE_TIMELINE`, 펼치려면 `DEARBY_FIXTURE_EXPAND=1`). 머리 아래라 스크롤 없이 보려고 따로 띄운다
     case activityTimeline, trackSheet
+    case calendarFeed
   }
 
   nonisolated private struct TimelineFixtureList: Decodable {
@@ -61,6 +62,7 @@
       case .profileEdit: NavigationStack { ProfileEditView() }
       case .settings: NavigationStack { SettingsView() }
       case .activityTimeline: timelineSections
+      case .calendarFeed: NavigationStack { CalendarSubscriptionView() }
       case .trackSheet:
         if let timeline = fixtureTimeline {
           TrackChoiceSheet(choice: timeline.trackChoice) { _ in }

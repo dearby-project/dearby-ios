@@ -79,6 +79,17 @@ struct MyActivityHistoryView: View {
     .background(Color(.screenBackground))
     .dearbyLeadingTitle("내 활동")
     .toolbarVisibility(.hidden, for: .tabBar)
+    // 캘린더 구독(계약 "캘린더로 내보내기"): 담은 활동이 캘린더 앱에 들어가는 주소
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        NavigationLink {
+          CalendarSubscriptionView()
+        } label: {
+          Image(systemName: "calendar.badge.plus")
+        }
+        .accessibilityLabel("캘린더 구독")
+      }
+    }
     // 로그인 · 로그아웃 · 계정 바뀜에 맞춰 받는다. 상세에서 담기 · 빼기를 하고 돌아와도 다시 받는다
     .task(id: session.userID) { await store.load(using: session) }
   }
