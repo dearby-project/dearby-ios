@@ -18,7 +18,7 @@ struct QueueProgramCard: View {
       VStack(alignment: .leading, spacing: 8) {
         kindLine
         Text(program.title)
-          .font(.dearby(.title))
+          .dearbyText(.title)
           .lineSpacing(0)
           .fixedSize(horizontal: false, vertical: true)
         if !program.tags.isEmpty {
@@ -97,7 +97,7 @@ struct QueueProgramCard: View {
       Image(systemName: ProgramKind.symbol(for: program.kind))
       Text("\(ProgramKind.label(for: program.kind) ?? "") · \(program.organization)")
     }
-    .font(.dearby(.controlLabel))
+    .dearbyText(.controlLabel)
     .foregroundStyle(.white.opacity(0.8))
   }
 
@@ -109,7 +109,7 @@ struct QueueProgramCard: View {
       }
       Text(tag.text)
     }
-    .font(.dearby(.caption))
+    .dearbyText(.caption)
     .foregroundStyle(.white)
     .padding(.horizontal, 11)
     .frame(height: 30)

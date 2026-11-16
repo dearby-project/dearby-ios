@@ -45,7 +45,7 @@ struct CurrentJobSheet: View {
           .buttonStyle(.plain)
           if let message = model.errorMessage {
             Text(message)
-              .font(.dearby(.body))
+              .dearbyText(.body)
               .foregroundStyle(Color(.danger))
               .frame(maxWidth: .infinity, alignment: .leading)
               .padding(.horizontal, 16)
@@ -114,7 +114,7 @@ struct CurrentJobSheet: View {
     }
   }
 
-  /// 고치기면 왼쪽에 휴지통(52×52, 모서리 14), 오른쪽에 `저장` / `추가` 캡슐
+  /// 고치기면 왼쪽에 휴지통(52×52, 모서리 14), 오른쪽에 같은 높이 · 모서리의 `저장` / `추가` 버튼
   private var bottomBar: some View {
     HStack(spacing: 8) {
       if model.isEditing {
@@ -125,7 +125,7 @@ struct CurrentJobSheet: View {
             .font(.system(size: 22))
             .foregroundStyle(Color(.danger))
             .frame(width: 52, height: 52)
-            .dearbyCardSurface(cornerRadius: 14)
+            .dearbyCardSurface(cornerRadius: DearbyRadius.cta)
         }
         .buttonStyle(.plain)
         .disabled(isBusy)

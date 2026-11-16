@@ -87,7 +87,7 @@ struct MatchQueueView: View {
       closeButton
       Spacer()
       Text("\(model.position) / \(model.total)")
-        .font(.dearby(.controlLabel))
+        .dearbyText(.controlLabel)
         .monospacedDigit()
         .foregroundStyle(Color(.textPrimary))
         .padding(.horizontal, 14)
@@ -118,8 +118,8 @@ struct MatchQueueView: View {
       WrappingHStack(spacing: 6) {
         ForEach(program.reasons, id: \.text) { reason in
           Label(reason.text, systemImage: reason.kind == .follow ? "sparkles" : "heart")
-            .font(.dearby(.controlLabel))
-            .foregroundStyle(Color.accentColor)
+            .dearbyText(.controlLabel)
+            .foregroundStyle(Color(.mintForeground))
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(Color(.tealSoft), in: .capsule)
@@ -130,7 +130,11 @@ struct MatchQueueView: View {
         if model.index + 1 < model.total {
           RoundedRectangle(cornerRadius: DearbyRadius.card, style: .continuous)
             .fill(Color(.card))
-            .shadow(color: Color(.cardShadow), radius: 8, y: 2)
+            .shadow(color: Color(.cardShadow), radius: 7, y: 2)
+            .overlay {
+              RoundedRectangle(cornerRadius: DearbyRadius.card, style: .continuous)
+                .strokeBorder(Color(.cardBorder), lineWidth: 0.5)
+            }
             .padding(.horizontal, 12)
             .padding(.top, 14)
             .padding(.bottom, -14)
@@ -150,38 +154,32 @@ struct MatchQueueView: View {
 
   // MARK: 행동 줄
 
+  /// 웹과 같게 같은 폭으로 나눈 높이 52 버튼 줄: 덜 중요한 행동은 선 버튼, 주된 행동은 청록 채움
   private var actionRow: some View {
-    Group {
+    HStack(spacing: 8) {
       if model.stage == .end {
-        HStack(spacing: 12) {
-          Button("더 받기", action: model.refill).buttonStyle(.bordered)
-          Button("홈으로", action: model.close).buttonStyle(.borderedProminent)
-        }
+        Button("더 받기", action: model.refill)
+          .buttonStyle(.dearby(.outline, size: .large, fillsWidth: true))
+        Button("홈으로", action: model.close)
+          .buttonStyle(.dearby(size: .large, fillsWidth: true))
       } else {
-        HStack(spacing: 8) {
-          Button {
-            leave(.dismiss)
-          } label: {
-            Label("관심 없음", systemImage: "xmark")
-          }
-          .buttonStyle(.bordered)
-          Button(action: skip) { Label("건너뛰기", systemImage: "chevron.right") }
-            .buttonStyle(.bordered)
-          Button {
-            leave(.like)
-          } label: {
-            Label("팔로우", systemImage: "plus.circle")
-          }
-          .buttonStyle(.borderedProminent)
+        Button {
+          leave(.dismiss)
+        } label: {
+          Label("관심 없음", systemImage: "xmark")
         }
+        .buttonStyle(.dearby(.outline, size: .large, fillsWidth: true))
+        Button(action: skip) { Label("건너뛰기", systemImage: "chevron.right") }
+          .buttonStyle(.dearby(.outline, size: .large, fillsWidth: true))
+        Button {
+          leave(.like)
+        } label: {
+          Label("팔로우", systemImage: "plus.circle")
+        }
+        .buttonStyle(.dearby(size: .large, fillsWidth: true))
       }
     }
     .labelStyle(.titleAndIcon)
-    .font(.dearby(.controlLabel))
-    .buttonBorderShape(.capsule)
-    .controlSize(.large)
-    .tint(Color(.tealFill))
-    .frame(maxWidth: .infinity)
     .padding(.horizontal, DearbyMetrics.screenHorizontal)
     .padding(.bottom, 8)
   }

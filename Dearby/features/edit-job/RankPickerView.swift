@@ -68,7 +68,7 @@ struct RankPickerView: View {
       ClassificationNoneRow(model: model.picker)
       if let own {
         Text(own.title)
-          .font(.dearby(.innerTitle))
+          .dearbyText(.innerTitle)
           .foregroundStyle(Color(.textPrimary))
           .padding(.horizontal, 16)
           .padding(.top, 20)
@@ -81,7 +81,7 @@ struct RankPickerView: View {
           }
         }
         Text("다른 직급")
-          .font(.dearby(.innerTitle))
+          .dearbyText(.innerTitle)
           .foregroundStyle(Color(.textPrimary))
           .padding(.horizontal, 16)
           .padding(.top, 28)

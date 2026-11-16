@@ -64,7 +64,7 @@ struct ActivityTrackChooseButton: View {
         Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
           .accessibilityHidden(true)
       }
-      .font(.dearby(.controlLabel))
+      .dearbyText(.controlLabel)
       .foregroundStyle(Color.accentColor)
     }
     .accessibilityHint("구분 고르기")

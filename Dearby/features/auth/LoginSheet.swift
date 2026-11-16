@@ -67,7 +67,7 @@ struct LoginSheet: View {
         }
         if let errorMessage = model.errorMessage {
           Text(errorMessage)
-            .font(.dearby(.caption))
+            .dearbyText(.caption)
             .foregroundStyle(Color(.danger))
             .multilineTextAlignment(.center)
         }
@@ -103,8 +103,8 @@ struct LoginSheet: View {
     .presentationDetents(
       contentHeight > 0 ? [.height(contentHeight + safeAreaHeight)] : [.medium]
     )
-    // 시스템 시트의 유리 · 회색 바탕 대신 흰색(다크는 검은색)
-    .presentationBackground(colorScheme == .dark ? Color.black : Color.white)
+    // 시스템 시트의 유리 · 회색 바탕 대신 화면 바탕색(라이트 흰색 · 다크 #0F1112)
+    .presentationBackground(Color(.screenBackground))
     .interactiveDismissDisabled(model.isBusy)
     .task(id: model.appleNonceRound) { await model.prepareAppleNonce(using: session) }
     .onChange(of: model.errorMessage) { _, message in

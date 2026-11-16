@@ -78,7 +78,7 @@ struct ClassificationTreeContent<Loaded: View>: View {
         Label(message, systemImage: "wifi.exclamationmark")
       } actions: {
         Button("다시 불러오기") { Task { await store.load(using: session) } }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.dearby())
       }
     case .loaded:
       loaded
@@ -98,7 +98,7 @@ struct ClassificationNoneRow: View {
       } label: {
         DearbyGroupRow {
           Text("선택 안 함")
-            .font(.dearby(.body))
+            .dearbyText(.body)
             .foregroundStyle(Color(.textPrimary))
         } trailing: {
           DearbyRadio(isSelected: isSelected)
@@ -138,7 +138,7 @@ struct ClassificationRowButton: View {
             .lineLimit(1)
           if showsPath, !row.match.ancestors.isEmpty {
             Text(row.match.ancestors.map(\.name).joined(separator: " › "))
-              .font(.dearby(.caption))
+              .dearbyText(.caption)
               .foregroundStyle(Color(.textSecondary))
               .lineLimit(1)
           }

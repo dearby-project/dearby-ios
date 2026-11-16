@@ -17,23 +17,17 @@ struct OrganizationProgramRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
           if let hostName = program.hostName {
             Text(hostName)
-              .font(.dearby(.caption))
+              .dearbyText(.caption)
               .foregroundStyle(Color(.textSecondary))
               .lineLimit(1)
           }
           Spacer(minLength: 0)
           if let open = program.activityCounts?.open, open > 0 {
-            Text("모집 중 \(open)")
-              .font(.dearby(.badge))
-              .foregroundStyle(Color.accentColor)
-              .padding(.horizontal, 10)
-              .padding(.vertical, 4)
-              .background(Color(.tealSoft), in: .capsule)
-              .fixedSize()
+            DearbyBadge("모집 중 \(open)", kind: .mint)
           }
         }
         Text(program.name)
-          .font(.dearby(.headline))
+          .dearbyText(.headline)
           .foregroundStyle(Color(.textPrimary))
           .lineLimit(2)
           .padding(.bottom, 2)
@@ -56,7 +50,7 @@ struct ChildOrganizationRow: View {
     HStack(spacing: 12) {
       OrganizationThumbnail(organization: organization, size: 64)
       Text(organization.name)
-        .font(.dearby(.headline))
+        .dearbyText(.headline)
         .foregroundStyle(Color(.textPrimary))
         .lineLimit(2)
         .frame(maxWidth: .infinity, alignment: .leading)

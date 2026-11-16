@@ -49,7 +49,7 @@ struct ActivityDetailView: View {
           Text(message)
         } actions: {
           Button("다시 시도") { Task { await store.load(using: session) } }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.dearby())
         }
         .background(Color(.screenBackground))
       }
@@ -75,48 +75,52 @@ struct ActivityDetailView: View {
     let head = head
     let trackPicker = picker(head?.trackGroups ?? [])
     return List {
-      if let head {
-        Section {
-          ActivityHeadView(head: head, today: today, trackPicker: trackPicker) {
-            program = PushedProgram(destination: ProgramDestination(head.program))
-          }
-          .listRowInsets(.dearbyRow)
-          .listRowSeparator(.hidden)
-          // 참여 방식(지원함을 둘지)은 상세 응답에만 있어 응답이 온 뒤에 그린다
-          if case .loaded(let activity) = store.status {
-            saveRow(appliesOutside: activity.joinMode == .external)
-          }
-        }
-      }
-      switch store.status {
-      case .loaded(let activity):
-        ActivityDetailSections(
-          activity: activity, resolved: activity.resolved(chosen), picker: trackPicker,
-          today: today)
-        if cta != nil {
+      Group {
+        if let head {
           Section {
-            Text("자격과 최신 일정은 공식 사이트에서 확인해 주세요.")
-              .font(.dearby(.caption))
-              .foregroundStyle(Color(.textSecondary))
+            ActivityHeadView(head: head, today: today, trackPicker: trackPicker) {
+              program = PushedProgram(destination: ProgramDestination(head.program))
+            }
+            .listRowInsets(.dearbyRow)
+            .listRowSeparator(.hidden)
+            // 참여 방식(지원함을 둘지)은 상세 응답에만 있어 응답이 온 뒤에 그린다
+            if case .loaded(let activity) = store.status {
+              saveRow(appliesOutside: activity.joinMode == .external)
+            }
+          }
+        }
+        switch store.status {
+        case .loaded(let activity):
+          ActivityDetailSections(
+            activity: activity, resolved: activity.resolved(chosen), picker: trackPicker,
+            today: today)
+          if cta != nil {
+            Section {
+              Text("자격과 최신 일정은 공식 사이트에서 확인해 주세요.")
+                .dearbyText(.caption)
+                .foregroundStyle(Color(.textSecondary))
+                .listRowSeparator(.hidden)
+            }
+            .listRowInsets(.dearbyRow)
+          }
+        case .loading:
+          Section {
+            ProgressView()
+              .frame(maxWidth: .infinity)
               .listRowSeparator(.hidden)
+              .accessibilityLabel("불러오는 중")
           }
           .listRowInsets(.dearbyRow)
+        case .failed(let message) where head != nil:
+          Section {
+            DearbyFailureRow(message: message) { Task { await store.load(using: session) } }
+          }
+        case .notFound, .failed:
+          EmptyView()
         }
-      case .loading:
-        Section {
-          ProgressView()
-            .frame(maxWidth: .infinity)
-            .listRowSeparator(.hidden)
-            .accessibilityLabel("불러오는 중")
-        }
-        .listRowInsets(.dearbyRow)
-      case .failed(let message) where head != nil:
-        Section {
-          DearbyFailureRow(message: message) { Task { await store.load(using: session) } }
-        }
-      case .notFound, .failed:
-        EmptyView()
       }
+      // 줄의 면도 화면 바탕색이다(시스템 기본은 다크에서 순검정이라 바탕과 어긋난다)
+      .dearbyRowSurface()
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)

@@ -18,7 +18,7 @@ struct ProfileContactSection: View {
               toast = ToastMessage("복사했어요")
             } label: {
               Label {
-                Text(row.value).font(.dearby(.body)).lineLimit(1)
+                Text(row.value).dearbyText(.body).lineLimit(1)
               } icon: {
                 Image(systemName: row.kind == .email ? "envelope" : "phone")
                   .foregroundStyle(Color.accentColor)

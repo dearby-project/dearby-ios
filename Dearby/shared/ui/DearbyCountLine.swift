@@ -16,13 +16,13 @@ struct DearbyCountLine: View {
       ForEach(items) { item in
         HStack(spacing: 3) {
           Text(item.count, format: .number)
-            .font(.dearby(.controlLabel))
+            .dearbyText(.controlLabel)
             .foregroundStyle(Color(.textPrimary))
           Text(item.label)
         }
       }
     }
-    .font(.dearby(.caption))
+    .dearbyText(.caption)
     .foregroundStyle(Color(.textSecondary))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(items.map { "\($0.label) \($0.count)개" }.joined(separator: ", "))

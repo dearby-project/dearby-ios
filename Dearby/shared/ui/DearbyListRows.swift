@@ -17,12 +17,12 @@ struct DearbySectionTitleRow: View {
     Section {
       VStack(alignment: .leading, spacing: 2) {
         Text(title)
-          .font(.dearby(.section))
+          .dearbyText(.section)
           .foregroundStyle(Color(.textPrimary))
           .accessibilityAddTraits(.isHeader)
         if let sub {
           Text(sub)
-            .font(.dearby(.caption))
+            .dearbyText(.caption)
             .foregroundStyle(Color(.textSecondary))
         }
       }
@@ -43,7 +43,7 @@ struct DearbySectionLinkRow<Value: Hashable>: View {
       NavigationLink(value: value) {
         HStack(spacing: 4) {
           Text(title)
-            .font(.dearby(.section))
+            .dearbyText(.section)
             .foregroundStyle(Color(.textPrimary))
           Image(systemName: "chevron.right")
             .font(.footnote.weight(.bold))
@@ -66,7 +66,7 @@ struct DearbyDayHeader: View {
 
   var body: some View {
     Text(day.text(.full, today: today))
-      .font(.dearby(.headline))
+      .dearbyText(.headline)
       .foregroundStyle(Color(.textPrimary))
       .textCase(nil)
   }
@@ -83,11 +83,11 @@ struct DearbyFailureRow: View {
   var body: some View {
     VStack(alignment: centered ? .center : .leading, spacing: 10) {
       Text(message)
-        .font(.dearby(.body))
+        .dearbyText(.body)
         .foregroundStyle(Color(.textSecondary))
         .multilineTextAlignment(centered ? .center : .leading)
       Button(retryTitle, action: retry)
-        .buttonStyle(.bordered)
+        .buttonStyle(.dearby(.mint, size: .small))
     }
     .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
     .listRowInsets(.dearbyRow)

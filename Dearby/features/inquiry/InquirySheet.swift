@@ -21,11 +21,15 @@ struct InquirySheet: View {
             .keyboardType(.emailAddress)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
+            .dearbyFieldRow()
         }
+        .dearbyRowSurface()
         Section {
           TextEditor(text: $model.content)
+            .dearbyText(.body)
             .frame(minHeight: 160)
             .accessibilityLabel("내용")
+            .dearbyFieldRow()
         } header: {
           Text("내용")
         } footer: {
@@ -33,8 +37,10 @@ struct InquirySheet: View {
             Text(errorMessage).foregroundStyle(Color(.danger))
           }
         }
+        .dearbyRowSurface()
       }
-      .font(.dearby(.body))
+      .dearbyForm()
+      .dearbyText(.body)
       .dearbyLeadingTitle("지원팀 문의하기")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

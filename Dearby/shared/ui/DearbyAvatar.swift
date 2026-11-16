@@ -19,7 +19,7 @@ struct DearbyAvatar: View {
   var body: some View {
     Text(name.first.map(String.init) ?? "")
       .font(.dearby(style))
-      .foregroundStyle(Color.accentColor)
+      .foregroundStyle(Color(.mintForeground))
       .frame(width: diameter, height: diameter)
       .background(Color(.tealSoft), in: .circle)
       .overlay {

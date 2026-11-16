@@ -18,11 +18,11 @@ struct ActivityRowFrame<Lines: View>: View {
       .frame(width: 64)
       VStack(alignment: .leading, spacing: 3) {
         Text(ActivityLabels.hostLine(program))
-          .font(.dearby(.caption))
+          .dearbyText(.caption)
           .foregroundStyle(Color(.textSecondary))
           .lineLimit(1)
         Text(name)
-          .font(.dearby(.headline))
+          .dearbyText(.headline)
           .foregroundStyle(Color(.textPrimary))
           .lineLimit(2)
           .padding(.bottom, 2)
@@ -79,31 +79,36 @@ extension ActivityRow {
   }
 }
 
-/// 불러오는 동안의 자리 표시 행(`redacted`). 글은 모양만 잡는 틀이고 화면에는 가려져 보인다
+/// 불러오는 동안의 자리 표시 행: 행 모양대로 옅은 청록(`TealSoft`) 막대를 놓는다(시스템 `redacted`의 회색 막대를 쓰지 않는다)
 struct ActivityRowPlaceholder: View {
   /// 불러오는 동안 화면 읽기에 한 번만 알린다(첫 행에만 켠다). 나머지 행은 읽지 않는다
   var announcesLoading = false
 
   var body: some View {
     HStack(alignment: .top, spacing: 12) {
-      VStack(spacing: 6) {
-        Text("종류").font(.dearby(.micro)).frame(maxWidth: .infinity, alignment: .leading)
+      VStack(alignment: .leading, spacing: 6) {
+        bar(width: 28, height: 11)
         RoundedRectangle(cornerRadius: 12, style: .continuous)
-          .fill(Color(.surface))
+          .fill(Color(.tealSoft))
           .frame(width: 64, height: 64)
       }
       .frame(width: 64)
-      VStack(alignment: .leading, spacing: 3) {
-        Text("조직 · 프로그램 이름").font(.dearby(.caption))
-        Text("활동 이름이 들어가는 자리").font(.dearby(.headline)).padding(.bottom, 2)
-        Text("모집 00:00 마감").font(.dearby(.caption))
-        Text("장소 서울 관악구").font(.dearby(.caption))
+      VStack(alignment: .leading, spacing: 9) {
+        bar(width: 130, height: 13)
+        bar(width: 200, height: 17)
+        bar(width: 120, height: 13)
+        bar(width: 96, height: 13)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .redacted(reason: .placeholder)
     .accessibilityHidden(!announcesLoading)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(announcesLoading ? "불러오는 중" : "")
+  }
+
+  private func bar(width: CGFloat, height: CGFloat) -> some View {
+    RoundedRectangle(cornerRadius: 4, style: .continuous)
+      .fill(Color(.tealSoft))
+      .frame(width: width, height: height)
   }
 }

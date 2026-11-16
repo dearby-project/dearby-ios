@@ -113,7 +113,7 @@ Dearby/
   shared/
     api/            서버 주소(AppConfig)·API 클라이언트(APIClient)·오류(APIError, ProblemDetail)·불러오기 실패 문구(LoadFailure)
     lib/            바깥으로 여는 웹 주소 검사(WebURL, 링크 줄의 호스트 `displayHost` 포함)·유니코드 문자 수로 자르기(StringClamp)·OAuth 인가 요청(OAuthAuthorization)과 인증 브라우저로 코드 받기(WebAuthorize)·연 · 월(YearMonth)·서울 달력의 날짜와 시각(CalendarDay · ClockTime)
-    ui/             직업 화면 묶음(DearbyGroup: 선 묶음 · 줄 · 라디오 DearbyRadio)·글자 계층(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)·`#RRGGBB` 색(HexColor)·메타 줄(DearbyMetaLine)·로고 또는 첫 글자 썸네일(DearbyLogoTile)·개수 줄(DearbyCountLine)·태그 칩(DearbyTagChips)·바깥 링크 줄(DearbyLinkRow)·목록 큰 제목 · 날짜 소제목 · 실패 줄 · 이어 받기 줄(DearbyListRows)
+    ui/             목록 묶음(DearbyGroup: 선 묶음 · 줄 · 라디오 DearbyRadio)·글자 계층과 줄 간격(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·채움 버튼 모양(DearbyButton)·배지(DearbyBadge)·목록 틀과 고정 CTA(DearbyList)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)·`#RRGGBB` 색(HexColor)·메타 줄(DearbyMetaLine)·로고 또는 첫 글자 썸네일(DearbyLogoTile)·개수 줄(DearbyCountLine)·태그 칩(DearbyTagChips)·바깥 링크 줄(DearbyLinkRow)·목록 큰 제목 · 날짜 소제목 · 실패 줄 · 이어 받기 줄(DearbyListRows)
     assets/fonts/   Pretendard 글꼴과 라이선스
   Assets.xcassets   색 역할(Any·Dark)·강조 색·앱 아이콘·로그인 버튼 로고(GoogleG·DiscordSymbol)·서비스 로고(Logo…)
 ```
@@ -141,9 +141,9 @@ Dearby/
 * 두 요청은 병렬이고(`ActivityFeedStore` 둘을 `HomeView`가 들고 조합) 날짜 소제목은 서울 날짜입니다(`CalendarDay`: 기기 시간대와 상관없음). 서버 순서를 지키며 같은 날짜를 한 묶음으로 모읍니다(쪽 사이에서 활동이 옮겨 같은 날짜가 떨어져 와도 한 묶음). 연도는 올해가 아닐 때만 붙입니다.
 * 쪽 이어 받기: 목록의 마지막 행이 나타나면 다음 쪽을 받습니다. 끝은 `totalCount`가 아니라 받은 쪽이 20개 미만인지로 정합니다(id로 중복을 거르면 개수가 어긋나서). 받은 쪽이 전부 이미 있는 활동이면 새 행이 없어 끝 행이 다시 나타나지 않으니 바로 다음 쪽(한 번에 최대 3쪽)을 이어 받습니다. 이어 받기가 실패하면 자동으로 다시 하지 않고 줄의 `다시 시도`를 누르면 합니다. 새로 고침이 시작되면 세대 번호를 올려 늦게 온 이어 받기 답을 버리고, 새로 고침 중에는 이어 받기를 시작하지 않습니다. 요청은 기다리는 화면과 따로 띄운 `Task`라서 탭을 옮기거나 당기던 손을 놓아도 끝까지 가며, 화면이 다시 나타나도 5분이 안 됐으면 다시 받지 않습니다(상세에서 돌아올 때 순서가 바뀌지 않게).
 * 두 목록에 같은 활동이 있으면(시작 분이 지나는 사이) 모집 예정에서 뺍니다(줌 전환 원본 id가 겹치지 않게).
-* 상태: 불러오는 중은 `redacted(.placeholder)` 행, 한쪽이 비면 그 묶음을 그리지 않고(안내할 동작이 없다), 둘 다 비면 `지금 모집하는 활동이 없어요` 하나, 한쪽만 실패하면 그 묶음 자리에 `다시 시도`, 둘 다 실패하면 전체 오류. 보이는 목록이 있는데 새로 고침이 실패하면 토스트로 알립니다.
+* 상태: 불러오는 중은 민트 막대 자리 표시 행(`ActivityRowPlaceholder`), 한쪽이 비면 그 묶음을 그리지 않고(안내할 동작이 없다), 둘 다 비면 `지금 모집하는 활동이 없어요` 하나, 한쪽만 실패하면 그 묶음 자리에 `다시 시도`, 둘 다 실패하면 전체 오류. 보이는 목록이 있는데 새로 고침이 실패하면 토스트로 알립니다.
 * 행(`ActivityRow`): 왼쪽 열은 종류 라벨 → 64 썸네일, 글 열은 `조직 · 프로그램` → 활동 이름 → 모집 줄 → 장소 줄 → 구분 줄. 모집 줄은 날짜가 소제목에 있어 시각만 씁니다: `모집 17:00 마감`, 모집 예정은 `모집 10:00 시작`. 서버는 모르는 시각을 채우지 않지만 화면은 시각 없는 마감을 23:59로, 시각 없는 시작을 00:00으로 채워 보입니다(시안 ③ 표시 규칙, 웹과 같음). 장소 줄은 `place.short`(없으면 이름, 주소)이고, 장소를 덮어쓰는 구분 항목이 있으면 `캠퍼스별로 달라요`(묶음이 여럿이면 `캠퍼스·트랙별로 달라요`)입니다. 구분 줄은 묶음마다 하나(`이름 서울 · 광주`)입니다. 썸네일은 프로그램 로고 → 조직의 보여 줄 로고 → 브랜드 색(프로그램 → 조직 → 청록) 바탕에 조직 첫 글자 순입니다.
-* 내 활동 행(`MyActivityRow`, 시안 ①): 서버 `GET /v1/my-activities`의 응답 하나(`MyActivity`)로 그립니다. 왼쪽 열 끝에 상태 글리프 줄(원 글리프 + 이름: 찜 빈 원 회색 · 선발 중 반 찬 원 호박색 · 대기 중 고리와 점 청록 · 참여 중 꽉 찬 원 청록 · 끝남 꽉 찬 원 회색)을 둡니다. 선발 중의 이름은 앞서 승인 대기(앱 참여 신청이 `PENDING`), 모집 마감 전이면 `지원`, 아니면 `currentStageId` 일정의 제목, 없으면 `선발 중`입니다. 글 열은 다음 일정 줄(`next`: 굵은 라벨 `모집 시작` · `마감` · 일정 제목 · `활동 시작` · `종료` + 청록 값)과 장소 줄입니다. 값은 24시간이 넘게 남으면 서울 달력의 일수 차 `D-5`, 이하면 `4시간 19분 후`(1시간 미만 `35분 후`), 이미 시작한 일정은 `진행 중`입니다. 시각이 없는 마감 · 끝은 23:59, 시작 · 일정은 00:00으로 봅니다. 장소 줄은 서버 "표시 규칙"의 남은 묶음(장소를 덮어쓰는 묶음 가운데 아직 고르지 않았고 뒤 묶음에서 이미 덮어쓰지 않은 것)이 있으면 `캠퍼스별로 달라요`, 없으면 고른 구분으로 해석한 `resolved.place`입니다. 구분 줄은 아직 고르지 않은 묶음만 남깁니다. 맨 아래에 진행 트랙(`MyActivityTrack`, 시안 `trk`)이 있습니다: 칸 = 첫 칸(`지원`, 이벤트 프로그램은 `등록`) + 해석된 일정의 선발 일정 + 활동 일정(서버 순서)이고, 지난 칸은 청록 채움, 지금 칸은 청록 테두리, 남은 칸은 회색입니다. 선발 중은 모집 마감 전이면 첫 칸이 지금, 아니면 `currentStageId` 칸이 지금이고, 대기 중은 선발 칸까지 지났으며, 참여 중은 시작한 마지막 활동 칸이 지금입니다. 4칸까지 보이고(지금 칸을 끝으로 하는 창) 뒤에 남은 칸 수를 `+N`으로 씁니다. 찜 · 끝남 · 앱 참여 신청에는 없습니다. 모르는 열거 값은 `unknown`으로 받아 목록이 깨지지 않고, 모르는 `status`는 글리프 줄을 그리지 않습니다.
+* 내 활동 행(`MyActivityRow`, 시안 ①): 서버 `GET /v1/my-activities`의 응답 하나(`MyActivity`)로 그립니다. 왼쪽 열 끝에 상태 글리프 줄(원 글리프 + 이름: 찜 빈 원 회색 · 선발 중 반 찬 원 호박색 · 대기 중 고리와 점 청록 · 참여 중 꽉 찬 원 청록 · 끝남 꽉 찬 원 회색)을 둡니다. 선발 중의 이름은 앞서 승인 대기(앱 참여 신청이 `PENDING`), 모집 마감 전이면 `지원`, 아니면 `currentStageId` 일정의 제목, 없으면 `선발 중`입니다. 글 열은 다음 일정 줄(`next`: 굵은 라벨 `모집 시작` · `마감` · 일정 제목 · `활동 시작` · `종료` + 청록 값)과 장소 줄입니다. 값은 24시간이 넘게 남으면 서울 달력의 일수 차 `D-5`, 이하면 `4시간 19분 후`(1시간 미만 `35분 후`), 이미 시작한 일정은 `진행 중`입니다. 시각이 없는 마감 · 끝은 23:59, 시작 · 일정은 00:00으로 봅니다. 장소 줄은 서버 "표시 규칙"의 남은 묶음(장소를 덮어쓰는 묶음 가운데 아직 고르지 않았고 뒤 묶음에서 이미 덮어쓰지 않은 것)이 있으면 `캠퍼스별로 달라요`, 없으면 고른 구분으로 해석한 `resolved.place`입니다. 구분 줄은 아직 고르지 않은 묶음만 남깁니다. 맨 아래에 진행 트랙(`MyActivityTrack`, 시안 `trk`)이 있습니다: 칸 = 첫 칸(`지원`, 이벤트 프로그램은 `등록`) + 해석된 일정의 선발 일정 + 활동 일정(서버 순서)이고, 지난 칸은 청록 채움, 지금 칸은 청록 테두리, 남은 칸은 민트입니다. 선발 중은 모집 마감 전이면 첫 칸이 지금, 아니면 `currentStageId` 칸이 지금이고, 대기 중은 선발 칸까지 지났으며, 참여 중은 시작한 마지막 활동 칸이 지금입니다. 4칸까지 보이고(지금 칸을 끝으로 하는 창) 뒤에 남은 칸 수를 `+N`으로 씁니다. 찜 · 끝남 · 앱 참여 신청에는 없습니다. 모르는 열거 값은 `unknown`으로 받아 목록이 깨지지 않고, 모르는 `status`는 글리프 줄을 그리지 않습니다.
 * 행을 누르면 `NavigationLink(value: ActivityDestination(…, zooms: true))`로 상세에 가고 `matchedTransitionSource` + `.navigationTransition(.zoom)`(배포 대상 iOS 26)을 씁니다. 동작 줄이기는 시스템이 처리합니다. 줌 출발점이 있는 홈 행만 `zooms`를 켜고, 프로그램 · 조직 화면에서 여는 활동은 기본 push입니다.
 * 아직 없는 것: 맞춤 대기열 카드(#17) · 내 활동 행의 시간표 버튼 · LIVE · 넓은 화면 두 칸(#41) · `발견에서 모두 보기`(발견 탭이 아직 비어 있어서). 자리는 `List` 앞쪽 `Section`과 `ActivityRow`의 왼쪽 열입니다.
 
@@ -193,47 +193,79 @@ Dearby/
 
 ## 색 역할
 
-`Assets.xcassets`의 색 asset이 라이트(Any)와 다크(Dark)를 함께 가집니다. 다크는 기본으로 시스템 설정을 따르고, 설정 › 화면 모드에서 라이트 · 다크로 고정할 수 있습니다([설정 화면](#설정-화면)). 값은 시안 `main`의 "다크 모드" 설명(역할 표)에서 읽었습니다. 코드에서는 `Color(.screenBackground)`처럼 asset 이름으로 씁니다.
+`Assets.xcassets`의 색 asset이 라이트(Any)와 다크(Dark)를 함께 가집니다. 다크는 기본으로 시스템 설정을 따르고, 설정 › 화면 모드에서 라이트 · 다크로 고정할 수 있습니다([설정 화면](#설정-화면)). 값은 웹 [디자인 시스템](https://github.com/fixabley/dearby-design-system)의 `src/styles.css`와 같습니다(2026-11-16부터 값의 원천은 웹. [AGENTS.md](AGENTS.md) "디자인"). 코드에서는 `Color(.screenBackground)`처럼 asset 이름으로 씁니다.
 
-| asset | 라이트 | 다크 | 시안 역할 이름·쓰임 |
+| asset | 라이트 | 다크 | 웹 토큰 · 쓰임 |
 | --- | --- | --- | --- |
-| `ScreenBackground` | `#FFFFFF` | `#0F1112` | Background, 화면 바탕 |
-| `Surface` | `#F1F1F4` | `#1A1D1F` | Surface, 시트·입력·검색 면 |
-| `Card` | `#FFFFFF` | `#202427` | Card, 카드 면(바탕보다 한 단계 밝게) |
-| `TextPrimary` | `#111113` | `#F2F4F5` | Label, 글자 |
-| `TextSecondary` | `#6E6E73` | `#9AA3A8` | SecondaryLabel, 보조 글자 |
-| `Divider` | `#D8D8DC` | 흰색 8% | Separator, 구분선 |
-| `AccentColor` | `#007F80` | `#2FB3B4` | 청록(글자·아이콘·테두리). 앱 tint |
-| `TealFill` | `#007F80` | `#007F80` | 청록 채움 면(CTA·D-day 배지·선택 칩). 두 모드 같고 흰 글자 |
-| `TealSoft` | `#E2F1F0` | 청록 16% | 민트 바탕(시간표 버튼·태그 칩) |
-| `Amber` | `#9A5B00` | `#F0B44C` | 호박(선발 중 같은 상태) |
-| `Danger` | `#D93025` | `#FF6B5F` | Red, 탈락·오류 |
-| `LogoTile` | `#FFFFFF` | `#2A2E31` | 로고의 흰 상자(흰 배경 로고가 다크에서 떠 보이지 않게) |
-| `CardShadow` | 검정 계열 8% | 투명 | 카드·컨트롤 그림자 |
-| `CardBorder` | 검정 3% | 흰색 6% | 카드·컨트롤 0.5pt 테두리 |
+| `ScreenBackground` | `#FFFFFF` | `#0F1112` | background, 화면 바탕 · 목록 줄 · 시트 |
+| `Card` | `#FFFFFF` | `#0F1112` | card, 카드 면. 바탕과 같은 색이고 경계는 그림자(라이트) · 0.5pt 테두리(다크) |
+| `TextPrimary` | `#111113` | `#F2F4F5` | foreground, 글자 |
+| `TextSecondary` | `#6E6E73` | `#9AA3A8` | muted-foreground, 보조 글자 |
+| `Divider` | `#D8D8DC` | 흰색 8% | border, 구분선 · 묶음과 선 배지의 1pt 테두리 |
+| `AccentColor` | `#007F80` | `#2FB3B4` | accent-foreground, 바탕 · 카드 위 청록 글자와 아이콘. 앱 tint |
+| `TealFill` | `#007F80` | `#007F80` | primary, 청록 채움 면(CTA · D-day 배지 · 진행 트랙). 두 모드 같고 흰 글자. 글자색으로 쓰지 않는다 |
+| `TealSoft` | `#E2F1F0` | 청록 16% | accent, 민트 면(태그 칩 · 민트 배지 · 빈 상태 원 · 자리 표시 · 트랙의 남은 칸) |
+| `MintSolid` | `#E2F1F0` | `#142B2C` | mint, 민트 채움 컨트롤(민트 버튼 · 담긴 담기 버튼). 다크는 뒤가 비치지 않게 불투명 |
+| `MintForeground` | `#007172` | `#2FB3B4` | mint-foreground, 민트 면 위 청록 글자(대비 5.01 · 5.83) |
+| `Amber` | `#9A5B00` | `#F0B44C` | amber, 호박(선발 중 같은 상태) |
+| `Danger` | `#D93025` | `#FF6B5F` | destructive, 탈락 · 오류 |
+| `LogoTile` | `#FFFFFF` | `#FFFFFF` | 로고 상자(아래 설명) |
+| `CardShadow` | 검정 계열 8% | 투명 | shadow-control, 카드 · 컨트롤 그림자(0 2 14) |
+| `CardBorder` | 검정 3% | 흰색 6% | shadow-control의 0.5pt 테두리 |
+| `PrimaryShadow` | 청록 25% | 투명 | shadow-primary, 청록 채움 버튼 아래 그림자(0 4 16) |
+| `ToastBackground` | 검정 85% | `#0F1112` | toast, 토스트 캡슐 |
+| `ToastBorder` | 투명 | 흰색 15% | 다크 토스트의 1pt 테두리 |
 
-* `TextSecondary` 라이트만 시안 값과 다릅니다: 시안 `#86868B`는 흰 바탕 대비가 약 3.6:1이라 본문 글자 기준 4.5:1에 못 미쳐 `#6E6E73`(약 5.1:1)으로 바꿨습니다(2026-11-13).
-* asset 이름을 시안 이름(`Background`·`Label`·`SecondaryLabel`·`Separator`·`Red`)과 다르게 한 까닭: Xcode가 만드는 `Color(.label)` 같은 심볼이 `UIColor.label`·`UIColor.red`와 겹쳐 컴파일러가 고르지 못하고, `background`는 SwiftUI의 `ShapeStyle.background`와 겹쳐 `.fill(.background)` 같은 곳에서 엉뚱하게 풀립니다. Android·웹과 대응할 때는 위 표의 시안 역할 이름 열을 기준으로 합니다.
-* 그림자 대신 테두리: `dearbyCardSurface()`(`shared/ui/DearbySurface.swift`)가 `CardShadow`와 `CardBorder`를 함께 쓰고, 다크에서는 그림자 색이 투명이라 0.5pt 테두리만 남습니다. 모드를 코드에서 나누지 않습니다.
-* 시안이 정하지 않은 값(토스트, 꺼진 스위치 같은 것)은 필요한 화면에서 시안 기준으로 더합니다.
+* 회색 채움 면은 쓰지 않습니다(웹 `muted` = 바탕색). 옛 `Surface`(#F1F1F4 · #1A1D1F) asset은 없앴고, 구분은 선 · 여백 · 그림자로 냅니다. 시스템이 깔아 주는 회색도 덮습니다: `Form` 바탕(`dearbyForm()`), 목록 줄의 면(`dearbyRowSurface()`. 시스템 기본은 다크에서 순검정이라 바탕 #0F1112와 어긋납니다), 로그인 시트 바탕. 남은 시스템 회색은 내 프로필의 분할 `Picker` 트랙과 `searchable` 검색 칸입니다(네이티브 컨트롤이라 그대로 둠).
+* 청록 글자는 놓이는 바탕으로 고릅니다(웹 DESIGN.md "색"): 바탕 · 카드 위는 `AccentColor`, 민트 면 위는 `MintForeground`, 청록 채움 위는 흰색. `TealFill`은 다크 바탕에서 대비가 3.92:1이라 글자색으로 쓰지 않습니다.
+* `LogoTile`만 웹과 다릅니다: 웹 Thumbnail의 안쪽 상자는 다크에서 바탕색이지만, 받는 로고 그림에 흰 바탕이 들어 있는 것이 많아 다크에서 어두운 상자 안에 흰 네모가 떠 보입니다(시뮬레이터에서 확인, 2026-11-16). 그래서 두 모드 모두 흰 상자입니다.
+* `TextSecondary` 라이트 `#6E6E73`은 흰 바탕 대비 약 5.1:1입니다(시안 `#86868B`는 3.6:1이라 2026-11-13에 바꿨고 웹도 같은 값입니다).
+* asset 이름을 웹 토큰 이름(`background` · `foreground` · `border` · `destructive`)과 다르게 한 까닭: Xcode가 만드는 `Color(.label)` 같은 심볼이 `UIColor.label`·`UIColor.red`와 겹쳐 컴파일러가 고르지 못하고, `background`는 SwiftUI의 `ShapeStyle.background`와 겹쳐 `.fill(.background)` 같은 곳에서 엉뚱하게 풀립니다. Android·웹과 대응할 때는 위 표의 웹 토큰 열을 기준으로 합니다.
+* 그림자 대신 테두리: `dearbyCardSurface()`(`shared/ui/DearbySurface.swift`)가 `CardShadow`와 `CardBorder`를 함께 쓰고, 다크에서는 그림자 색이 투명이라 0.5pt 테두리만 남습니다. 모드를 코드에서 나누지 않습니다(맞춤 대기열 카드의 그러데이션만 `colorScheme`으로 나눕니다: 라이트 `#E3F3F2` → `#F4F8F8`, 다크는 카드 면).
+* 스위치는 시스템 `Toggle` 그대로입니다(켬 초록은 웹 success `#34C759`와 같은 iOS 기본값).
+
+## 모서리와 부품
+
+웹 `--radius-*`와 부품의 모양을 `shared/ui`에 한 번씩만 둡니다.
+
+| 값 · 부품 | 모양 | 쓰는 곳 |
+| --- | --- | --- |
+| `DearbyRadius.mark` 6 | sm | 작은 마크(대기열 커버 더미) |
+| `DearbyRadius.control` 12 | md | 썸네일(56~76) · 기본 버튼 · 메뉴 · 목록 묶음 · 입력 상자 |
+| `DearbyRadius.cta` 14 | 웹 Button `lg` | 높이 52 고정 CTA와 그 옆 정사각 버튼 |
+| `DearbyRadius.section` 16 | lg | 섹션 카드, 96 이상 썸네일 |
+| `DearbyRadius.card` 20 | xl | 커버 · 배너 · 카드 |
+| `.buttonStyle(.dearby(kind, size:, fillsWidth:))` | `primary` 청록 채움 + 흰 글자(라이트만 청록 그림자) · `mint` 민트 + `MintForeground` · `outline` 바탕 + 글자색 + 카드 그림자. `large` 52/14/17 · `regular` 44/12/15 · `small` 32 캡슐/13 | 고정 CTA(`DearbyBottomCTAButton`), 빈 상태 · 실패의 다시 불러오기, 대기열 행동 줄, 실패 줄의 다시 시도 |
+| `DearbyBadge(text, kind:)` | 높이 24 캡슐, 12/700. `primary` 청록 채움 · `mint` 민트 · `muted` 바탕 + 1pt 선 + 보조 글자 | 남은 시간(`primary`), 모집 상태 · `직접 입력`(`muted`), `모집 중 n` · `출시`(`mint`) |
+| `DearbyGroup` · `DearbyGroupSection` | 바탕색 면 + 1pt 선 + 모서리 12, 줄 사이 0.5pt 선, 줄 제목 17 · 값 15 | 설정 · 계정 · 권한 · 화면 모드 · 직업 화면 |
+| `DearbyEmptyLine` | 56 민트 원 + 26 아이콘 + 17/600 글 | 목록 안의 빈 묶음 |
+
+* 버튼은 캡슐이 아닙니다. 캡슐은 로그인 버튼 · 배지와 칩 · 작은 버튼(`small`)과 아이콘 버튼에만 씁니다.
+* 채움 버튼은 `.borderedProminent`를 쓰지 않습니다(tint를 빼먹으면 다크에서 `#2FB3B4`가 됩니다). 면을 직접 칠하므로 눌린 동안은 60%로 흐려지고 꺼지면 50%입니다. `small`은 보이는 높이가 32지만 누르는 자리는 44입니다.
+* 웹과 다르게 둔 곳: 프로필 수정의 묶음은 줄을 밀어 지우는 `List`라 선 테두리 없이 바탕색 줄 + 구분선이고(`dearbyInsetList()`), 화면 전체의 빈 상태는 시스템 `ContentUnavailableView`이며, 선 배지의 글자는 500 굵기 글꼴 파일이 없어 700입니다.
 
 ## 글자 계층
 
-`Font.dearby(_:)`로 시안의 열 가지 계층을 씁니다(`Text("활동명").font(.dearby(.headline))`). 새 크기를 만들지 않습니다. `relativeTo`로 Dynamic Type을 따라 커집니다.
+`dearbyText(_:)`로 웹 디자인 시스템의 글자 계층을 씁니다(`Text("활동명").dearbyText(.headline)`). 새 크기를 만들지 않습니다. `relativeTo`로 Dynamic Type을 따라 커집니다.
 
-| 스타일 | 크기/굵기 | 쓰임 |
-| --- | --- | --- |
-| `title` | 26/700 | 화면 제목 |
-| `section` | 22/700 | 섹션 제목 |
-| `headline` | 17/600 | 소제목·행 제목·고정 CTA |
-| `innerTitle` | 15/600 | 행 안 제목 |
-| `body` | 15/400 | 본문 |
-| `caption` | 13/400 | 보조(메타 줄·날짜·안내) |
-| `controlLabel` | 13/600 | 컨트롤 라벨(버튼·칩·링크) |
-| `badge` | 12/700 | 배지 |
-| `micro` | 11/400 | 마이크로(트랙 이름) |
-| `microBold` | 11/700 | 마이크로(현재 단계·진행 일수·알림 수) |
+| 스타일 | 크기/굵기 | 줄 높이 | 쓰임 |
+| --- | --- | --- | --- |
+| `title` | 26/700 | 1.22 | 화면 제목 |
+| `section` | 22/700 | 1.25 | 섹션 제목 |
+| `headline` | 17/600 | 1.28 | 소제목·행 제목·고정 CTA |
+| `bodyLarge` | 17/400 | 1.4 | 입력 칸·목록 묶음의 줄 제목(웹 body-lg) |
+| `innerTitle` | 15/600 | 1.6 | 행 안 제목·기본 버튼 |
+| `body` | 15/400 | 1.6 | 본문 |
+| `caption` | 13/400 | 1.4 | 보조(메타 줄·날짜·안내) |
+| `controlLabel` | 13/600 | 1.4 | 컨트롤 라벨(작은 버튼·칩·링크) |
+| `badge` | 12/700 | 1 | 배지 |
+| `micro` | 11/400 | 1.2 | 마이크로(트랙 이름) |
+| `microSemibold` | 11/600 | 1.2 | 종류 라벨 |
+| `microBold` | 11/700 | 1.2 | 마이크로(현재 단계·진행 일수·알림 수) |
 
+* 줄 높이: `dearbyText`가 글꼴과 함께 줄 간격(`lineSpacing`)을 줍니다. 값은 `크기 × (웹 줄 높이 − 1.193)`이고 1.193은 Pretendard 파일에서 잰 글꼴 자체의 줄 높이입니다(본문 15pt는 약 6.1pt). Dynamic Type 배율을 함께 따릅니다. 줄 간격은 여러 줄일 때 줄 사이에만 더해져서 한 줄짜리 글의 높이는 웹보다 낮습니다(본문 한 줄 약 18pt, 웹 24px): 줄 사이 간격을 여백 값으로 잡아 둔 화면이 많아 한 줄 높이는 바꾸지 않았습니다. 글꼴의 줄 높이가 웹 값보다 큰 배지 · 마이크로는 0입니다.
+* `Font.dearby(_:)`는 글꼴만 줍니다. `Text`를 `+`로 이어 붙이거나 조건으로 계층을 고르는 곳에서만 씁니다.
+* 웹의 display(34/800)는 쓰는 화면이 없고 800 굵기 파일도 넣지 않아 없습니다.
 * 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard) 1.3.9 정적 세 굵기(Regular 400·SemiBold 600·Bold 700)입니다. 가변 글꼴 대신 정적 파일을 쓴 까닭은 SwiftUI `Font.custom`에서 굵기를 고르기 쉽고 설치 크기가 작기 때문입니다(옛 모노레포가 같은 파일로 측정: 정적 3굵기 설치 +4.7MB, 가변 +6.7MB).
 * 출처: 옛 모노레포 `shared/assets/fonts/pretendard`의 복사본(npm `pretendard` 1.3.9에서 온 것, SHA-256은 그 폴더 README의 값과 같음). 라이선스 전문은 디자인 시스템 저장소 `static/fonts/pretendard/LICENSE.txt`(SIL OFL 1.1, 예약 글꼴 이름과 Adobe·Inter·M+ 저작권 줄 포함)를 `Dearby/shared/assets/fonts/pretendard/Pretendard-LICENSE.txt`로 그대로 복사했고 앱에도 함께 들어갑니다. 글꼴 파일은 바꾸지 않습니다(OFL은 예약 글꼴 이름 `Pretendard`를 바꾼 파일에 쓰지 못하게 합니다).
 * 한국어 줄바꿈(시안은 iOS `hangulWordPriority`로 어절 단위): SwiftUI `Text`에는 `lineBreakStrategy` API가 없어 뼈대에는 아무것도 넣지 않았습니다. macOS SwiftUI에서는 기본으로 어절 단위로 끊기는 것을 확인했지만 iOS는 확인 전입니다. 긴 글이 많은 첫 화면(홈 · 활동 상세)을 실기기로 볼 때 음절 단위로 끊기면 그 문단만 UIKit 래퍼 등으로 해결합니다.
@@ -301,14 +333,14 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 
 ## 설정 화면
 
-내 프로필 탭 우상단 톱니(`gearshape`, 로그인했을 때)에서 push합니다(시안 ㉗-h · ㉗-hK · ㉗-c · ㉗-c2 · ㉗-e · ㉗-f). 프로필이 없어도 열립니다. 목록은 `insetGrouped` `List`에 줄 면만 Surface 색이고(`dearbyInsetList()` · `dearbyRowSurface()`), 눌림 표시는 목록 기본입니다. 안쪽 화면은 탭 막대를 숨깁니다.
+내 프로필 탭 우상단 톱니(`gearshape`, 로그인했을 때)에서 push합니다(시안 ㉗-h · ㉗-hK · ㉗-c · ㉗-c2 · ㉗-e · ㉗-f). 프로필이 없어도 열립니다. 목록은 `ScrollView` 안의 선 묶음(`DearbyGroupSection` · 줄 `SettingsRow`: 회색 채움 없이 1pt 선과 모서리 12, 웹 ListGroup과 같은 모양)이고, 줄은 `Button` · `NavigationLink`라 눌림 표시는 기본 흐림입니다. 안쪽 화면은 탭 막대를 숨깁니다.
 
 | 화면 | 줄 | API |
 | --- | --- | --- |
 | 설정(`views/settings/SettingsView`) | 사진 · 이름 카드(프로필 수정으로) → 계정 설정 → 환경설정(권한 · 화면 모드 값) → 리소스(스토어 리뷰하러 가기 · 지원팀 문의하기) → 로그아웃(확인 대화상자) → 바닥 줄 버전 · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스 | `POST /v1/inquiries`(문의 시트) |
 | 계정(`AccountSettingsView`) | 핸들(시트) → 연결된 로그인(연결 · 해제) → 계정 삭제(확인 대화상자) · 가입일 | `PATCH /v1/profiles/me`, `GET /v1/identities/me`, `POST · DELETE /v1/identities/{provider}`, `DELETE /v1/users/me` |
 | 권한(`PermissionsView`) | 캘린더 접근: 지금 상태, 누르면 시스템 설정 | 없음(`EKEventStore.authorizationStatus`로 읽기만) |
-| 화면 모드(`ThemeModeView`) | 시스템 · 라이트 · 다크 체크 목록 | 없음 |
+| 화면 모드(`ThemeModeView`) | 시스템 · 라이트 · 다크 라디오 줄 | 없음 |
 
 * 연결 추가는 로그인 시트와 같은 증표 받기(`features/auth/CredentialSource`)를 쓰고 `IdentityStore.link`가 `/v1/identities/{provider}`로 보냅니다. Apple은 로그인 시트에서는 시스템 버튼이고, 연결 줄에서는 누를 때 nonce를 받아 `@Environment(\.authorizationController)`로 시스템 창을 엽니다. client id가 비어 숨기는 제공자는 연결 줄도 숨기고, 누른 뒤 503 `PROVIDER_DISABLED`면 이 화면 동안 숨깁니다. 연결 · 해제가 끝나면 목록과 프로필(디스코드 연락처)을 다시 불러옵니다.
 * 해제는 연결이 둘 이상일 때만 보이고 확인 대화상자를 거칩니다. 서버 409 `LAST_SIGN_IN_METHOD`는 알림창, 404(이미 끊김)는 목록을 다시 불러옵니다. 이 세션을 연 제공자를 해제해도 세션은 유지됩니다(서버 auth.md).

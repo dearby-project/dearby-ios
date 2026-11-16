@@ -19,12 +19,18 @@ struct AccountSettingsView: View {
   @State private var isConfirmingDelete = false
 
   var body: some View {
-    List {
-      handleSection
-      loginsSection
-      deleteSection
+    ScrollView {
+      VStack(spacing: 0) {
+        handleSection
+        loginsSection
+        deleteSection
+      }
+      // 줄의 누름 표시는 묶음의 다른 화면과 같게 `Button`의 기본 흐림이다
+      .buttonStyle(.plain)
+      .padding(.horizontal, DearbyMetrics.screenHorizontal)
+      .padding(.bottom, 40)
     }
-    .dearbyInsetList()
+    .background(Color(.screenBackground))
     .disabled(model.isBusy)
     .overlay {
       if model.isBusy { ProgressView() }
@@ -68,21 +74,17 @@ struct AccountSettingsView: View {
   @ViewBuilder private var handleSection: some View {
     switch profile.status {
     case .loaded(let me):
-      Section {
+      DearbyGroupSection {
         Button {
           isChangingHandle = true
         } label: {
-          SettingsRow(title: "핸들", systemImage: "at", value: "@\(me.handle)")
+          SettingsRow(title: "핸들", systemImage: "at", value: "@\(me.handle)", showsChevron: true)
         }
       }
-      .dearbyRowSurface()
     case .failed:
-      Section {
-        DearbyFailureRow(message: "프로필을 불러오지 못했어요", retryTitle: "다시 불러오기") {
-          Task { await profile.load() }
-        }
+      DearbyGroupSection {
+        failureRow("프로필을 불러오지 못했어요") { await profile.load() }
       }
-      .dearbyRowSurface()
     case .missing, .unknown, .loading:
       EmptyView()
     }
@@ -91,14 +93,12 @@ struct AccountSettingsView: View {
   // MARK: 연결된 로그인
 
   private var loginsSection: some View {
-    Section {
+    DearbyGroupSection("연결된 로그인") {
       switch model.identities.status {
       case .loading:
-        ProgressView().frame(maxWidth: .infinity)
+        ProgressView().frame(maxWidth: .infinity).padding(.vertical, 14)
       case .failed:
-        DearbyFailureRow(message: "연결된 로그인을 불러오지 못했어요", retryTitle: "다시 불러오기") {
-          Task { await model.load(using: session) }
-        }
+        failureRow("연결된 로그인을 불러오지 못했어요") { await model.load(using: session) }
       case .loaded(let items):
         ForEach(SignInProvider.displayOrder, id: \.rawValue) { provider in
           if let identity = items.first(where: { $0.signInProvider == provider }) {
@@ -110,53 +110,65 @@ struct AccountSettingsView: View {
                   provider, source: credentialSource, session: session, profile: profile)
               }
             } label: {
-              HStack(spacing: 12) {
-                Image(systemName: "plus.circle")
+              DearbyGroupRow {
+                HStack(spacing: 12) {
+                  Image(systemName: "plus.circle")
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 22)
+                    .accessibilityHidden(true)
+                  Text(provider.displayName)
+                    .dearbyText(.bodyLarge)
+                    .foregroundStyle(Color(.textPrimary))
+                }
+              } trailing: {
+                Text("연결하기")
+                  .dearbyText(.body)
                   .foregroundStyle(Color.accentColor)
-                  .frame(width: 22)
-                  .accessibilityHidden(true)
-                Text(provider.displayName)
-                  .foregroundStyle(Color(.textPrimary))
-                Spacer()
-                Text("연결하기").foregroundStyle(Color.accentColor)
               }
-              .contentShape(.rect)
             }
             .accessibilityLabel("\(provider.displayName) 연결하기")
           }
         }
       }
-    } header: {
-      Text("연결된 로그인")
     }
-    .dearbyRowSurface()
   }
 
   private func linkedRow(_ provider: SignInProvider, identity: Identity, canUnlink: Bool)
     -> some View
   {
-    HStack(spacing: 12) {
-      Image(systemName: "checkmark.circle.fill")
-        .foregroundStyle(Color.accentColor)
-        .frame(width: 22)
-        .accessibilityHidden(true)
-      VStack(alignment: .leading, spacing: 2) {
-        Text(provider.displayName).foregroundStyle(Color(.textPrimary))
-        Text(
-          [identity.email ?? identity.displayName, "연결됨"].compactMap { $0 }.joined(separator: " · ")
-        )
-        .font(.dearby(.caption))
-        .foregroundStyle(Color(.textSecondary))
+    DearbyGroupRow(minHeight: 56) {
+      HStack(spacing: 12) {
+        Image(systemName: "checkmark.circle.fill")
+          .foregroundStyle(Color.accentColor)
+          .frame(width: 22)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(provider.displayName)
+            .dearbyText(.bodyLarge)
+            .foregroundStyle(Color(.textPrimary))
+          Text(
+            [identity.email ?? identity.displayName, "연결됨"].compactMap { $0 }.joined(
+              separator: " · ")
+          )
+          .dearbyText(.caption)
+          .foregroundStyle(Color(.textSecondary))
+        }
+        .accessibilityElement(children: .combine)
       }
-      .accessibilityElement(children: .combine)
-      Spacer(minLength: 8)
+    } trailing: {
       if canUnlink {
         Button("해제", role: .destructive) { unlinking = provider }
           .buttonStyle(.borderless)
-          .font(.dearby(.controlLabel))
+          .dearbyText(.controlLabel)
           .accessibilityLabel("\(provider.displayName) 연결 해제")
       }
     }
+  }
+
+  /// 묶음 안의 실패 줄(문구 + 다시 불러오기)
+  private func failureRow(_ message: String, retry: @escaping () async -> Void) -> some View {
+    DearbyFailureRow(message: message, retryTitle: "다시 불러오기") { Task { await retry() } }
+      .padding(14)
   }
 
   private var credentialSource: CredentialSource {
@@ -168,17 +180,27 @@ struct AccountSettingsView: View {
   // MARK: 계정 삭제
 
   private var deleteSection: some View {
-    Section {
-      Button(role: .destructive) {
-        isConfirmingDelete = true
-      } label: {
-        Text("계정 삭제").frame(maxWidth: .infinity)
+    VStack(spacing: 0) {
+      DearbyGroupSection {
+        Button(role: .destructive) {
+          isConfirmingDelete = true
+        } label: {
+          DearbyGroupRow {
+            Text("계정 삭제")
+              .dearbyText(.bodyLarge)
+              .foregroundStyle(Color(.danger))
+              .frame(maxWidth: .infinity)
+          } trailing: {
+          }
+        }
       }
-      .dearbyRowSurface()
-    } footer: {
       if case .loaded(let me) = profile.status {
         Text("\(Self.joinedDay.format(me.joinedAt)) 가입")
-          .font(.dearby(.caption))
+          .dearbyText(.caption)
+          .foregroundStyle(Color(.textSecondary))
+          .padding(.horizontal, 16)
+          .padding(.top, 8)
+          .frame(maxWidth: .infinity, alignment: .leading)
       }
     }
   }

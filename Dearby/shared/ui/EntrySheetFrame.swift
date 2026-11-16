@@ -35,22 +35,26 @@ struct EntrySheetFrame<Content: View>: View {
   var body: some View {
     NavigationStack {
       Form {
-        content
-        if let errorMessage {
-          Section { Text(errorMessage).foregroundStyle(Color(.danger)) }
-        }
-        if let delete {
-          Section {
-            Button(role: .destructive) {
-              isConfirmingDelete = true
-            } label: {
-              Text(delete.title).frame(maxWidth: .infinity)
+        Group {
+          content
+          if let errorMessage {
+            Section { Text(errorMessage).dearbyText(.body).foregroundStyle(Color(.danger)) }
+          }
+          if let delete {
+            Section {
+              Button(role: .destructive) {
+                isConfirmingDelete = true
+              } label: {
+                Text(delete.title).frame(maxWidth: .infinity)
+              }
+              .disabled(isBusy)
             }
-            .disabled(isBusy)
           }
         }
+        .dearbyRowSurface()
       }
-      .font(.dearby(.body))
+      .dearbyForm()
+      .dearbyText(.body)
       .dearbyLeadingTitle(title)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

@@ -10,10 +10,10 @@ struct QueueEndView: View {
         .padding(.bottom, 16)
         .accessibilityHidden(true)
       Text("오늘 대기열을 다 봤어요")
-        .font(.dearby(.section))
+        .dearbyText(.section)
         .foregroundStyle(Color(.textPrimary))
       Text("내일 새 프로그램을 골라 드려요")
-        .font(.dearby(.body))
+        .dearbyText(.body)
         .foregroundStyle(Color(.textSecondary))
     }
     .multilineTextAlignment(.center)

@@ -16,7 +16,7 @@ struct ProgramHeadView: View {
             .padding(.leading, 18)
         }
       Text(program.name)
-        .font(.dearby(.title))
+        .dearbyText(.title)
         .foregroundStyle(Color(.textPrimary))
         .padding(.top, 14)
         .accessibilityAddTraits(.isHeader)
@@ -24,7 +24,7 @@ struct ProgramHeadView: View {
         .padding(.top, 6)
       if let kind = ProgramKind.label(for: program.kind) {
         Label(kind, systemImage: ProgramKind.symbol(for: program.kind))
-          .font(.dearby(.body))
+          .dearbyText(.body)
           .foregroundStyle(Color(.textSecondary))
           .padding(.top, 6)
       }
@@ -92,7 +92,7 @@ struct ProgramHeadView: View {
         .foregroundStyle(Color(.textSecondary))
         .accessibilityHidden(true)
       Text(name)
-        .font(.dearby(.body))
+        .dearbyText(.body)
         .foregroundStyle(Color(.textPrimary))
       if let chevron {
         Image(systemName: chevron)

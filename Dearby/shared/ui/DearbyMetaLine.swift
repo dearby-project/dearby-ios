@@ -8,17 +8,19 @@ struct DearbyMetaLine: View {
   var label: String?
   let value: String
   var accentValue = false
+  /// 아이콘은 웹 MetaLine처럼 글자색 15pt이고 큰 글씨에서 글자와 함께 커진다
+  @ScaledMetric(relativeTo: .footnote) private var iconSize: CGFloat = 15
 
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 6) {
       Image(systemName: systemImage)
-        .font(.footnote)
-        .foregroundStyle(Color(.textSecondary))
-        .frame(width: 14)
+        .font(.system(size: iconSize))
+        .foregroundStyle(Color(.textPrimary))
+        .frame(width: iconSize)
         .accessibilityHidden(true)
       if let label {
         Text(label)
-          .font(.dearby(.controlLabel))
+          .dearbyText(.controlLabel)
           .foregroundStyle(Color(.textPrimary))
       }
       Text(value)

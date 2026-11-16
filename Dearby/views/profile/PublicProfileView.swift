@@ -24,7 +24,7 @@ struct PublicProfileView: View {
         Label("프로필을 불러오지 못했어요", systemImage: "person.crop.circle")
       } actions: {
         Button("다시 불러오기") { Task { await store.load(using: session) } }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.dearby())
       }
       .background(Color(.screenBackground))
     default:
@@ -34,18 +34,22 @@ struct PublicProfileView: View {
 
   var body: some View {
     List {
-      switch store.status {
-      case .loaded(let profile):
-        ProfileHeaderSection(profile: profile)
-        ProfileContactSection(rows: ProfileLinks.contactRows(profile.contacts), toast: $toast)
-      case .notFound, .failed:
-        EmptyView()
-      case .loading:
-        Section {
-          ProgressView()
-            .frame(maxWidth: .infinity)
+      Group {
+        switch store.status {
+        case .loaded(let profile):
+          ProfileHeaderSection(profile: profile)
+          ProfileContactSection(rows: ProfileLinks.contactRows(profile.contacts), toast: $toast)
+        case .notFound, .failed:
+          EmptyView()
+        case .loading:
+          Section {
+            ProgressView()
+              .frame(maxWidth: .infinity)
+          }
         }
       }
+      // 줄의 면도 화면 바탕색이다(시스템 기본은 다크에서 순검정이라 바탕과 어긋난다)
+      .dearbyRowSurface()
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)

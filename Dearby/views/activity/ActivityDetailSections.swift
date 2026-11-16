@@ -106,10 +106,10 @@ struct ActivityDetailSections: View {
             .frame(width: 7, height: 7)
             .accessibilityHidden(true)
           VStack(alignment: .leading, spacing: 2) {
-            Text(point.title).font(.dearby(.body)).foregroundStyle(Color(.textPrimary))
+            Text(point.title).dearbyText(.body).foregroundStyle(Color(.textPrimary))
             if let when = point.when {
               HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(when).font(.dearby(.caption)).foregroundStyle(Color(.textSecondary))
+                Text(when).dearbyText(.caption).foregroundStyle(Color(.textSecondary))
                 if point.isPending { ActivityTrackChooseButton(picker: picker) }
               }
             }
@@ -152,7 +152,7 @@ struct ActivityDetailSections: View {
   private func lines(_ lines: [String], pending: [String]) -> some View {
     if pending.isEmpty {
       ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-        Text(line).font(.dearby(.body)).foregroundStyle(Color(.textPrimary))
+        Text(line).dearbyText(.body).foregroundStyle(Color(.textPrimary))
       }
     } else {
       pendingRow(pending)
@@ -172,10 +172,10 @@ struct ActivityDetailSections: View {
         if pending.isEmpty {
           VStack(alignment: .leading, spacing: 2) {
             Text(name ?? address ?? short ?? "")
-              .font(.dearby(.innerTitle))
+              .dearbyText(.innerTitle)
               .foregroundStyle(Color(.textPrimary))
             if name != nil, let detail = address ?? short {
-              Text(detail).font(.dearby(.caption)).foregroundStyle(Color(.textSecondary))
+              Text(detail).dearbyText(.caption).foregroundStyle(Color(.textSecondary))
             }
           }
           .accessibilityElement(children: .combine)
@@ -197,11 +197,11 @@ struct ActivityDetailSections: View {
           ProgramThumbnail(program: activity.program, size: 44)
           VStack(alignment: .leading, spacing: 2) {
             Text(activity.program.name)
-              .font(.dearby(.innerTitle))
+              .dearbyText(.innerTitle)
               .foregroundStyle(Color(.textPrimary))
             if let hostName = activity.program.hostName {
               Text(hostName)
-                .font(.dearby(.caption))
+                .dearbyText(.caption)
                 .foregroundStyle(Color(.textSecondary))
             }
           }
@@ -232,7 +232,7 @@ struct ActivityDetailSections: View {
           if let picked {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
               if groups.count > 1 { groupLabel(group) }
-              Text(picked.name).font(.dearby(.body)).foregroundStyle(Color(.textPrimary))
+              Text(picked.name).dearbyText(.body).foregroundStyle(Color(.textPrimary))
             }
             .accessibilityElement(children: .combine)
           } else {
@@ -252,7 +252,7 @@ struct ActivityDetailSections: View {
 
   private func groupLabel(_ group: ActivityTrackGroup<ActivityTrack>) -> some View {
     Label(group.name, systemImage: ActivityLabels.trackSymbol(group.icon))
-      .font(.dearby(.controlLabel))
+      .dearbyText(.controlLabel)
       .foregroundStyle(Color(.textPrimary))
   }
 
@@ -284,11 +284,11 @@ struct ActivityDetailSections: View {
   private func labeled(_ label: String, _ value: String, pending: [String]) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: 10) {
       Text(label)
-        .font(.dearby(.controlLabel))
+        .dearbyText(.controlLabel)
         .foregroundStyle(Color(.textPrimary))
       if pending.isEmpty {
         Text(value)
-          .font(.dearby(.body))
+          .dearbyText(.body)
           .foregroundStyle(Color(.textSecondary))
       } else {
         pendingRow(pending)
@@ -303,7 +303,7 @@ struct ActivityDetailSections: View {
   private func pendingRow(_ names: [String], what: String = "볼 수 있어요") -> some View {
     HStack(alignment: .firstTextBaseline, spacing: 6) {
       Text(ActivityChoices.chooseText(names, what: what))
-        .font(.dearby(.caption))
+        .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))
       ActivityTrackChooseButton(picker: picker)
     }
@@ -312,7 +312,7 @@ struct ActivityDetailSections: View {
   /// 카드 안 소제목(선발 과정 · 활동 일정 · 필수 · 우대)
   private func subtitle(_ title: String) -> some View {
     Text(title)
-      .font(.dearby(.innerTitle))
+      .dearbyText(.innerTitle)
       .foregroundStyle(Color(.textPrimary))
       .accessibilityAddTraits(.isHeader)
       .listRowSeparator(.hidden, edges: .bottom)
@@ -320,7 +320,7 @@ struct ActivityDetailSections: View {
 
   private func sectionHeader(_ title: String) -> some View {
     Text(title)
-      .font(.dearby(.headline))
+      .dearbyText(.headline)
       .foregroundStyle(Color(.textPrimary))
       .textCase(nil)
   }

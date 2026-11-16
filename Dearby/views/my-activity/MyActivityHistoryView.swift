@@ -15,38 +15,42 @@ struct MyActivityHistoryView: View {
     let groups = MyActivityLabels.groupByDate(store.items)
     ScrollViewReader { proxy in
       List {
-        switch store.status {
-        case .loaded where groups.isEmpty:
-          Section {
-            DearbyEmptyLine(text: "아직 담은 활동이 없어요", systemImage: "person.crop.rectangle.stack")
-          }
-        case .loaded:
-          ForEach(groups) { group in
+        Group {
+          switch store.status {
+          case .loaded where groups.isEmpty:
             Section {
-              MyActivityDayHeader(day: group.day, today: today).id(group.id)
-              ForEach(group.items) { item in
-                NavigationLink(value: ActivityDestination(item.activity)) {
-                  MyActivityRow(item: item)
+              DearbyEmptyLine(text: "아직 담은 활동이 없어요", systemImage: "person.crop.rectangle.stack")
+            }
+          case .loaded:
+            ForEach(groups) { group in
+              Section {
+                MyActivityDayHeader(day: group.day, today: today).id(group.id)
+                ForEach(group.items) { item in
+                  NavigationLink(value: ActivityDestination(item.activity)) {
+                    MyActivityRow(item: item)
+                  }
+                  .listRowInsets(.dearbyRow)
+                  .onAppear { model.rowAppeared(in: group.id) }
+                  .onDisappear { model.rowDisappeared(in: group.id) }
                 }
-                .listRowInsets(.dearbyRow)
-                .onAppear { model.rowAppeared(in: group.id) }
-                .onDisappear { model.rowDisappeared(in: group.id) }
+              }
+            }
+          case .failed:
+            Section {
+              DearbyFailureRow(message: store.failureMessage ?? "", centered: true) {
+                Task { await store.load(using: session) }
+              }
+            }
+          case .idle, .loading:
+            Section {
+              ForEach(0..<3, id: \.self) { index in
+                ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
               }
             }
           }
-        case .failed:
-          Section {
-            DearbyFailureRow(message: store.failureMessage ?? "", centered: true) {
-              Task { await store.load(using: session) }
-            }
-          }
-        case .idle, .loading:
-          Section {
-            ForEach(0..<3, id: \.self) { index in
-              ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
-            }
-          }
         }
+        // 줄의 면도 화면 바탕색이다(시스템 기본은 다크에서 순검정이라 바탕과 어긋난다)
+        .dearbyRowSurface()
       }
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
@@ -95,7 +99,7 @@ private struct MyActivityDayHeader: View {
     let remaining = today.days(until: day)
     HStack(alignment: .firstTextBaseline, spacing: 8) {
       Text(day.text(.full, today: today))
-        .font(.dearby(.headline))
+        .dearbyText(.headline)
         .foregroundStyle(Color(.textPrimary))
       if remaining >= 0 {
         Text(remaining == 0 ? "D-DAY" : "D-\(remaining)")
@@ -131,7 +135,7 @@ private struct MyActivityTopDate: View {
       } label: {
         HStack(spacing: 6) {
           Text(day.text(.dated, today: today))
-            .font(.dearby(.section))
+            .dearbyText(.section)
             .foregroundStyle(Color(.textPrimary))
           Image(systemName: "chevron.down")
             .font(.footnote.weight(.bold))

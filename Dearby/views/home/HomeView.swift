@@ -67,15 +67,19 @@ struct HomeView: View {
   private var content: some View {
     let today = CalendarDay.today()
     return List {
-      queueEntry
-      mySections
-      feedSections(
-        title: "지원할 수 있는 활동", sub: "마감이 가까운 순", empty: "아직 모집 중인 활동이 없어요", icon: "tray",
-        store: open, items: open.items, today: today)
-      feedSections(
-        title: "모집 예정인 활동", sub: "시작이 가까운 순", empty: "아직 모집 예정인 활동이 없어요",
-        icon: "calendar.badge.clock",
-        store: upcoming, items: upcomingItems, today: today)
+      Group {
+        queueEntry
+        mySections
+        feedSections(
+          title: "지원할 수 있는 활동", sub: "마감이 가까운 순", empty: "아직 모집 중인 활동이 없어요", icon: "tray",
+          store: open, items: open.items, today: today)
+        feedSections(
+          title: "모집 예정인 활동", sub: "시작이 가까운 순", empty: "아직 모집 예정인 활동이 없어요",
+          icon: "calendar.badge.clock",
+          store: upcoming, items: upcomingItems, today: today)
+      }
+      // 줄의 면도 화면 바탕색이다(시스템 기본은 다크에서 순검정이라 바탕과 어긋난다)
+      .dearbyRowSurface()
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)

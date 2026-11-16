@@ -45,7 +45,7 @@ struct OrganizationPickerView: View {
             } label: {
               DearbyGroupRow(minHeight: 48) {
                 Label("'\(model.trimmedQuery)' 이름으로 넣기", systemImage: "plus.circle")
-                  .font(.dearby(.body))
+                  .dearbyText(.body)
                   .foregroundStyle(Color.accentColor)
                   .lineLimit(1)
               } trailing: {
@@ -58,7 +58,7 @@ struct OrganizationPickerView: View {
         }
         if case .failed(let message) = model.status {
           Text(message)
-            .font(.dearby(.body))
+            .dearbyText(.body)
             .foregroundStyle(Color(.danger))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
@@ -97,7 +97,7 @@ private struct OrganizationResultRow: View {
         VStack(alignment: .leading, spacing: 1) {
           HStack(spacing: 6) {
             Text(item.name)
-              .font(.dearby(.innerTitle))
+              .dearbyText(.innerTitle)
               .foregroundStyle(Color(.textPrimary))
               .lineLimit(1)
             if item.isBusinessGroup {
@@ -112,7 +112,7 @@ private struct OrganizationResultRow: View {
           }
           if let subtitle = item.subtitle {
             Text(subtitle)
-              .font(.dearby(.caption))
+              .dearbyText(.caption)
               .foregroundStyle(Color(.textSecondary))
               .lineLimit(1)
           }

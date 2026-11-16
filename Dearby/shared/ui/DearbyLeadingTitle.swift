@@ -10,7 +10,7 @@ extension View {
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Text(title)
-            .font(.dearby(.title))
+            .dearbyText(.title)
             // 툴바에 이 제목만 있으면 폭을 덜 받아 "…"로 줄어든다
             .fixedSize()
             .accessibilityAddTraits(.isHeader)

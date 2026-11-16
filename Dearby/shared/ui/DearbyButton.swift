@@ -1,0 +1,130 @@
+import SwiftUI
+
+/// 채움이 있는 버튼의 모양(웹 디자인 시스템 Button). 화면마다 `.borderedProminent`에 색을 따로 주지 않고 이것 하나를 쓴다:
+/// 청록 채움은 라이트 · 다크 모두 `TealFill`(#007F80) + 흰 글자다.
+/// 면을 직접 칠해 시스템 버튼 강조를 쓸 수 없어서 눌린 동안은 흐리게 한다(로그인 버튼과 같다). 꺼진 버튼은 50%
+struct DearbyButtonStyle: ButtonStyle {
+  enum Kind {
+    /// 청록 채움 + 흰 글자. 라이트에서만 청록 그림자가 붙는다
+    case primary
+    /// 민트 채움 + 민트 위 청록 글자(`MintForeground`)
+    case mint
+    /// 화면 바탕 + 글자색, 카드와 같은 그림자(다크는 가는 테두리)
+    case outline
+  }
+
+  enum Size {
+    /// 높이 52, 모서리 14, 17/600: 고정 CTA
+    case large
+    /// 높이 44, 모서리 12, 15/600
+    case regular
+    /// 높이 32 캡슐(모서리를 높이보다 크게 줘서 큰 글씨에서도 캡슐이다), 13/600. 누르는 자리는 위아래로 44까지 넓힌다
+    case small
+  }
+
+  var kind = Kind.primary
+  var size = Size.regular
+  /// 놓인 자리의 폭을 채운다
+  var fillsWidth = false
+  @Environment(\.isEnabled) private var isEnabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+    configuration.label
+      .dearbyText(textStyle)
+      .foregroundStyle(foreground)
+      .lineLimit(1)
+      .minimumScaleFactor(0.8)
+      .padding(.horizontal, horizontalPadding)
+      .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: height)
+      .background {
+        // 그림자는 면에만 붙인다(글자에는 붙지 않게)
+        shape
+          .fill(fill)
+          .shadow(color: shadow.color, radius: shadow.radius, y: shadow.y)
+      }
+      .overlay {
+        if kind != .primary { shape.strokeBorder(Color(.cardBorder), lineWidth: 0.5) }
+      }
+      .frame(minHeight: 44)
+      .contentShape(.rect)
+      .opacity(configuration.isPressed ? 0.6 : isEnabled ? 1 : 0.5)
+  }
+
+  private var textStyle: DearbyTextStyle {
+    switch size {
+    case .large: .headline
+    case .regular: .innerTitle
+    case .small: .controlLabel
+    }
+  }
+
+  private var height: CGFloat {
+    switch size {
+    case .large: 52
+    case .regular: 44
+    case .small: 32
+    }
+  }
+
+  private var cornerRadius: CGFloat {
+    switch size {
+    case .large: DearbyRadius.cta
+    case .regular: DearbyRadius.control
+    case .small: 100
+    }
+  }
+
+  private var horizontalPadding: CGFloat {
+    switch size {
+    case .large: fillsWidth ? 12 : 24
+    case .regular: fillsWidth ? 12 : 18
+    case .small: 14
+    }
+  }
+
+  private var fill: Color {
+    switch kind {
+    case .primary: Color(.tealFill)
+    case .mint: Color(.mintSolid)
+    case .outline: Color(.screenBackground)
+    }
+  }
+
+  private var foreground: Color {
+    switch kind {
+    case .primary: .white
+    case .mint: Color(.mintForeground)
+    case .outline: Color(.textPrimary)
+    }
+  }
+
+  private var shadow: (color: Color, radius: CGFloat, y: CGFloat) {
+    switch kind {
+    case .primary: (Color(.primaryShadow), 8, 4)
+    case .mint, .outline: (Color(.cardShadow), 7, 2)
+    }
+  }
+}
+
+extension ButtonStyle where Self == DearbyButtonStyle {
+  /// `Button("다시 불러오기") { … }.buttonStyle(.dearby())`처럼 쓴다
+  static func dearby(
+    _ kind: DearbyButtonStyle.Kind = .primary, size: DearbyButtonStyle.Size = .regular,
+    fillsWidth: Bool = false
+  ) -> DearbyButtonStyle {
+    DearbyButtonStyle(kind: kind, size: size, fillsWidth: fillsWidth)
+  }
+}
+
+#Preview {
+  VStack(spacing: 16) {
+    Button("신청하러 가기") {}.buttonStyle(.dearby(size: .large, fillsWidth: true))
+    Button("다시 불러오기") {}.buttonStyle(.dearby())
+    Button("건너뛰기") {}.buttonStyle(.dearby(.outline))
+    Button("다시 시도") {}.buttonStyle(.dearby(.mint, size: .small))
+    Button("꺼진 버튼") {}.buttonStyle(.dearby()).disabled(true)
+  }
+  .padding(DearbyMetrics.screenHorizontal)
+  .background(Color(.screenBackground))
+}

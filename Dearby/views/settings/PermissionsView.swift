@@ -9,8 +9,8 @@ struct PermissionsView: View {
   @State private var status = EKEventStore.authorizationStatus(for: .event)
 
   var body: some View {
-    List {
-      Section {
+    ScrollView {
+      DearbyGroupSection {
         if status == .notDetermined {
           // 앱이 아직 묻지 않아 시스템 설정에 이 앱의 캘린더 항목이 없다
           SettingsRow(title: "캘린더 접근", systemImage: "calendar", value: statusText)
@@ -21,12 +21,13 @@ struct PermissionsView: View {
             SettingsRow(
               title: "캘린더 접근", systemImage: "calendar", value: statusText, isExternal: true)
           }
+          .buttonStyle(.plain)
           .accessibilityHint("시스템 설정을 엽니다")
         }
       }
-      .dearbyRowSurface()
+      .padding(.horizontal, DearbyMetrics.screenHorizontal)
     }
-    .dearbyInsetList()
+    .background(Color(.screenBackground))
     .dearbyLeadingTitle("권한")
     .toolbarVisibility(.hidden, for: .tabBar)
     // 설정 앱에서 바꾸고 돌아오면 다시 읽는다

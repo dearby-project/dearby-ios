@@ -22,7 +22,7 @@ struct ProfileEditView: View {
           Label("프로필을 불러오지 못했어요", systemImage: "person.crop.circle")
         } actions: {
           Button("다시 불러오기") { Task { await profile.load() } }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.dearby())
         }
       case .missing:
         ContentUnavailableView("프로필이 없어요", systemImage: "person.crop.circle")
@@ -231,7 +231,7 @@ private struct ProfileEditForm: View {
     HStack(spacing: 12) {
       VStack(alignment: .leading, spacing: 2) {
         Text(label)
-          .font(.dearby(.caption))
+          .dearbyText(.caption)
           .foregroundStyle(Color(.textSecondary))
           .accessibilityHidden(true)
         field()

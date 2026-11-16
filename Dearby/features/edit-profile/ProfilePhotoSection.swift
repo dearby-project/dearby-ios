@@ -26,7 +26,7 @@ struct ProfilePhotoSection: View {
           Button {
             if hasPhoto { isChoosing = true } else { isPicking = true }
           } label: {
-            Text("사진 바꾸기").font(.dearby(.innerTitle))
+            Text("사진 바꾸기").dearbyText(.innerTitle)
           }
           .buttonStyle(.borderless)
         }

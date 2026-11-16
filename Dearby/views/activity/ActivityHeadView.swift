@@ -17,7 +17,7 @@ struct ActivityHeadView: View {
       VStack(alignment: .leading, spacing: 4) {
         if let kind = ProgramKind.label(for: head.program.kind) {
           Label(kind, systemImage: ProgramKind.symbol(for: head.program.kind))
-            .font(.dearby(.caption))
+            .dearbyText(.caption)
             .foregroundStyle(Color(.textSecondary))
         }
         Button(action: openProgram) {
@@ -26,14 +26,14 @@ struct ActivityHeadView: View {
             Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
               .accessibilityHidden(true)
           }
-          .font(.dearby(.caption))
+          .dearbyText(.caption)
           .foregroundStyle(Color(.textSecondary))
           .contentShape(.rect)
         }
         .buttonStyle(.borderless)
         .accessibilityHint("프로그램 화면 열기")
         Text(head.name)
-          .font(.dearby(.title))
+          .dearbyText(.title)
           .foregroundStyle(Color(.textPrimary))
           .accessibilityAddTraits(.isHeader)
         if !trackPicker.groups.isEmpty {
@@ -64,7 +64,7 @@ struct ActivityHeadView: View {
         Image(systemName: "chevron.down").font(.caption.weight(.semibold))
           .accessibilityHidden(true)
       }
-      .font(.dearby(.innerTitle))
+      .dearbyText(.innerTitle)
       .foregroundStyle(Color.accentColor)
       .contentShape(.rect)
     }
@@ -83,7 +83,7 @@ struct ActivityHeadView: View {
       ? ActivityLabels.placeLine(head.place) : ActivityChoices.chooseText(head.placePending)
   }
 
-  /// 남은 시간 캡슐(분 단위로 바뀐다)과 모집 상태 배지. 둘 다 없으면 줄 자체를 그리지 않는다
+  /// 남은 시간 캡슐(분 단위로 바뀐다, 청록 채움)과 모집 상태 배지(웹과 같게 선 배지). 둘 다 없으면 줄 자체를 그리지 않는다
   @ViewBuilder
   private var badges: some View {
     if let badge = ActivityLabels.statusBadge(head.status) {
@@ -92,21 +92,11 @@ struct ActivityHeadView: View {
           if let countdown = ActivityLabels.countdown(
             status: head.status, recruitment: head.recruitment, now: context.date)
           {
-            Text(countdown.text)
-              .font(.dearby(.badge))
-              .foregroundStyle(.white)
-              .padding(.horizontal, 10)
-              .padding(.vertical, 4)
-              .background(Color(.tealFill), in: .capsule)
+            DearbyBadge(countdown.text)
               .accessibilityLabel(countdown.spoken)
           }
         }
-        Text(badge)
-          .font(.dearby(.badge))
-          .foregroundStyle(Color.accentColor)
-          .padding(.horizontal, 10)
-          .padding(.vertical, 4)
-          .background(Color(.tealSoft), in: .capsule)
+        DearbyBadge(badge, kind: .muted)
       }
     }
   }

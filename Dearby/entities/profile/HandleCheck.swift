@@ -38,12 +38,14 @@ struct HandleFieldSection: View {
         if fixed != value { handle = fixed }
       }
       .task(id: handle) { await runCheck() }
+      .dearbyFieldRow()
     } header: {
       Text("핸들")
     } footer: {
       Text(note)
         .foregroundStyle(noteIsProblem ? Color(.danger) : Color(.textSecondary))
     }
+    .dearbyRowSurface()
   }
 
   private var note: String {

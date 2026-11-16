@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 직업 화면류의 묶음(시안): 화면 바탕과 같은 면에 1pt 선, 모서리 12, 줄 사이는 0.5pt 선.
+/// 목록 묶음(웹 디자인 시스템 ListGroup): 회색 채움 없이 화면 바탕과 같은 면에 1pt 선, 모서리 12, 줄 사이는 0.5pt 선.
 /// 줄은 `DearbyGroupRow`처럼 폭을 채우는 뷰를 그대로 넣는다. 누르는 줄은 부르는 쪽이 `Button`으로 감싼다
 struct DearbyGroup<Content: View>: View {
   @ViewBuilder let content: Content
@@ -24,6 +24,25 @@ struct DearbyGroup<Content: View>: View {
   }
 }
 
+/// 제목(있으면)과 묶음 하나. 앞 묶음과 20 떨어진다(제목이 있으면 제목의 위 여백이 그 간격이다)
+struct DearbyGroupSection<Content: View>: View {
+  var title: String?
+  @ViewBuilder let content: Content
+
+  init(_ title: String? = nil, @ViewBuilder content: () -> Content) {
+    self.title = title
+    self.content = content()
+  }
+
+  var body: some View {
+    VStack(spacing: 0) {
+      if let title { DearbyGroupTitle(title) }
+      DearbyGroup { content }
+        .padding(.top, title == nil ? 20 : 0)
+    }
+  }
+}
+
 /// 묶음 위의 작은 제목(13pt, 보조 색)
 struct DearbyGroupTitle: View {
   let title: String
@@ -34,10 +53,10 @@ struct DearbyGroupTitle: View {
 
   var body: some View {
     Text(title)
-      .font(.dearby(.caption))
+      .dearbyText(.caption)
       .foregroundStyle(Color(.textSecondary))
       .padding(.horizontal, 16)
-      .padding(.top, 22)
+      .padding(.top, 20)
       .padding(.bottom, 6)
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityAddTraits(.isHeader)
@@ -54,7 +73,7 @@ struct DearbyChevron: View {
   }
 }
 
-/// 묶음 안 줄의 틀: 왼쪽 내용 + 오른쪽 내용, 최소 높이 48(`minHeight`로 바꾼다), 좌우 14
+/// 묶음 안 줄의 틀: 왼쪽 내용 + 오른쪽 내용, 최소 높이 48(`minHeight`로 바꾼다), 좌우 16
 struct DearbyGroupRow<Leading: View, Trailing: View>: View {
   var minHeight: CGFloat = 48
   @ViewBuilder let leading: Leading
@@ -65,7 +84,7 @@ struct DearbyGroupRow<Leading: View, Trailing: View>: View {
       leading.frame(maxWidth: .infinity, alignment: .leading)
       trailing
     }
-    .padding(.horizontal, 14)
+    .padding(.horizontal, 16)
     .frame(minHeight: minHeight)
     .contentShape(.rect)
   }
@@ -79,13 +98,13 @@ struct DearbyValueRow: View {
   var body: some View {
     DearbyGroupRow {
       Text(title)
-        .font(.dearby(.body))
+        .dearbyText(.bodyLarge)
         .foregroundStyle(Color(.textPrimary))
         .lineLimit(1)
     } trailing: {
       if let value {
         Text(value)
-          .font(.dearby(.body))
+          .dearbyText(.body)
           .foregroundStyle(Color(.textSecondary))
           .lineLimit(1)
       }
@@ -103,7 +122,7 @@ struct DearbyAddRow: View {
   var body: some View {
     DearbyGroupRow {
       Label(title, systemImage: "plus.circle")
-        .font(.dearby(.body))
+        .dearbyText(.bodyLarge)
         .foregroundStyle(Color.accentColor)
         .lineLimit(1)
     } trailing: {
@@ -129,7 +148,7 @@ struct DearbyTitledRow: View {
           .truncationMode(.middle)
         if let detail {
           Text(detail)
-            .font(.dearby(.caption))
+            .dearbyText(.caption)
             .foregroundStyle(Color(.textSecondary))
             .lineLimit(1)
         }

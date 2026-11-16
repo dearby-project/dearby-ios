@@ -45,9 +45,9 @@ struct ProjectRow: View {
   var body: some View {
     HStack(spacing: 10) {
       VStack(alignment: .leading, spacing: 2) {
-        Text(project.name).font(.dearby(.innerTitle)).lineLimit(1)
+        Text(project.name).dearbyText(.innerTitle).lineLimit(1)
         Text(ProjectLabels.period(from: project.from, to: project.to))
-          .font(.dearby(.caption))
+          .dearbyText(.caption)
           .foregroundStyle(Color(.textSecondary))
       }
       Spacer(minLength: 0)
@@ -62,7 +62,7 @@ struct ProjectRow: View {
         } icon: {
           Image(.logoGitHub).resizable().scaledToFit().frame(width: 13, height: 13)
         }
-        .font(.dearby(.caption))
+        .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))
         .accessibilityLabel("GitHub 저장소 \(project.gitHubRepositories.count)개")
       }

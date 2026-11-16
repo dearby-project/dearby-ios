@@ -48,6 +48,7 @@ struct ProfileEntrySheet: View {
             }
             field
           }
+          .dearbyFieldRow()
         }
       } header: {
         Text(kind.label)
