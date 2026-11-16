@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// 받은 명함 목록(연락처함, `GET /v1/received-cards`). 명함 탭이 하나 가지고 목록과 상세가 함께 쓴다.
+/// 받은 명함 목록(연락처함, `GET /v1/received-cards`). 앱에 하나 있고 QR 탭 · 연락처 탭 · 상세가 함께 쓴다.
 /// 서버 순서(처음 만난 때가 최근인 순)를 그대로 쓰고 쪽 나누기는 없다
 @Observable
 final class ReceivedCardsStore {

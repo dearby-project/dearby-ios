@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 내 프로필 탭의 루트(시안 ㉗-a): 프로필 머리(이름 · 핸들 · 직업 · 소개 · 가입 시기 · 연락처 · SNS 로고 줄) → 이메일 · 전화 →
-/// 분할 전환 `활동 | 프로젝트`(처음은 활동: 참여 중 · 지난 활동 섹션, 서버 `GET /v1/profiles/me/activities`). 우상단 `수정`은 프로필 수정, 톱니는 설정(로그아웃 포함)으로 간다. 로그아웃 상태면 로그인, 프로필이 아직 없으면 프로필 만들기, 불러오지 못했으면 다시 불러오기를 보인다.
+/// `내 명함` 줄(명함 관리) → 분할 전환 `활동 | 프로젝트`(처음은 활동: 참여 중 · 지난 활동 섹션, 서버 `GET /v1/profiles/me/activities`). 우상단 `수정`은 프로필 수정, 톱니는 설정(로그아웃 포함)으로 간다. 로그아웃 상태면 로그인, 프로필이 아직 없으면 프로필 만들기, 불러오지 못했으면 다시 불러오기를 보인다.
 /// 아래로 당겨 프로필 · 활동 · 프로젝트를 다시 불러온다. 분할 전환의 `팔로우`는 서버 API가 생기면 더한다(#23).
 struct MyProfileView: View {
   @Environment(SessionStore.self) private var session
@@ -37,6 +37,7 @@ struct MyProfileView: View {
       .dearbyToast($toast)
       // 활동 탭의 행이 활동 상세로 가고, 거기서 프로그램 · 조직 화면으로 이어진다
       .dearbyDetailDestinations()
+      .dearbyCardDestinations()
       .toolbar {
         if session.userID != nil {
           // 화면 액션(수정)은 늘 같은 자리인 설정 왼쪽에 따로 묶는다(시안 ㉗-a)
@@ -101,6 +102,18 @@ struct MyProfileView: View {
         case .loaded(let me):
           ProfileHeaderSection(profile: me, joinedAt: me.joinedAt)
           ProfileContactSection(rows: ProfileLinks.contactRows(me.contacts), toast: $toast)
+          // 내 명함 관리(QR 탭 오른쪽 위의 "내 명함"과 같은 화면, 계약 02 "QR 교환")
+          Section {
+            NavigationLink(value: CardsRoute.myCards) {
+              // 위 이메일 · 전화 줄과 같은 아이콘 열
+              Label {
+                Text("내 명함").dearbyText(.body)
+              } icon: {
+                Image(systemName: "person.crop.rectangle")
+                  .foregroundStyle(Color.accentColor)
+              }
+            }
+          }
           Section {
             Picker("보기", selection: $tab) {
               ForEach(ProfileTab.allCases, id: \.self) { Text($0.rawValue) }
@@ -148,4 +161,6 @@ struct MyProfileView: View {
     .environment(session)
     .environment(MyProfileStore(session: session))
     .environment(ProjectsStore(session: session))
+    .environment(CardsStore(session: session))
+    .environment(ReceivedCardsStore())
 }

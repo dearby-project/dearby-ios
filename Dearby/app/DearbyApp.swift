@@ -8,6 +8,8 @@ struct DearbyApp: App {
   @State private var profile: MyProfileStore
   @State private var projects: ProjectsStore
   @State private var cards: CardsStore
+  /// 받은 명함 목록. QR 탭(찍힌 뒤 그 사람을 찾는다)과 연락처 탭이 함께 쓴다
+  @State private var received = ReceivedCardsStore()
   @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
   init() {
@@ -42,6 +44,7 @@ struct DearbyApp: App {
         .environment(profile)
         .environment(projects)
         .environment(cards)
+        .environment(received)
         .onOpenURL { url in
           // Google SDK가 돌려받는 주소는 SDK가 처리하고 나머지만 라우터로 보낸다
           if !GIDSignIn.sharedInstance.handle(url) { router.open(url) }

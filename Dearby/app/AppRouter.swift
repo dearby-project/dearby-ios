@@ -29,7 +29,9 @@ final class AppRouter {
   #if DEBUG
     var selectedTab: AppTab =
       switch DebugFixtures.value("TAB") {
-      case "cards": .cards
+      case "qr", "cards": .qr
+      case "contacts": .contacts
+      case "profile": .profile
       case "discover": .discover
       default: .home
       }
@@ -47,18 +49,20 @@ final class AppRouter {
   /// 다른 사람 프로필 시트(교환 전). 아래 화면은 `openProfile(handle:)`로 연다
   var presentedProfile: ProfileTarget?
 
-  /// QR 교환을 열 때마다 올린다. 명함 탭이 이 값이 바뀐 것을 보고 탭의 첫 화면 · 내 QR로 돌아간다
+  /// QR 교환을 열 때마다 올린다. QR 탭이 이 값이 바뀐 것을 보고 탭의 첫 화면 · 내 QR로 돌아간다
   var qrExchangeRequest = 0
+  /// 연락처 탭에서 열 받은 명함(QR 탭에서 받았거나 "받은 명함 보기"를 눌렀다). 연락처 탭이 읽고 비운다
+  var receivedRequest: ReceivedCardRequest?
 
   /// 링크로 연 상세 화면(시트)
   var presentedDetail: LinkedDetail?
-  /// 링크(`/x#<코드>`)로 받은 명함 교환 코드. 명함 탭이 받아 확인 시트를 띄우고 비운다.
-  /// 로그아웃 상태면 로그인한 뒤, 프로필이 없으면 프로필을 만든 뒤에 명함 탭이 읽는다
+  /// 링크(`/x#<코드>`)로 받은 명함 교환 코드. QR 탭이 받아 바로 받고 비운다.
+  /// 로그아웃 상태면 로그인한 뒤, 프로필이 없으면 프로필을 만든 뒤에 QR 탭이 읽는다
   var incomingExchange: IncomingExchange?
   /// 링크(`/claim#<코드>`)로 받은 게스트 이관 코드. 메모리에만 둔다(로그 · 주소 · 저장소에 남기지 않는다).
   /// 루트가 로그인과 프로필 만들기를 거친 뒤 `POST /v1/guest/claims`로 옮기고 비운다
   var incomingClaim: IncomingClaim?
-  /// 옮기기의 진행과 결과. 명함 탭이 토스트로 보이고 받은 명함 목록을 새로 읽는다
+  /// 옮기기의 진행과 결과. 연락처 탭이 토스트로 보이고 받은 명함 목록을 새로 읽는다
   var claimNotice: ClaimNotice?
 
   /// 방금 연 주소(같은 주소가 `onOpenURL`과 장면 대리자 두 길로 함께 오면 한 번만 연다)
@@ -83,7 +87,7 @@ final class AppRouter {
     case .tab(let tab): selectedTab = tab
     case .exchange(let code):
       incomingExchange = IncomingExchange(code: code)
-      selectedTab = .cards
+      selectedTab = .qr
     case .claim(let code): incomingClaim = IncomingClaim(code: code)
     case .activity(let id): presentedDetail = .activity(id)
     case .program(let id): presentedDetail = .program(id)
@@ -91,6 +95,19 @@ final class AppRouter {
     case .profile(let handle): openProfile(handle: handle)
     }
   }
+
+  /// 받은 명함 상세를 연락처 탭에서 연다. `card`는 방금 받은 명함이다(상세가 받는 동안 먼저 보이고 받았다고 알린다)
+  func openReceived(id: String, card: ReceivedCard? = nil) {
+    receivedRequest = ReceivedCardRequest(cardID: id, exchanged: card)
+    selectedTab = .contacts
+  }
+}
+
+/// 연락처 탭에서 열 받은 명함 하나(같은 명함을 다시 열어도 새 것으로 본다)
+struct ReceivedCardRequest: Identifiable, Equatable {
+  let id = UUID()
+  let cardID: String
+  let exchanged: ReceivedCard?
 }
 
 /// 링크로 받은 게스트 이관 코드 하나(같은 코드를 다시 받아도 새 것으로 본다)
@@ -99,7 +116,7 @@ struct IncomingClaim: Identifiable, Equatable {
   let code: String
 }
 
-/// 받아 둔 명함 옮기기의 진행과 결과(명함 탭이 읽는다)
+/// 받아 둔 명함 옮기기의 진행과 결과(연락처 탭이 읽는다)
 struct ClaimNotice: Identifiable, Equatable {
   let id = UUID()
   /// 토스트 글. nil이면 토스트 없이 목록만 새로 읽는다(옮길 것이 0장)

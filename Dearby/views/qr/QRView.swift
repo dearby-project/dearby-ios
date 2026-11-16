@@ -1,33 +1,25 @@
 import SwiftUI
 
-/// 명함 탭 안에서 가는 화면
-enum CardsRoute: Hashable {
-  /// 받은 명함 상세(건넨 기록의 id)
-  case received(String)
-  case myCards
-  case editCard(ProfileCard)
-  case newCard
-}
-
-/// 명함 탭의 루트(계약 02 "QR 교환", 05 "명함"): 탭을 열면 내 QR이 먼저 나오고 그 아래에 받은 명함(연락처함)이 이어진다.
-/// 맨 위 분할 전환으로 `내 QR | 찍기`를 바꾸고, 우상단 `내 명함`은 명함 관리로 간다.
+/// QR 탭의 루트(계약 02 "QR 교환"): 탭을 열면 내 QR이 먼저 나온다. 맨 위 분할 전환으로 `내 QR | 찍기`를 바꾸고,
+/// 우상단 `내 명함`은 명함 관리로 간다. 받은 명함은 연락처 탭에 있고, 찍어서 받거나 `받은 명함 보기`를 누르면 연락처 탭의 상세로 간다.
 /// * 코드는 QR이 보이는 동안에만 만든다: 이 탭이 골라져 있고, 탭의 첫 화면이고, `내 QR`이고, 앱이 앞에 있을 때. 그 밖에는 안 쓴 코드를 끈다
 /// * QR이 보이는 동안 화면 밝기를 올리고 보이지 않게 되면 되돌린다
 /// * 로그아웃 상태면 로그인, 프로필이 아직 없으면 프로필 만들기, 불러오지 못했으면 다시 불러오기를 보인다(내 프로필 탭과 같다)
-struct CardsView: View {
+struct QRView: View {
   /// 탭 막대에서 이 탭이 골라져 있다
   var isSelected = true
 
+  @Environment(AppRouter.self) private var router
   @Environment(SessionStore.self) private var session
   @Environment(MyProfileStore.self) private var profile
   @Environment(CardsStore.self) private var cards
+  @Environment(ReceivedCardsStore.self) private var received
   @Environment(\.openLogin) private var openLogin
   @Environment(\.openCreateProfile) private var openCreateProfile
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.qrExchangeRequest) private var qrExchangeRequest
   @Environment(\.incomingExchange) private var incomingExchange
   @Environment(\.consumeIncomingExchange) private var consumeIncomingExchange
-  @Environment(\.claimNotice) private var claimNotice
 
   @State private var path: [CardsRoute] = []
   #if DEBUG
@@ -37,11 +29,8 @@ struct CardsView: View {
   #endif
   @State private var qr = MyQRModel()
   @State private var scan = ScanModel()
-  @State private var received = ReceivedCardsStore()
-  @State private var sheet: CardsSheet?
+  @State private var sheet: QRSheet?
   @State private var isZoomed = false
-  /// 방금 교환해 받은 명함(상세가 받는 동안 먼저 보인다)
-  @State private var exchanged: ReceivedCard?
   @State private var toast: ToastMessage?
 
   private enum Mode: String, CaseIterable {
@@ -49,7 +38,7 @@ struct CardsView: View {
     case scan = "찍기"
   }
 
-  private enum CardsSheet: String, Identifiable {
+  private enum QRSheet: String, Identifiable {
     case qrCard, activity
 
     var id: String { rawValue }
@@ -66,7 +55,7 @@ struct CardsView: View {
       Group {
         if session.userID == nil {
           ContentUnavailableView {
-            Label("로그인이 필요해요", systemImage: "person.crop.rectangle")
+            Label("로그인이 필요해요", systemImage: "qrcode")
           } actions: {
             Button("로그인") { openLogin() }
               .buttonStyle(.dearby())
@@ -98,7 +87,7 @@ struct CardsView: View {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(Color(.screenBackground))
-      .dearbyLeadingTitle("명함")
+      .dearbyLeadingTitle("QR")
       .dearbyToast($toast)
       .toolbar {
         if session.userID != nil, profile.status.isLoaded {
@@ -109,17 +98,16 @@ struct CardsView: View {
           }
         }
       }
-      .navigationDestination(for: CardsRoute.self) { destination($0) }
+      .dearbyCardDestinations()
     }
     .sheet(item: $sheet) { sheetContent($0) }
-    // 코드를 읽었거나 링크로 받았다: 바로 받고 받은 명함 상세로 간다(실패는 토스트와 카메라 아래 글이 알린다)
+    // 코드를 읽었거나 링크로 받았다: 바로 받고 연락처 탭의 받은 명함 상세로 간다(실패는 토스트와 카메라 아래 글이 알린다)
     .onChange(of: scan.pending) { _, pending in
       guard pending != nil else { return }
       Task {
         guard let card = await scan.receive(using: session) else { return }
         received.apply(card)
-        exchanged = card
-        path = [.received(card.id)]
+        router.openReceived(id: card.id, card: card)
       }
     }
     .fullScreenCover(isPresented: $isZoomed) {
@@ -148,28 +136,16 @@ struct CardsView: View {
       qr.reset()
       scan.reset()
     }
-    // 홈의 빠른 단추 · 앱 아이콘 바로가기: 탭의 첫 화면에서 내 QR을 보인다
+    // 앱 아이콘 바로가기: 탭의 첫 화면에서 내 QR을 보인다
     .onChange(of: qrExchangeRequest) {
       path = []
       sheet = nil
       mode = .mine
     }
-    // 링크로 받은 교환 코드: 로그인했고 프로필이 있을 때 확인 시트를 띄운다(그 전에는 로그인 · 프로필 만들기가 먼저다)
+    // 링크로 받은 교환 코드: 로그인했고 프로필이 있을 때 바로 받는다(그 전에는 로그인 · 프로필 만들기가 먼저다)
     .onChange(of: incomingKey, initial: true) { receiveIncomingExchange() }
-    // 웹에서 받아 둔 명함을 옮기는 중 · 옮긴 뒤: 탭의 첫 화면에서 알리고, 끝나면 받은 명함 목록을 새로 읽는다
-    .onChange(of: claimNotice, initial: true) { _, notice in
-      guard let notice else { return }
-      path = []
-      if let text = notice.text { toast = ToastMessage(text) }
-      if notice.isFinished { Task { await received.load(using: session) } }
-    }
     .onChange(of: cards.cards) { _, list in
       qr.sync(with: list)
-    }
-    // 로그인 · 계정 바뀜, 프로필을 방금 만들었을 때, 그리고 안쪽 화면에서 돌아올 때 다시 받는다(보이던 목록은 그대로 둔다)
-    .task(id: "\(session.userID ?? "")|\(profile.status.isLoaded)") {
-      guard profile.status.isLoaded else { return }
-      await received.load(using: session)
     }
   }
 
@@ -191,109 +167,48 @@ struct CardsView: View {
 
   // MARK: 목록
 
+  /// 목록(`List`)이 아니라 스크롤 화면이다: 카메라 미리보기가 목록 행에 있으면 목록이 다시 그려질 때 행과 함께 다시 만들어진다
   private func list(_ me: MyProfile) -> some View {
     @Bindable var scan = scan
-    return List {
-      Group {
-        Section {
-          Picker("보기", selection: $mode) {
-            ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) }
-          }
-          .pickerStyle(.segmented)
+    return ScrollView {
+      VStack(spacing: 12) {
+        Picker("보기", selection: $mode) {
+          ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) }
         }
-        .listRowInsets(.dearbyRow)
-        .listRowSeparator(.hidden)
+        .pickerStyle(.segmented)
 
-        Section {
-          switch mode {
-          case .mine:
-            MyQRPanel(
-              model: qr, name: me.name, handle: me.handle,
-              onPickCard: { sheet = .qrCard },
-              onPickActivity: { sheet = .activity },
-              onRefresh: { qr.refresh(using: session) },
-              onZoom: { isZoomed = true },
-              onOpenReceived: { path.append(.received($0)) },
-              onWithdraw: {
-                Task {
-                  if let message = await qr.withdraw(using: session) {
-                    toast = ToastMessage(message)
-                  }
+        switch mode {
+        case .mine:
+          MyQRPanel(
+            model: qr, name: me.name, handle: me.handle,
+            onPickCard: { sheet = .qrCard },
+            onPickActivity: { sheet = .activity },
+            onRefresh: { qr.refresh(using: session) },
+            onZoom: { isZoomed = true },
+            onOpenReceived: { router.openReceived(id: $0) },
+            onWithdraw: {
+              Task {
+                if let message = await qr.withdraw(using: session) {
+                  toast = ToastMessage(message)
                 }
-              })
-          case .scan:
-            ScanPanel(model: scan, isActive: isSelected && path.isEmpty)
-          }
+              }
+            })
+        case .scan:
+          ScanPanel(model: scan, isActive: isSelected && path.isEmpty)
         }
-        .listRowInsets(.dearbyRow)
-        .listRowSeparator(.hidden)
-
-        receivedSections
       }
-      // 줄의 면도 화면 바탕색이다(시스템 기본은 다크에서 순검정이라 바탕과 어긋난다)
-      .dearbyRowSurface()
+      .padding(.horizontal, DearbyMetrics.screenHorizontal)
+      .padding(.vertical, 6)
     }
-    .listStyle(.plain)
     .scrollContentBackground(.hidden)
     .dearbyToast($scan.toast)
-    .refreshable {
-      async let cardsLoaded: Void = cards.load()
-      await received.load(using: session)
-      _ = await cardsLoaded
-    }
+    .refreshable { await cards.load() }
   }
 
-  /// 받은 명함(연락처함): 처음 만난 때가 최근인 순(서버 순서)
-  @ViewBuilder
-  private var receivedSections: some View {
-    DearbySectionTitleRow(title: "받은 명함", sub: "최근에 만난 순")
-    Section {
-      switch received.status {
-      case .loaded where received.items.isEmpty:
-        DearbyEmptyLine(text: "아직 받은 명함이 없어요", systemImage: "person.crop.rectangle.stack")
-      case .loaded:
-        ForEach(received.items) { card in
-          NavigationLink(value: CardsRoute.received(card.id)) {
-            ReceivedCardRow(card: card)
-          }
-          .listRowInsets(.dearbyRow)
-        }
-      case .failed:
-        DearbyFailureRow(
-          message: received.failureMessage ?? "", retryTitle: "다시 불러오기", centered: true
-        ) {
-          Task { await received.load(using: session) }
-        }
-      case .idle, .loading:
-        ProgressView()
-          .frame(maxWidth: .infinity)
-          .listRowSeparator(.hidden)
-          .accessibilityLabel("받은 명함을 불러오는 중")
-      }
-    }
-  }
-
-  // MARK: 이동
+  // MARK: 시트
 
   @ViewBuilder
-  private func destination(_ route: CardsRoute) -> some View {
-    switch route {
-    case .received(let id):
-      ReceivedCardDetailView(
-        id: id,
-        initial: exchanged?.id == id ? exchanged : received.items.first { $0.id == id },
-        store: received, announcesReceipt: exchanged?.id == id)
-    case .myCards:
-      MyCardsView()
-    case .editCard(let card):
-      CardEditView(original: card)
-    case .newCard:
-      CardEditView(original: nil)
-    }
-  }
-
-  @ViewBuilder
-  private func sheetContent(_ sheet: CardsSheet) -> some View {
+  private func sheetContent(_ sheet: QRSheet) -> some View {
     switch sheet {
     case .qrCard:
       CardPickerSheet(
@@ -302,43 +217,6 @@ struct CardsView: View {
     case .activity:
       MetActivityPickerSheet(selectedID: qr.activity?.id) { qr.choose($0, using: session) }
     }
-  }
-}
-
-/// 받은 명함 한 줄: 사진 원 · 닉네임(받았으면 실명) · 소속 · 만난 날짜와 활동
-struct ReceivedCardRow: View {
-  let card: ReceivedCard
-
-  var body: some View {
-    HStack(spacing: 12) {
-      DearbyAvatar(
-        name: card.profile.name, imageURL: URL.web(card.profile.imageUrl), diameter: 44,
-        style: .headline)
-      VStack(alignment: .leading, spacing: 2) {
-        let name = Text(card.profile.name)
-          .font(.dearby(.innerTitle)).foregroundStyle(Color(.textPrimary))
-        let realName = Text(card.profile.realName.map { "  \($0)" } ?? "")
-          .font(.dearby(.caption)).foregroundStyle(Color(.textSecondary))
-        Text("\(name)\(realName)")
-          .lineLimit(1)
-        if let job = ProfileJobText.summary(for: card.profile) {
-          Text(job)
-            .dearbyText(.caption)
-            .foregroundStyle(Color(.textPrimary))
-            .lineLimit(1)
-        }
-        if card.givenCard != nil {
-          // 내 명함을 준 사람이다
-          DearbyBadge("명함 줌", kind: .muted, systemImage: "checkmark")
-        }
-        Text(ReceivedCardLabels.metLine(card))
-          .dearbyText(.caption)
-          .foregroundStyle(Color(.textSecondary))
-          .lineLimit(2)
-      }
-    }
-    .padding(.vertical, 2)
-    .accessibilityElement(children: .combine)
   }
 }
 
@@ -380,21 +258,13 @@ private struct QRZoomView: View {
   }
 }
 
-#Preview("받은 명함 줄") {
-  List {
-    ForEach(ReceivedCard.samples) { ReceivedCardRow(card: $0) }
-      .dearbyRowSurface()
-  }
-  .listStyle(.plain)
-  .scrollContentBackground(.hidden)
-  .background(Color(.screenBackground))
-}
-
 #Preview("로그아웃") {
   let session = SessionStore()
-  CardsView()
+  QRView()
+    .environment(AppRouter())
     .environment(session)
     .environment(MyProfileStore(session: session))
     .environment(ProjectsStore(session: session))
     .environment(CardsStore(session: session))
+    .environment(ReceivedCardsStore())
 }
