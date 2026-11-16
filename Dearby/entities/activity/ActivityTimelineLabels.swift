@@ -190,6 +190,29 @@ nonisolated enum ActivityTimelineLabels {
       .map(\.name).joined(separator: " · ")
   }
 
+  // MARK: 트랙 정원 · 가리기(서버 activity.md "트랙 설정")
+
+  /// 바꿀 수 없는 구분: 확정된 참가자에게 다른 트랙의 일정을 가린 구분(서버가 그 구분은 `trackIds`와 상관없이 내 트랙으로 계산한다).
+  /// 타임라인의 묶음에는 가리기가 실리지 않아 활동 한 건의 묶음에서 찾는다
+  static func lockedGroupIDs(_ timeline: ActivityTimeline, activity: Activity) -> Set<String> {
+    guard isConfirmed(timeline.selection), timeline.trackChoice.myTrackIds != nil else { return [] }
+    let hidden = Set(activity.trackGroups.filter(\.hideOtherTracks).map(\.id))
+    return Set(timeline.trackChoice.groups.map(\.id)).intersection(hidden)
+  }
+
+  /// 트랙 id → 정원(정원을 둔 트랙만)
+  static func capacities(_ activity: Activity) -> [String: Int] {
+    Dictionary(
+      activity.trackGroups.flatMap(\.tracks).compactMap { track in
+        track.capacity.map { (track.id, $0) }
+      }, uniquingKeysWith: { first, _ in first })
+  }
+
+  /// 트랙의 정원 글(`정원 30명`). 정원이 없으면 nil. 남은 자리는 서버가 주지 않아 쓰지 않는다
+  static func capacityText(_ capacity: Int?) -> String? {
+    capacity.map { "정원 \($0)명" }
+  }
+
   // MARK: 공통
 
   /// 일정 한 줄의 날짜 글(웹 `spanText`): 글자 날짜는 그대로, 하루 안의 시간 범위는 `14:00 ~ 16:00`. 모르면 nil

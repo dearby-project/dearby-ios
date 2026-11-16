@@ -12,9 +12,18 @@
       """
 
     static func myActivity(activityID: String) -> String? {
+      if let state = applicationState {
+        return myActivity(
+          activityID: activityID, approval: state.uppercased(), trackIDs: ["t-seoul", "t-ai"])
+      }
+      return myActivity(activityID: activityID, approval: nil, trackIDs: [])
+    }
+
+    /// `approval`이 있으면 앱 참여 신청의 기록(대기 · 승인 · 거절)이다
+    static func myActivity(activityID: String, approval: String?, trackIDs: [String]) -> String? {
       let mine = value("MINE")
       let completed = mine == "completed"
-      guard mine == "applied" || completed,
+      guard mine == "applied" || completed || approval != nil,
         let root = try? JSONSerialization.jsonObject(with: Data(discoverLines.utf8))
           as? [String: Any],
         let items = root["items"] as? [[String: Any]],
@@ -22,10 +31,22 @@
         let activityData = try? JSONSerialization.data(withJSONObject: activity),
         let activityJSON = String(data: activityData, encoding: .utf8)
       else { return nil }
+      let status =
+        switch approval {
+        case "APPROVED": "WAITING"
+        case "REJECTED": "ENDED"
+        default: completed ? "PARTICIPATING" : "SELECTING"
+        }
+      let selection =
+        switch approval {
+        case "APPROVED": "DONE"
+        case "REJECTED": "FAILED"
+        default: completed ? "DONE" : "REMAINING"
+        }
       return """
-        {"activityId": "\(activityID)", "saveType": "APPLIED", "trackIds": [],
-         "savedAt": "2026-11-02T10:00:00+09:00", "status": "\(completed ? "PARTICIPATING" : "SELECTING")",
-         "selectionStatus": "\(completed ? "DONE" : "REMAINING")",
+        {"activityId": "\(activityID)", "saveType": "APPLIED", "trackIds": [\(trackIDs.map { "\"\($0)\"" }.joined(separator: ", "))],
+         "savedAt": "2026-11-02T10:00:00+09:00", "status": "\(status)",
+         "selectionStatus": "\(selection)",
          "endReason": null, "currentStageId": \(completed ? "null" : "\"s-code\""), "next": null, "date": "2026-11-19",
          "completion": \(completed ? #"{"completedAt": "2026-11-16T16:03:37.75Z", "recordedBy": "SELF"}"# : "null"),
          "resolved": {"place": null, "eligibility": [], "preferredEligibility": [], "fee": null, "benefits": [],
@@ -44,7 +65,7 @@
               "statusOptions": [{"id": "o-code-pass", "kind": "PASSED", "label": "합격"},
                 {"id": "o-code-fail", "kind": "FAILED", "label": "불합격"}],
               "record": null}]},
-         "approvalStatus": null, "activity": \(activityJSON)}
+         "approvalStatus": \(approval.map { "\"\($0)\"" } ?? "null"), "activity": \(activityJSON)}
         """
     }
   }

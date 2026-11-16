@@ -22,36 +22,22 @@ struct ActivityTimelineSections: View {
   var body: some View {
     let choice = timeline.trackChoice
     let chosen = ActivityTimelineLabels.chosenTrackText(choice)
+    let locked = ActivityTimelineLabels.lockedGroupIDs(timeline, activity: activity)
     if choice.required, !chosen.isEmpty {
       Section {
-        Button(action: choose) {
-          HStack(spacing: 10) {
-            Image(systemName: "square.3.layers.3d")
-              .foregroundStyle(Color.accentColor)
-              .accessibilityHidden(true)
-            Text(chosen)
-              .dearbyText(.innerTitle)
-              .foregroundStyle(Color(.textPrimary))
-              .frame(maxWidth: .infinity, alignment: .leading)
-            if choice.mine, choice.myTrackIds != nil {
-              DearbyBadge("내 트랙", kind: .mint)
-            }
-            HStack(spacing: 2) {
-              Text("바꾸기")
-              DearbyChevron()
-            }
-            .dearbyText(.controlLabel)
-            .foregroundStyle(Color(.textSecondary))
+        // 호스트가 다른 트랙의 일정을 가린 구분뿐이면 확정된 참가자는 바꿀 수 없다(서버가 늘 내 트랙으로 계산한다)
+        if choice.groups.allSatisfy({ locked.contains($0.id) }) {
+          chosenTrackLine(chosen, choice: choice, canChange: false)
+        } else {
+          Button(action: choose) {
+            chosenTrackLine(chosen, choice: choice, canChange: true)
           }
-          .frame(minHeight: 44)
-          .contentShape(.rect)
+          .buttonStyle(.plain)
+          .accessibilityHint("눌러서 트랙을 바꿔요")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("트랙 \(chosen)")
-        .accessibilityHint("눌러서 트랙을 바꿔요")
-        .listRowInsets(.dearbyRow)
-        .listRowSeparator(.hidden, edges: .top)
       }
+      .listRowInsets(.dearbyRow)
+      .listRowSeparator(.hidden, edges: .top)
     }
     if !ActivityTimelineLabels.isConfirmed(timeline.selection) {
       TimelineSelectionSection(
@@ -364,5 +350,44 @@ private struct TimelineSectionHeader<Trailing: View>: View {
 extension TimelineSectionHeader where Trailing == EmptyView {
   init(title: String) {
     self.init(title: title) { EmptyView() }
+  }
+}
+
+extension ActivityTimelineSections {
+  /// 고른 트랙 줄: 트랙 이름 · `내 트랙` · `바꾸기 ›`. 바꿀 수 없으면 `바꾸기` 대신 `다른 트랙은 가려져 있어요`
+  fileprivate func chosenTrackLine(_ chosen: String, choice: TrackChoice, canChange: Bool)
+    -> some View
+  {
+    HStack(spacing: 10) {
+      Image(systemName: "square.3.layers.3d")
+        .foregroundStyle(Color.accentColor)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(chosen)
+          .dearbyText(.innerTitle)
+          .foregroundStyle(Color(.textPrimary))
+        if !canChange {
+          Text("호스트가 다른 트랙의 일정을 가렸어요")
+            .dearbyText(.caption)
+            .foregroundStyle(Color(.textSecondary))
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      if choice.mine, choice.myTrackIds != nil {
+        DearbyBadge("내 트랙", kind: .mint)
+      }
+      if canChange {
+        HStack(spacing: 2) {
+          Text("바꾸기")
+          DearbyChevron()
+        }
+        .dearbyText(.controlLabel)
+        .foregroundStyle(Color(.textSecondary))
+      }
+    }
+    .frame(minHeight: 44)
+    .contentShape(.rect)
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel("트랙 \(chosen)")
   }
 }

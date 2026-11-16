@@ -161,10 +161,26 @@ final class ActivitySaveModel {
         APIRequest(method: .put, path: path, body: body))
       if started == generation { apply(saved) }
       return true
+    } catch let error as APIError where error.code == "TRACK_FULL" {
+      // 정원이 찬 트랙으로 바꾸려 했다(서버 detail 끝에는 트랙 id가 붙어 그대로 보이지 않는다)
+      failure = ToastMessage(ApplicationText.trackFull)
+      return false
     } catch {
       failure = ToastMessage(ProfileSaveFailure.message(for: error))
       return false
     }
+  }
+
+  /// 다른 길(앱 참여 신청)이 돌려준 내 기록으로 바꾼다
+  func adopt(_ mine: MyActivity) {
+    generation += 1
+    apply(mine)
+  }
+
+  /// 기록이 지워졌다(신청 취소)
+  func forget() {
+    generation += 1
+    record = nil
   }
 
   private func apply(_ mine: MyActivity) {

@@ -223,7 +223,8 @@ struct ActivityDetailSections: View {
   // MARK: 구분
 
   /// 구분 카드(시안 ③ ③-c ③-g): 묶음이 하나면 그 이름이 카드 제목, 둘 이상이면 `구분` 아래 묶음마다 소제목.
-  /// 고르지 않은 묶음은 항목 칩, 고른 묶음은 고른 값 한 줄(카드에서 다시 고르지 않는다)
+  /// 고르지 않은 묶음은 항목 칩, 고른 묶음은 고른 값 한 줄(카드에서 다시 고르지 않는다).
+  /// 정원을 둔 트랙은 이름 뒤에 `· 정원 30명`(서버 activity.md "트랙 설정")
   @ViewBuilder
   private var trackSection: some View {
     let groups = activity.trackGroups
@@ -234,13 +235,13 @@ struct ActivityDetailSections: View {
           if let picked {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
               if groups.count > 1 { groupLabel(group) }
-              Text(picked.name).dearbyText(.body).foregroundStyle(Color(.textPrimary))
+              Text(Self.trackName(picked)).dearbyText(.body).foregroundStyle(Color(.textPrimary))
             }
             .accessibilityElement(children: .combine)
           } else {
             VStack(alignment: .leading, spacing: 8) {
               if groups.count > 1 { groupLabel(group) }
-              DearbyTagChips(names: group.tracks.map(\.name))
+              DearbyTagChips(names: group.tracks.map(Self.trackName))
             }
             .accessibilityElement(children: .combine)
           }
@@ -250,6 +251,11 @@ struct ActivityDetailSections: View {
       }
       .listRowInsets(.dearbyRow)
     }
+  }
+
+  private static func trackName(_ track: ActivityTrack) -> String {
+    ActivityTimelineLabels.capacityText(track.capacity).map { "\(track.name) · \($0)" }
+      ?? track.name
   }
 
   private func groupLabel(_ group: ActivityTrackGroup<ActivityTrack>) -> some View {

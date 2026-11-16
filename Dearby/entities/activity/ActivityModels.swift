@@ -311,7 +311,9 @@ extension JoinMode: Decodable {
 
 /// 구분 묶음. 목록(`ActivityTrackSummary`)과 상세(`ActivityTrack`)가 항목의 모양만 다르다.
 /// `label`은 분류(`TRACK` · `FIELD` · `JOB_FAMILY` · `REGION` · `CUSTOM`)이고 화면 글은 `name`이다.
-/// `icon`이 없거나 모르는 값이면 `FORK`로 그린다
+/// `icon`이 없거나 모르는 값이면 `FORK`로 그린다.
+/// `hideOtherTracks`는 "다른 트랙의 일정 가리기"(서버 activity.md "트랙 설정", V71): 켜면 확정된 참가자에게는 공통과 자기 트랙의 것만 온다.
+/// 활동 한 건에만 실리고 목록 요약 · 타임라인의 묶음에는 없어 false로 읽는다
 nonisolated struct ActivityTrackGroup<Track: Decodable & Hashable & Sendable>: Decodable, Hashable,
   Identifiable, Sendable
 {
@@ -320,6 +322,41 @@ nonisolated struct ActivityTrackGroup<Track: Decodable & Hashable & Sendable>: D
   let name: String
   let icon: String?
   let tracks: [Track]
+  let hideOtherTracks: Bool
+  /// 트랙을 정하는 방식(서버 activity.md "구분의 방식"): `APPLY`(지원할 때 고름) · `PICK`(골라 담기) · `ASSIGN`(호스트가 배정).
+  /// 빠지면 서버 기본값인 `APPLY`로 읽는다
+  let mode: String
+
+  /// 지원할 때 고르는 구분(앱 참여 신청 시트가 묻는다)
+  var isChosenOnApply: Bool { mode == "APPLY" }
+
+  init(
+    id: String, label: String, name: String, icon: String?, tracks: [Track],
+    hideOtherTracks: Bool = false, mode: String = "APPLY"
+  ) {
+    self.id = id
+    self.label = label
+    self.name = name
+    self.icon = icon
+    self.tracks = tracks
+    self.hideOtherTracks = hideOtherTracks
+    self.mode = mode
+  }
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    id = try container.decode(String.self, forKey: .id)
+    label = try container.decode(String.self, forKey: .label)
+    name = try container.decode(String.self, forKey: .name)
+    icon = try container.decodeIfPresent(String.self, forKey: .icon)
+    tracks = try container.decode([Track].self, forKey: .tracks)
+    hideOtherTracks = try container.decodeIfPresent(Bool.self, forKey: .hideOtherTracks) ?? false
+    mode = try container.decodeIfPresent(String.self, forKey: .mode) ?? "APPLY"
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case id, label, name, icon, tracks, hideOtherTracks, mode
+  }
 }
 
 /// 목록 행의 구분 항목: 이름과 그 항목이 덮어쓴 장소(덮어쓰지 않으면 nil)만
@@ -334,6 +371,9 @@ nonisolated struct ActivityTrack: Decodable, Hashable, Identifiable, Sendable {
   let id: String
   let name: String
   let overrides: ActivityTrackOverrides
+  /// 트랙별 정원("지원할 때 고름" 구분의 항목만, 서버 activity.md "트랙 설정"). 없으면 nil.
+  /// 지금 확정된 수는 오지 않아 찼는지는 신청 · 바꾸기의 409 `TRACK_FULL`로만 안다
+  let capacity: Int?
 }
 
 /// 덮어쓰기: nil이면 덮어쓰지 않는다(기본값을 따른다). 서버는 빈 값을 덮어쓰지 않는 것으로 저장해 nil이 아닌 값은 비어 있지 않다.

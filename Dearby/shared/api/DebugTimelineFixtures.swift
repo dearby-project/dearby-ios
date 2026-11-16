@@ -24,6 +24,20 @@
       }
     }
 
+    /// 활동 한 건의 구분(타임라인과 같은 id): 서울 정원 30명 · AI 과정 정원 20명, 두 구분 모두 다른 트랙의 일정 가리기.
+    /// `DEARBY_FIXTURE_TRACKS=capacity`면 가짜 활동 첫 줄(개발 부트캠프 14기)의 상세에 넣는다
+    static var detailTrackGroups: String? {
+      guard value("TRACKS") == "capacity" else { return nil }
+      return """
+        [{"id": "g-campus", "label": "REGION", "name": "캠퍼스", "icon": null, "hideOtherTracks": true,
+          "tracks": [{"id": "t-seoul", "name": "서울", "overrides": {}, "capacity": 30},
+                     {"id": "t-daejeon", "name": "대전", "overrides": {}, "capacity": null}]},
+         {"id": "g-course", "label": "TRACK", "name": "과정", "icon": null, "hideOtherTracks": true,
+          "tracks": [{"id": "t-ai", "name": "AI 과정", "overrides": {}, "capacity": 20},
+                     {"id": "t-web", "name": "웹 과정", "overrides": {}, "capacity": null}]}]
+        """
+    }
+
     private static let trackGroups = """
       [{"id": "g-campus", "label": "REGION", "name": "캠퍼스", "icon": null,
         "tracks": [{"id": "t-seoul", "name": "서울"}, {"id": "t-daejeon", "name": "대전"}]},
