@@ -1,3 +1,4 @@
+import DearbyCore
 import SwiftUI
 
 /// 활동 목록 행의 틀(시안 ① "행은 하나"): 왼쪽 열은 종류 라벨 → 64 썸네일 → (내 활동이면) 상태 글리프 줄(`DearbyStateGlyph`),
@@ -37,69 +38,45 @@ struct ActivityRowFrame<Lines: View>: View {
 /// 누르는 동작은 부르는 쪽이 `NavigationLink`로 감싼다. 화면 읽기에는 한 덩어리로 읽는다(제목 → 모집 → 장소 → 구분 → 조직 → 종류).
 /// 내 활동 행은 `MyActivityRow`가 맡는다
 struct ActivityRow: View {
-  /// 지난 활동 묶음의 행은 모집 줄 · 장소 줄 · 구분 줄 없이 `활동 종료` 줄만 둔다(시안 ⑥)
+  /// 일정 줄의 꼴. 글자는 공용 코어가 정하고 이 행은 `label` · `value` · `remaining`을 받은 그대로 놓는다
   enum Style {
+    /// 날짜 소제목 아래 목록(홈 · 전체 목록 · 프로그램 화면): `모집` · `17:00 마감`. 모집이 끝난 활동은 `활동 종료`나 `모집 마감`
     case recruiting
-    /// 날짜 소제목이 없는 목록(발견 · 검색 결과): 모집 줄 대신 남은 날을 쓴다(`모집 마감 D-3`, `모집 시작 12월 1일 (화) D-15`).
-    /// 모집이 끝난 활동은 지난 활동 모양이 된다
-    case countdown(now: Date)
-    case past(today: CalendarDay)
+    /// 날짜 소제목이 없는 목록(발견 · 검색 결과): `모집 마감` · `D-3`, `모집 시작` · `12월 1일 (화)` · `D-15`
+    case countdown
   }
 
   let activity: ActivitySummary
   var style = Style.recruiting
 
   var body: some View {
-    ActivityRowFrame(program: activity.program, name: activity.name) {
-      switch style {
-      case .recruiting:
-        if let recruitment = ActivityLabels.rowRecruitment(activity) {
-          DearbyMetaLine(systemImage: "calendar", value: recruitment)
-        }
-        placeAndTracks
-      case .countdown(let now):
-        if let schedule = ActivityLabels.rowSchedule(activity, now: now) {
+    // 남은 시간은 지금에 따라 바뀌므로 화면에 떠 있는 동안 1분마다 다시 계산한다
+    TimelineView(.everyMinute) { context in
+      let line = line(now: context.date)
+      ActivityRowFrame(program: activity.program, name: activity.name) {
+        if let line {
           DearbyMetaLine(
-            systemImage: "calendar", label: schedule.label, value: schedule.date ?? "",
-            accent: schedule.remaining)
-          placeAndTracks
-        } else if let end = ActivityLabels.pastEndLine(
-          activity, today: CalendarDay.today(now: now))
-        {
-          DearbyMetaLine(systemImage: "calendar", value: end)
+            systemImage: "calendar", label: line.label, value: line.value ?? "",
+            accent: line.remaining)
         }
-      case .past(let today):
-        if let end = ActivityLabels.pastEndLine(activity, today: today) {
-          DearbyMetaLine(systemImage: "calendar", value: end)
+        if ActivityLabels.showsPlace(with: line) {
+          if let place = ActivityLabels.rowPlace(activity) {
+            DearbyMetaLine(systemImage: "mappin", label: "장소", value: place)
+          }
+          ForEach(ActivityLabels.rowTrackLines(activity)) { line in
+            DearbyMetaLine(systemImage: line.symbol, label: line.name, value: line.values)
+          }
         }
       }
-    }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(spoken)
-  }
-}
-
-extension ActivityRow {
-  @ViewBuilder
-  fileprivate var placeAndTracks: some View {
-    if let place = ActivityLabels.rowPlace(activity) {
-      DearbyMetaLine(systemImage: "mappin", label: "장소", value: place)
-    }
-    ForEach(ActivityLabels.rowTrackLines(activity)) { line in
-      DearbyMetaLine(systemImage: line.symbol, label: line.name, value: line.values)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(ActivityLabels.rowSpoken(activity, line: line))
     }
   }
 
-  fileprivate var spoken: String {
+  private func line(now: Date) -> ScheduleLine? {
     switch style {
-    case .recruiting: ActivityLabels.rowSpoken(activity)
-    case .countdown(let now):
-      if let schedule = ActivityLabels.rowSchedule(activity, now: now) {
-        ActivityLabels.rowSpoken(activity, schedule: schedule)
-      } else {
-        ActivityLabels.pastRowSpoken(activity, today: CalendarDay.today(now: now))
-      }
-    case .past(let today): ActivityLabels.pastRowSpoken(activity, today: today)
+    case .recruiting: ActivityLabels.rowFeedLine(activity, now: now)
+    case .countdown: ActivityLabels.rowDiscoverLine(activity, now: now)
     }
   }
 }

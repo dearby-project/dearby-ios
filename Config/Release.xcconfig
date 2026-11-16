@@ -11,6 +11,9 @@ DEARBY_GITHUB_APP_CLIENT_ID =
 DEARBY_GITHUB_APP_NAME =
 // App Store 앱 id(숫자). 비어 있으면 설정의 스토어 리뷰 줄을 숨긴다(README "설정 화면")
 DEARBY_APP_STORE_ID =
+// 공용 코어(Vendor/DearbyCore)의 시뮬레이터용 라이브러리는 arm64뿐이다. 시뮬레이터 빌드에서 x86_64를 빼지 않으면
+// 기기를 정하지 않은 빌드(CI의 generic/platform=iOS Simulator)가 두 아키텍처를 모두 링크하다 실패한다(Apple 실리콘 Mac에서만 빌드한다)
+EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64
 // Debug와 같이 Config/Local.xcconfig(Git 제외)가 있으면 읽어 위 값을 덮어쓴다: 이 Mac에서 Release로 빌드해도 로그인 client id가 들어가 로그인 버튼이 보이게.
 // 그 파일에 서버 주소를 적었다면 Release도 그 주소를 쓴다(Release는 https가 아니면 시작하자마자 멈춘다)
 #include? "Local.xcconfig"

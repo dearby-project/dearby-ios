@@ -14,5 +14,8 @@ DEARBY_GITHUB_APP_NAME =
 // App Store 앱 id(숫자). 비어 있으면 설정의 스토어 리뷰 줄을 숨긴다(README "설정 화면")
 DEARBY_APP_STORE_ID =
 INFOPLIST_KEY_NSLocalNetworkUsageDescription = 개발 중인 로컬 서버에 연결하려면 로컬 네트워크 접근이 필요합니다
+// 공용 코어(Vendor/DearbyCore)의 시뮬레이터용 라이브러리는 arm64뿐이다. 시뮬레이터 빌드에서 x86_64를 빼지 않으면
+// 기기를 정하지 않은 빌드(CI의 generic/platform=iOS Simulator)가 두 아키텍처를 모두 링크하다 실패한다(Apple 실리콘 Mac에서만 빌드한다)
+EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64
 
 #include? "Local.xcconfig"

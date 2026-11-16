@@ -1,0 +1,5 @@
+# dearby-core에서 만든 파일이에요. 손으로 고치지 말고 dearby-core의 scripts/vendor.sh로 다시 만드세요.
+commit=67c9d088ad34a52ad98477d594c0c845eadd2cb4
+committed_at=2026-11-16T20:56:59+09:00
+bundle=ios
+rustc=1.100.0

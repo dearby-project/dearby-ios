@@ -230,7 +230,7 @@ struct DiscoverView: View {
         Section {
           ForEach(search.activities) { activity in
             NavigationLink(value: ActivityDestination(activity)) {
-              ActivityRow(activity: activity, style: .countdown(now: .now))
+              ActivityRow(activity: activity, style: .countdown)
             }
             .listRowInsets(.dearbyRow)
           }
@@ -331,7 +331,7 @@ private struct DiscoverLineRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       NavigationLink(value: ActivityDestination(activity)) {
-        ActivityRow(activity: activity, style: .countdown(now: .now))
+        ActivityRow(activity: activity, style: .countdown)
       }
       if let alert {
         RecruitmentAlertButton(isOn: alert, isBusy: isChangingAlert, action: onToggleAlert)

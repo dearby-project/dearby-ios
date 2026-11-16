@@ -136,7 +136,7 @@ struct ProgramDetailView: View {
       group("모집 중", ActivityLabels.groupByDay(open, status: .open), .recruiting, lastID, today)
       group(
         "모집 예정", ActivityLabels.groupByDay(upcoming, status: .upcoming), .recruiting, lastID, today)
-      group("지난 활동", ActivityLabels.groupByPastDay(past), .past(today: today), lastID, today)
+      group("지난 활동", ActivityLabels.groupByPastDay(past), .recruiting, lastID, today)
       DearbyMoreFooter(state: activities.moreState) {
         Task { await activities.retryLoadMore(using: session) }
       }
