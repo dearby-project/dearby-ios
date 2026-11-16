@@ -38,6 +38,8 @@
     case organizationRegistered
     /// 참가자 목록(`DEARBY_FIXTURE_SHARE=off|closed|empty`)
     case participants
+    /// 설정 › 차단한 사람(`DEARBY_FIXTURE_BLOCKS=empty`면 빈 목록). 받은 명함 상세의 차단하기 확인은 `received` + `DEARBY_FIXTURE_BLOCK=confirm`
+    case blockedUsers
   }
 
   nonisolated private struct TimelineFixtureList: Decodable {
@@ -187,6 +189,7 @@
             destination: ParticipantListDestination(
               activityID: "ac000000-0000-4000-8000-000000000001", selfRecorded: true))
         }
+      case .blockedUsers: NavigationStack { BlockedUsersView() }
       case .curriculum, .assignment: CurriculumPreview(showsSheet: screen == .assignment)
       case .trackSheet:
         if let timeline = fixtureTimeline {

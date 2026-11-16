@@ -6,11 +6,13 @@ import SwiftUI
 /// * 이메일 · 전화 줄은 누르면 메일 쓰기 · 전화 걸기, 길게 누르면 복사다
 /// * 받지 못한 항목은 없는 것처럼 보인다(빈칸이나 "비공개" 표시를 두지 않는다). 건넨 사람이 거둔 뒤에는 닉네임 · 만난 곳 · 메모와 공개 항목만 남는다
 /// * 만난 곳과 메모는 받은 사람의 기록이라 여기서 고친다(메모 300자, 활동은 내가 참가한 것만)
+/// * 오른쪽 위 ⋯ 메뉴에 `차단하기`(차단했으면 `차단 풀기`). 차단해도 받은 명함은 그대로 남는다(서버 block.md)
 struct ReceivedCardDetailView: View {
   let store: ReceivedCardsStore
 
   @Environment(SessionStore.self) private var session
   @Environment(CardsStore.self) private var cards
+  @Environment(BlocksStore.self) private var blocks
   @Environment(\.dismiss) private var dismiss
   @State private var model: ReceivedCardDetailModel
   @State private var sheet: DetailSheet?
@@ -18,6 +20,7 @@ struct ReceivedCardDetailView: View {
   @State private var isConfirmingWithdraw = false
   @State private var didAnnounce = false
   @State private var toast: ToastMessage?
+  @State private var blocking: BlockTarget?
 
   private enum DetailSheet: String, Identifiable {
     case memo, activity, card
@@ -69,10 +72,33 @@ struct ReceivedCardDetailView: View {
     .disabled(model.isWorking)
     .dearbyLeadingTitle("받은 명함")
     .toolbarVisibility(.hidden, for: .tabBar)
+    .toolbar {
+      if let card = model.card {
+        ToolbarItem(placement: .topBarTrailing) {
+          let target = BlockTarget(handle: card.profile.handle, name: card.profile.name)
+          Menu {
+            BlockMenuButton(
+              target: target, isBlocked: blocks.isBlocked(target.handle),
+              onBlock: { blocking = $0 },
+              onUnblock: { blocks.unblock($0, using: session, toast: $toast) })
+          } label: {
+            Label("더 보기", systemImage: "ellipsis")
+          }
+          .disabled(blocks.busyHandle != nil)
+        }
+      }
+    }
+    .blockConfirmation($blocking, toast: $toast)
     .dearbyToast($toast)
     .refreshable { await model.load(using: session) }
     .task {
       model.onChange = { store.apply($0) }
+      #if DEBUG
+        // 차단하기 확인을 바로 띄운다(`DEARBY_FIXTURE_BLOCK=confirm`)
+        if DebugFixtures.value("BLOCK") == "confirm", let card = model.card {
+          blocking = BlockTarget(handle: card.profile.handle, name: card.profile.name)
+        }
+      #endif
       if announcesReceipt, !didAnnounce, let name = model.card?.profile.name {
         didAnnounce = true
         toast = ToastMessage("\(name)님의 명함을 받았어요")

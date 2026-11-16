@@ -76,7 +76,8 @@ final class ScanModel {
       let api = error as? APIError
       if api?.status == 429 {
         blockedUntil = .now.addingTimeInterval(60)
-      } else if api?.status == 400 {
+      } else if api?.status == 400 || api?.code == "USER_BLOCKED" {
+        // 못 쓰는 코드, 내가 차단한 사람의 코드(서버 block.md: 코드는 쓰이지 않은 채 남는다)는 같은 QR이 보여도 다시 보내지 않는다
         failedCodes.insert(pending.code)
       }
       let message = CardExchangeFailure.message(for: error)

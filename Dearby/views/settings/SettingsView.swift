@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 설정(시안 ㉗-h, 내 프로필 탭 우상단 톱니로 push): 사진 · 이름 카드 → 계정 설정 · 소속 → 환경설정(알림 · 권한 · 화면 모드) → 리소스(스토어 리뷰 · 지원팀 문의하기)
+/// 설정(시안 ㉗-h, 내 프로필 탭 우상단 톱니로 push): 사진 · 이름 카드 → 계정 설정 · 소속 · 차단한 사람 → 환경설정(알림 · 권한 · 화면 모드) → 리소스(스토어 리뷰 · 지원팀 문의하기)
 /// → 로그아웃 → 바닥 줄(버전 · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스).
 /// 맨 위 사진 · 이름 카드는 프로필 수정으로 간다. 환경설정의 첫 줄이 알림이다. 프로필이 없어도 열린다
 struct SettingsView: View {
@@ -30,6 +30,11 @@ struct SettingsView: View {
             AffiliationsView()
           } label: {
             SettingsRow(title: "소속", systemImage: "building.2", showsChevron: true)
+          }
+          NavigationLink {
+            BlockedUsersView()
+          } label: {
+            SettingsRow(title: "차단한 사람", systemImage: "nosign", showsChevron: true)
           }
         }
 

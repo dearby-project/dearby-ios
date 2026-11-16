@@ -12,6 +12,8 @@ struct DearbyApp: App {
   @State private var received = ReceivedCardsStore()
   /// 내 알림(홈 종 배지 · 알림 목록 · 푸시를 누른 뒤 읽음)
   @State private var notifications = NotificationsStore()
+  /// 내 차단 목록(⋯ 메뉴의 차단하기 · 차단 풀기, 설정 › 차단한 사람)
+  @State private var blocks = BlocksStore()
   @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
   init() {
@@ -55,6 +57,7 @@ struct DearbyApp: App {
         .environment(cards)
         .environment(received)
         .environment(notifications)
+        .environment(blocks)
         .onOpenURL { url in
           // Google SDK가 돌려받는 주소는 SDK가 처리하고 나머지만 라우터로 보낸다
           if !GIDSignIn.sharedInstance.handle(url) { router.open(url) }

@@ -11,6 +11,7 @@ struct RootView: View {
   @Environment(ProjectsStore.self) private var projects
   @Environment(CardsStore.self) private var cards
   @Environment(NotificationsStore.self) private var notifications
+  @Environment(BlocksStore.self) private var blocks
   @State private var push = PushCenter.shared
   @State private var quickActions = QuickActionInbox.shared
   @State private var links = LinkInbox.shared
@@ -191,6 +192,7 @@ struct RootView: View {
       router.isCreateProfileSheetPresented = false
       loginProfileChecked = false
       router.afterLogin = nil
+      blocks.reset()
       // 로그아웃 · 탈퇴로 내 프로필 탭의 설정 화면들이 닫히면 로그인 안내 대신 홈으로 간다
       if router.selectedTab == .profile { router.selectedTab = .home }
       return
@@ -273,6 +275,7 @@ struct RootView: View {
     .environment(CardsStore(session: session))
     .environment(ReceivedCardsStore())
     .environment(NotificationsStore())
+    .environment(BlocksStore())
 }
 
 #Preview("다크") {
@@ -285,6 +288,7 @@ struct RootView: View {
     .environment(CardsStore(session: session))
     .environment(ReceivedCardsStore())
     .environment(NotificationsStore())
+    .environment(BlocksStore())
     .preferredColorScheme(.dark)
 }
 

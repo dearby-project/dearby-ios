@@ -10,18 +10,22 @@ struct ParticipantListDestination: Hashable {
 /// 참가자 목록(계약 02 "참가자 목록에서 공유", 05 "명함 건네기", 서버 contact-share.md). 같은 활동의 확정된 참가자 가운데
 /// 목록에 나 보이기를 켠 사람끼리 본다. 맨 위는 내 공개 상태 스위치, 아래는 사람마다 머리 줄(사진 · 닉네임 · 공개 프로필 요약 ·
 /// 받은 명함 배지, 누르면 받은 명함 상세나 공개 프로필)과 `명함 주기` 칸(`GiveCardPanel`, 받은 명함 상세의 `나도 명함 주기`와 같은 칸).
-/// 처음 들어왔는데 꺼져 있으면 켤지 한 번 묻는다(기본은 꺼짐). 끄거나 신청을 취소하면 그 즉시 목록에서 빠진다
+/// 처음 들어왔는데 꺼져 있으면 켤지 한 번 묻는다(기본은 꺼짐). 끄거나 신청을 취소하면 그 즉시 목록에서 빠진다.
+/// 머리 줄 오른쪽 ⋯ 메뉴는 `차단하기`이고, 차단하면 서로의 목록에서 빠지므로 그 줄을 바로 뺀다(서버 block.md)
 struct ParticipantListView: View {
   let destination: ParticipantListDestination
 
   @Environment(SessionStore.self) private var session
   @Environment(CardsStore.self) private var cards
   @Environment(ReceivedCardsStore.self) private var received
+  @Environment(BlocksStore.self) private var blocks
   @State private var store: ContactListStore
   @State private var isConfirmingOn = false
   @State private var picking: ContactListItem?
   @State private var withdrawing: ContactListItem?
   @State private var toast: ToastMessage?
+  @State private var opened: ContactListItem?
+  @State private var blocking: BlockTarget?
 
   init(destination: ParticipantListDestination) {
     self.destination = destination
@@ -44,6 +48,15 @@ struct ParticipantListView: View {
     .background(Color(.screenBackground))
     .dearbyLeadingTitle("참가자")
     .toolbarVisibility(.hidden, for: .tabBar)
+    .navigationDestination(item: $opened) { item in
+      if let id = item.receivedCardId {
+        ReceivedCardDetailView(
+          id: id, initial: received.items.first { $0.id == id }, store: received)
+      } else {
+        PublicProfileView(handle: item.handle)
+      }
+    }
+    .blockConfirmation($blocking, toast: $toast) { store.removeBlocked($0.handle) }
     .dearbyToast($toast)
     .refreshable { await store.load(using: session) }
     .task {
@@ -198,18 +211,35 @@ struct ParticipantListView: View {
     }
   }
 
-  /// 머리 줄: 받은 명함이 있으면 받은 명함 상세, 없으면 공개 프로필로 간다
+  /// 머리 줄: 누르면 받은 명함이 있으면 받은 명함 상세, 없으면 공개 프로필로 간다. 오른쪽 ⋯는 차단하기 메뉴다.
+  /// 줄 안에 누르는 곳이 둘이라 `NavigationLink` 대신 자기만 눌리는 버튼 둘(`.borderless`)과 `navigationDestination`을 쓴다
   private func personRow(_ item: ContactListItem) -> some View {
-    NavigationLink {
-      if let id = item.receivedCardId {
-        ReceivedCardDetailView(
-          id: id, initial: received.items.first { $0.id == id }, store: received)
-      } else {
-        PublicProfileView(handle: item.handle)
+    HStack(alignment: .top, spacing: 4) {
+      Button {
+        opened = item
+      } label: {
+        // 버튼 라벨은 여러 줄 글을 가운데로 맞추므로 앞쪽으로 되돌린다
+        ParticipantRowLabel(item: item, summary: item.summary)
+          .multilineTextAlignment(.leading)
+          .contentShape(.rect)
       }
-    } label: {
-      ParticipantRowLabel(item: item, summary: item.summary)
+      Menu {
+        BlockMenuButton(
+          target: BlockTarget(handle: item.handle, name: item.name),
+          isBlocked: blocks.isBlocked(item.handle),
+          onBlock: { blocking = $0 },
+          onUnblock: { blocks.unblock($0, using: session, toast: $toast) })
+      } label: {
+        Image(systemName: "ellipsis")
+          .font(.body.weight(.semibold))
+          .foregroundStyle(Color(.textSecondary))
+          .frame(width: 44, height: 44)
+          .contentShape(.rect)
+      }
+      .accessibilityLabel("\(item.name)님 더 보기")
+      .disabled(blocks.busyHandle != nil)
     }
+    .buttonStyle(.borderless)
     .listRowInsets(.dearbyRow)
     .listRowSeparator(.hidden, edges: .bottom)
   }
