@@ -8,6 +8,9 @@
     case myCards, editCard, newCard
     case profileEdit
     case openActivities
+    /// 모집 예정인 활동의 상세(열리면 알림). `DEARBY_FIXTURE_ALERT=on`이면 알림을 건 모습
+    case activityUpcoming
+    case activityOpen
     case cardPicker, activityPicker, memo, confirm, confirmFailed
   }
 
@@ -48,6 +51,8 @@
       case .editCard: NavigationStack { CardEditView(original: cardList[1]) }
       case .newCard: NavigationStack { CardEditView(original: nil) }
       case .profileEdit: NavigationStack { ProfileEditView() }
+      case .activityUpcoming: activityDetail(index: 4)
+      case .activityOpen: activityDetail(index: 0)
       case .openActivities: NavigationStack { OpenActivitiesView().dearbyDetailDestinations() }
       case .cardPicker:
         CardPickerSheet(selectedID: cardList[0].id, onPick: { _ in }, onManage: {})
@@ -65,6 +70,13 @@
             card: cardList[0], pending: ScannedCode(code: "fixture"),
             errorMessage: "쓸 수 없는 QR이에요. 상대 화면의 새 QR을 다시 찍어 주세요")
         ) { _ in }
+      }
+    }
+
+    private func activityDetail(index: Int) -> some View {
+      let lines = DebugFixtures.decode(DebugFixtures.discoverLines, as: DiscoverPage.self).items
+      return NavigationStack {
+        ActivityDetailView(destination: ActivityDestination(lines[index].activity))
       }
     }
 

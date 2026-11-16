@@ -92,16 +92,10 @@ struct ActivityDetailView: View {
             .listRowSeparator(.hidden)
             // 참여 방식(지원함을 둘지)은 상세 응답에만 있어 응답이 온 뒤에 그린다
             if case .loaded(let activity) = store.status {
-              saveRow(appliesOutside: activity.joinMode == .external)
-              // 모집 예정이면 모집이 시작될 때 알림을 받을 수 있다(계약 "열리면 알림")
-              if activity.recruitmentStatus == .upcoming {
-                RecruitmentAlertButton(
-                  isOn: isAlerted, isBusy: isChangingAlert, action: toggleAlert
-                )
-                .frame(maxWidth: .infinity)
-                .listRowInsets(.dearbyRow)
-                .listRowSeparator(.hidden)
-              }
+              // 모집 예정이면 행동 줄에 "열리면 알림" 칸이 담기 칸 뒤에 나란히 놓인다(계약 "열리면 알림")
+              saveRow(
+                appliesOutside: activity.joinMode == .external,
+                showsAlert: activity.recruitmentStatus == .upcoming)
             }
           }
         }
@@ -172,12 +166,18 @@ struct ActivityDetailView: View {
 
   // MARK: 담기
 
-  /// 행동 줄(시안 ③ ④). 캘린더 연동 칸은 캘린더 차례에 더한다
-  private func saveRow(appliesOutside: Bool) -> some View {
-    ActivitySaveButton(
-      saveType: saving.saveType, appliesOutside: appliesOutside, isBusy: saving.isBusy,
-      save: save, remove: requestRemoval
-    )
+  /// 행동 줄(시안 ③ ④): 담기 칸, 모집 예정이면 그 뒤에 "열리면 알림" 칸. 칸은 같은 부품(`DearbyActionTile`)이고 폭을 똑같이 나누며
+  /// 높이는 큰 칸에 맞춘다. 캘린더 연동 칸은 캘린더 차례에 더한다
+  private func saveRow(appliesOutside: Bool, showsAlert: Bool) -> some View {
+    HStack(spacing: 10) {
+      ActivitySaveButton(
+        saveType: saving.saveType, appliesOutside: appliesOutside, isBusy: saving.isBusy,
+        save: save, remove: requestRemoval)
+      if showsAlert {
+        RecruitmentAlertTile(isOn: isAlerted, isBusy: isChangingAlert, action: toggleAlert)
+      }
+    }
+    .fixedSize(horizontal: false, vertical: true)
     .padding(.top, 12)
     .listRowInsets(.dearbyRow)
     .listRowSeparator(.hidden)

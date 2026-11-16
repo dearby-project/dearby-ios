@@ -25,21 +25,7 @@ struct ActivitySaveButton: View {
         }
       }
     } label: {
-      VStack(spacing: 5) {
-        Image(systemName: symbol)
-          .font(.system(size: 22))
-          .foregroundStyle(saveType == nil ? Color.accentColor : Color(.mintForeground))
-          .accessibilityHidden(true)
-        Text(title)
-          .dearbyText(.controlLabel)
-          .foregroundStyle(saveType == nil ? Color(.textPrimary) : Color(.mintForeground))
-      }
-      .frame(maxWidth: .infinity, minHeight: 66)
-      .dearbyCardSurface(
-        cornerRadius: DearbyRadius.control,
-        fill: saveType == nil ? Color(.card) : Color(.mintSolid)
-      )
-      .contentShape(.rect)
+      DearbyActionTile(title: title, systemImage: symbol, isOn: saveType != nil)
     }
     .buttonStyle(.borderless)
     .disabled(isBusy || (!appliesOutside && saveType == .applied))

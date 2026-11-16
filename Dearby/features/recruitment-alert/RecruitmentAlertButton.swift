@@ -15,6 +15,9 @@ enum RecruitmentAlert {
 
   /// 내가 걸었는지(활동 상세). 로그아웃이거나 받지 못하면 false
   static func isSet(activityID: String, using session: SessionStore) async -> Bool {
+    #if DEBUG
+      if DebugFixtures.isOn { return DebugFixtures.value("ALERT") == "on" }
+    #endif
     guard session.userID != nil else { return false }
     let state: RecruitmentAlertState? = try? await session.send(
       APIRequest(method: .get, path: "/v1/recruitment-alerts/\(activityID)"))
@@ -48,6 +51,27 @@ struct RecruitmentAlertButton: View {
       }
     }
     .buttonStyle(.dearby(isOn ? .outline : .mint, size: .small))
+    .disabled(isBusy)
+    .accessibilityLabel("열리면 알림")
+    .accessibilityValue(isOn ? "켜짐" : "꺼짐")
+    .accessibilityHint(isOn ? "누르면 알림을 취소해요" : "모집이 시작되면 알림을 한 번 보내요")
+  }
+}
+
+/// 활동 상세 행동 줄의 "열리면 알림" 칸: 담기 칸(`ActivitySaveButton`)과 같은 부품 · 같은 크기다.
+/// 걸지 않았으면 빈 종과 `열리면 알림`(카드 면), 걸었으면 채운 종과 `알림 받는 중`(민트 면)이고 다시 누르면 푼다
+struct RecruitmentAlertTile: View {
+  let isOn: Bool
+  var isBusy = false
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      DearbyActionTile(
+        title: isOn ? "알림 받는 중" : "열리면 알림", systemImage: isOn ? "bell.fill" : "bell",
+        isOn: isOn)
+    }
+    .buttonStyle(.borderless)
     .disabled(isBusy)
     .accessibilityLabel("열리면 알림")
     .accessibilityValue(isOn ? "켜짐" : "꺼짐")
