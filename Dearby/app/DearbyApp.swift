@@ -26,11 +26,18 @@ struct DearbyApp: App {
   @ViewBuilder
   private var root: some View {
     #if DEBUG
-      if let screen = DebugFixtures.value("SCREEN").flatMap(DebugScreen.init(rawValue:)) {
-        DebugScreenView(screen: screen)
-      } else {
-        RootView()
+      Group {
+        if let screen = DebugFixtures.value("SCREEN").flatMap(DebugScreen.init(rawValue:)) {
+          DebugScreenView(screen: screen)
+        } else {
+          RootView()
+        }
       }
+      // 큰 글씨로 캡처할 때(`DEARBY_FIXTURE_TEXT=large`): 기기 설정을 바꾸지 않고 접근성 아주 큰 글씨로 그린다
+      .dynamicTypeSize(
+        DebugFixtures.value("TEXT") == "large"
+          ? DynamicTypeSize.accessibility3...DynamicTypeSize.accessibility3
+          : DynamicTypeSize.xSmall...DynamicTypeSize.accessibility5)
     #else
       RootView()
     #endif
