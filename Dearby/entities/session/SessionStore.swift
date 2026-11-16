@@ -84,6 +84,18 @@ final class SessionStore {
     try await authorized(request) { try await client.send($0) }
   }
 
+  /// 본문을 해석하지 않고 그대로 받는다(파일). 로그아웃 상태면 `SessionError.signedOut`
+  func sendData(_ request: APIRequest) async throws -> Data {
+    try await authorized(request) { try await client.data($0) }
+  }
+
+  /// 토큰 없이 본문을 그대로 받는다(파일)
+  func sendPublicData(_ request: APIRequest) async throws -> Data {
+    var request = request
+    request.accessToken = nil
+    return try await client.data(request)
+  }
+
   /// 로그인 없이 부르는 공개 경로(예: `GET /v1/profiles/{handle}`). 로그인한 상태여도 토큰을 붙이지 않는다:
   /// 서버는 잘못됐거나 만료된 Bearer를 붙이면 공개 경로도 401로 답하고, access token은 1분이면 만료된다
   func sendPublic<Response: Decodable & Sendable>(

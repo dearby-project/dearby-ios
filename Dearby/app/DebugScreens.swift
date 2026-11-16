@@ -21,6 +21,8 @@
     /// 활동 상세의 선발 과정 · 일정 묶음만(`DEARBY_FIXTURE_TIMELINE`, 펼치려면 `DEARBY_FIXTURE_EXPAND=1`). 머리 아래라 스크롤 없이 보려고 따로 띄운다
     case activityTimeline, trackSheet
     case calendarFeed
+    /// `파일로 받기` 줄만(받을 수 있는 줄과 확정 전이라 꺼진 줄. `DEARBY_FIXTURE_FILE=open`이면 미리 보기를 연 모습)
+    case calendarFile
     /// 시간표: 전체(`timetableAll`, `DEARBY_FIXTURE_LAYOUT`은 쓰지 않고 호스트 기본 격자) · 내 일정(`timetable`) · 내 시간표 주간(`myTimetable`)
     case timetable, timetableAll, myTimetable
     /// 개발 부트캠프의 시간표(바뀐 일정 · 쉬는 날 줄이 있다. `DEARBY_FIXTURE_CHANGES=open`이면 그 목록 시트를 연 모습)
@@ -136,6 +138,19 @@
       case .settings: NavigationStack { SettingsView() }
       case .activityTimeline: timelineSections
       case .calendarFeed: NavigationStack { CalendarSubscriptionView() }
+      case .calendarFile:
+        NavigationStack {
+          List {
+            CalendarFileRow(
+              activityID: DebugFixtures.bootcampActivityID, activityName: "개발 부트캠프 14기",
+              trackIDs: [], locked: false)
+            CalendarFileRow(
+              activityID: DebugFixtures.bootcampActivityID, activityName: "개발 부트캠프 14기",
+              trackIDs: [], locked: true)
+          }
+          .listStyle(.plain)
+          .dearbyLeadingTitle("활동")
+        }
       case .timetable, .timetableAll:
         NavigationStack {
           ActivityTimetableView(

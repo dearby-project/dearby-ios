@@ -14,6 +14,8 @@ struct ActivityTimelineSections: View {
   var holidays: [ActivityHoliday] = []
   let today: CalendarDay
   let now: Date
+  /// 캘린더 파일을 받지 못했을 때(상세가 토스트로 알린다)
+  var onFileFailure: (String) -> Void = { _ in }
   /// 트랙 고르기 시트를 연다
   let choose: () -> Void
 
@@ -99,6 +101,15 @@ struct ActivityTimelineSections: View {
           .accessibilityHint("캘린더 구독을 열어요")
           .listRowSeparator(.hidden)
         }
+        // 파일로 받기: 승인이 필요한 활동은 확정된 뒤에만(계약 "파일로 받기도 확정된 뒤에만 됩니다")
+        CalendarFileRow(
+          activityID: activity.id, activityName: activity.name,
+          trackIDs: timeline.trackChoice.trackIds,
+          locked: activity.joinMode == .approval
+            && !ActivityTimelineLabels.isConfirmed(timeline.selection),
+          onFailure: onFileFailure
+        )
+        .listRowSeparator(.hidden)
         ForEach(links, id: \.id) { link in
           Link(destination: link.url) {
             Label("\(link.title) 온라인 링크", systemImage: "link")

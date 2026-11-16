@@ -97,6 +97,7 @@ Dearby/
   widgets/
     activity-list/  활동 목록 행(ActivityRow, 모집 줄을 쓰는 모양과 지난 활동 모양)과 불러오는 중 자리 표시 행(ActivityRowPlaceholder). 홈 · 프로그램 화면이 행을, 조직 화면이 자리 표시 행을 쓴다
     profile-header/ 프로필 머리(ProfileHeaderSection: 이름 · 소개 · 로고 줄)와 이메일 · 전화 묶음(ProfileContactSection). 내 프로필과 다른 사람 프로필이 함께 쓴다
+    schedule-change/ 바뀐 일정 · 취소된 회차 · 쉬는 날 한 줄(ScheduleChangeLine). 일정 카드 · 활동 시간표 · 내 시간표 · 홈의 오늘이 함께 쓴다
     projects/       프로젝트 묶음(ProjectListSection · 줄 ProjectRow)과 읽기 전용 상세(ProjectDetailView)
   features/
     recruitment-alert/ "열리면 알림" 걸기 · 풀기와 단추(RecruitmentAlertButton)
@@ -111,6 +112,7 @@ Dearby/
     edit-profile/   프로필 수정의 항목 시트: 연락처 · SNS(ProfileEntrySheet) · 링크(ProfileLinkSheet) · 연결된 GitHub · 디스코드(ConnectedEntrySheet)
     edit-project/   프로젝트 시트(ProjectSheet)·링크로 앱 추가(AppAddSheet)·GitHub 저장소 추가(RepositoryAddSheet)·GitHub 인가 요청(GitHubAuthorization)
     inquiry/        지원팀 문의 시트(InquirySheet)
+    calendar-file/  활동의 일정을 캘린더 파일(ics)로 받아 임시 파일로 두기(CalendarFile)
     theme-mode/     화면 모드 값(ThemeMode)
   entities/
     notification/   알림 모델 · 누르면 열 곳(NotificationModels)·안 읽은 수와 목록(NotificationsStore, 앱에 하나)
@@ -292,6 +294,10 @@ Dearby/
 * `새 주소 만들기`는 `지금 주소는 바로 끊겨요. 캘린더 앱에 넣어 둔 주소를 새 주소로 바꿔 넣어야 해요.`를 묻고 `POST /v1/calendar-feeds/me`.
 * 들어가는 것 안내(확정: 활동 일정, 선발 중: 지금 단계의 일정과 발표 예정일, 찜: 지원 마감일)와 가져가는 주기만큼 늦을 수 있다는 줄을 둡니다.
 * 가짜 상태: `DEARBY_FIXTURE_SCREEN=calendarFeed`.
+* 파일로 받기(계약 02 "캘린더로 내보내기"의 "파일로 받기", 서버 calendar-feed.md "파일로 받기", 2026-11-17): 활동 상세 일정 카드에서 구독 줄(`합격하면 일정이 내 캘린더에 자동으로 들어가요`) 바로 아래, 같은 계층의 `파일로 받기` 줄(`CalendarFileRow`). 누르면 `GET /v1/activities/{id}/calendar.ics`를 받아(로그인했으면 토큰을 붙여 확정된 참가자는 내 구분 · 바쁨 · 접속 링크, 아니면 토큰 없이 고른 트랙 `trackIds` · 한가함) 임시 폴더에 `활동 이름.ics`로 두고 시스템 미리 보기(`quickLookPreview`)로 엽니다. 미리 보기가 일정 목록과 캘린더에 추가를, 오른쪽 위 공유 단추가 공유 시트를 줍니다. `Accept`는 `text/calendar, application/problem+json, application/json`(실패는 문제 상세로 온다, `APIRequest.accept`).
+  * 승인이 필요한 활동(`joinMode` `APPROVAL`)은 확정 전에는 줄이 꺼지고 `참가가 확정되면 받을 수 있어요`. 서버 409(`NOT_CONFIRMED`)도 같은 문장의 토스트, 404는 `받을 일정이 없어요`.
+  * 일정 하나만 받기(`GET /v1/schedules/{id}/calendar.ics`)는 넣지 않았습니다(일정 줄에 행동을 두지 않는 지금 카드 모양을 지켰습니다).
+  * 가짜 상태: `DEARBY_FIXTURE_SCREEN=activityTimeline`(+ `DEARBY_FIXTURE_TIMELINE=confirmed`, `DEARBY_FIXTURE_FILE=open`이면 받은 파일의 미리 보기를 바로 연다) · `calendarFile`(줄 두 모양만).
 
 ## 활동 상세
 
