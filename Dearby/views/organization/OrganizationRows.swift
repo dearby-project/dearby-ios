@@ -7,10 +7,12 @@ struct OrganizationProgramRow: View {
   let today: CalendarDay
 
   var body: some View {
-    HStack(alignment: .top, spacing: 12) {
+    // 썸네일의 세로 가운데를 글 열의 세로 가운데에 맞춘다(활동 행과 같다)
+    HStack(alignment: .dearbyRowThumbnail, spacing: 12) {
       VStack(spacing: 6) {
         ProgramKindLabel(kind: program.kind)
         ProgramThumbnail(program: program, size: 64)
+          .alignmentGuide(.dearbyRowThumbnail) { $0[VerticalAlignment.center] }
       }
       .frame(width: 64)
       VStack(alignment: .leading, spacing: 3) {

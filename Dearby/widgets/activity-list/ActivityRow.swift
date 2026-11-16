@@ -10,10 +10,12 @@ struct ActivityRowFrame<Lines: View>: View {
   @ViewBuilder let lines: Lines
 
   var body: some View {
-    HStack(alignment: .top, spacing: 12) {
+    // 썸네일의 세로 가운데를 글 열의 세로 가운데에 맞춘다(사용자 지시 2026-11-17). 종류 라벨 · 상태 글리프는 썸네일 위아래에 붙어 간다
+    HStack(alignment: .dearbyRowThumbnail, spacing: 12) {
       VStack(spacing: 6) {
         ProgramKindLabel(kind: program.kind)
         ProgramThumbnail(program: program, size: 64)
+          .alignmentGuide(.dearbyRowThumbnail) { $0[VerticalAlignment.center] }
         if let glyph { glyph }
       }
       .frame(width: 64)
@@ -32,6 +34,17 @@ struct ActivityRowFrame<Lines: View>: View {
       .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
+}
+
+extension VerticalAlignment {
+  private enum DearbyRowThumbnail: AlignmentID {
+    static func defaultValue(in context: ViewDimensions) -> CGFloat {
+      context[VerticalAlignment.center]
+    }
+  }
+
+  /// 목록 행의 썸네일 가운데. 썸네일에만 따로 걸고, 글 열은 기본값(자기 가운데)을 쓴다
+  static let dearbyRowThumbnail = VerticalAlignment(DearbyRowThumbnail.self)
 }
 
 /// 활동 목록의 행 하나(공개 목록 · 프로그램 화면): 글 열은 모집 줄 → 장소 줄 → 구분 줄(묶음마다 한 줄). 날짜는 소제목에 있어 모집 줄은 시각만 쓴다.
@@ -87,12 +100,14 @@ struct ActivityRowPlaceholder: View {
   var announcesLoading = false
 
   var body: some View {
-    HStack(alignment: .top, spacing: 12) {
+    // 왼쪽 열(종류 라벨 · 썸네일)은 글 열과 세로 가운데로 맞춘다(사용자 지시 2026-11-17)
+    HStack(alignment: .dearbyRowThumbnail, spacing: 12) {
       VStack(alignment: .leading, spacing: 6) {
         bar(width: 28, height: 11)
         RoundedRectangle(cornerRadius: 12, style: .continuous)
           .fill(Color(.tealSoft))
           .frame(width: 64, height: 64)
+          .alignmentGuide(.dearbyRowThumbnail) { $0[VerticalAlignment.center] }
       }
       .frame(width: 64)
       VStack(alignment: .leading, spacing: 9) {
