@@ -16,6 +16,8 @@ struct ActivityDetailView: View {
   @State private var saving: ActivitySaveModel
   /// 앱 참여 신청(지원서 질문 · 낸 답)
   @State private var join: JoinModel
+  /// 팀(설정 · 내 팀 · 초대)
+  @State private var teams: TeamStore
   /// 선발 과정 · 일정 카드의 재료. 없는 서버이거나 받지 못하면 지금의 일정 묶음을 그린다
   @State private var timeline: ActivityTimelineStore
   @State private var isChoosingTrack = false
@@ -45,6 +47,7 @@ struct ActivityDetailView: View {
     _store = State(initialValue: ActivityDetailStore(id: destination.id))
     _saving = State(initialValue: ActivitySaveModel(activityID: destination.id))
     _join = State(initialValue: JoinModel(activityID: destination.id))
+    _teams = State(initialValue: TeamStore(activityID: destination.id))
     _timeline = State(initialValue: ActivityTimelineStore(activityID: destination.id))
     _timetable = State(initialValue: ActivityTimetableStore(activityID: destination.id))
     _curriculum = State(initialValue: CurriculumStore(activityID: destination.id))
@@ -62,7 +65,9 @@ struct ActivityDetailView: View {
         .dearbyToast($toast, duration: .seconds(2.5))
         .dearbyFloatingBar {
           if case .loaded(let activity) = store.status, activity.joinMode != .external {
-            JoinBar(activity: activity, model: join, saving: saving, toast: $toast) {
+            JoinBar(
+              activity: activity, model: join, saving: saving, teams: teams, toast: $toast
+            ) {
               Task { await store.load(using: session) }
             }
           } else if let cta {
@@ -102,6 +107,8 @@ struct ActivityDetailView: View {
       async let progress: Void = timeline.load(using: session)
       async let table: Void = timetable.load(using: session)
       async let chapters: Void = curriculum.load(using: session)
+      async let teamState: Void = teams.load(using: session)
+      async let permissions: Void = join.loadPermissions(using: session)
       await saving.load(using: session)
       await table
       await chapters
@@ -111,6 +118,8 @@ struct ActivityDetailView: View {
       }
       isAlerted = await alerted
       await progress
+      await teamState
+      await permissions
     }
     // 참가자 목록에서 돌아오면 켜고 끈 것을 줄에 반영한다(로그인 · 로그아웃 때도 이것이 다시 묻는다)
     .onAppear { Task { await loadContactShare() } }
@@ -202,6 +211,11 @@ struct ActivityDetailView: View {
           }
           if let contactShare, contactShare.opensList {
             participantSection(contactShare, selfRecorded: activity.joinMode == .external)
+          }
+          if activity.joinMode != .external {
+            TeamSection(
+              activity: activity, store: teams, join: join, saving: saving,
+              isParticipant: saving.record?.approvalStatus == .approved, toast: $toast)
           }
           if curriculum.isLoaded, !curriculum.isEmpty {
             CurriculumSection(store: curriculum, schedules: activity.schedules) {

@@ -364,6 +364,8 @@ nonisolated struct ActivityTrackSummary: Decodable, Hashable, Identifiable, Send
   let id: String
   let name: String
   let place: ActivityPlace?
+  /// 정원이 찼다(활동 한 건에서 옮겨 온 값. 목록 요약에는 없다)
+  var full: Bool? = nil
 }
 
 /// 상세의 구분 항목: 기본값을 덮어쓰는 값(`overrides`)을 그대로 가진다. 고른 항목으로 정한 값은 `Activity.resolved`
@@ -372,8 +374,10 @@ nonisolated struct ActivityTrack: Decodable, Hashable, Identifiable, Sendable {
   let name: String
   let overrides: ActivityTrackOverrides
   /// 트랙별 정원("지원할 때 고름" 구분의 항목만, 서버 activity.md "트랙 설정"). 없으면 nil.
-  /// 지금 확정된 수는 오지 않아 찼는지는 신청 · 바꾸기의 409 `TRACK_FULL`로만 안다
+  /// 지금 확정된 수는 공개되지 않는다
   let capacity: Int?
+  /// 정원을 둔 항목의 확정된 수가 정원에 닿았다(서버 #277, 활동 한 건에만. 그 밖은 nil). 그래도 신청은 409 `TRACK_FULL`로 지켜진다
+  let full: Bool?
 }
 
 /// 덮어쓰기: nil이면 덮어쓰지 않는다(기본값을 따른다). 서버는 빈 값을 덮어쓰지 않는 것으로 저장해 nil이 아닌 값은 비어 있지 않다.

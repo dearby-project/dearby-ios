@@ -21,12 +21,17 @@ struct ActivityTrackMenu<Trigger: View>: View {
       ForEach(picker.groups) { group in
         Section {
           ForEach(group.tracks) { track in
+            let isChosen = picker.chosen.contains(track.id)
             Toggle(
-              track.name,
               isOn: Binding(
-                get: { picker.chosen.contains(track.id) },
+                get: { isChosen },
                 set: { _ in picker.choose((group, track.id)) })
-            )
+            ) {
+              Text(track.name)
+              // 정원이 찬 트랙(서버 #277 `full`)은 미리 막는다. 이미 고른 트랙은 그대로 둔다
+              if track.full == true { Text("정원이 찼어요") }
+            }
+            .disabled(track.full == true && !isChosen)
             .menuActionDismissBehavior(closesAfterChoosing(in: group) ? .automatic : .disabled)
           }
         } header: {

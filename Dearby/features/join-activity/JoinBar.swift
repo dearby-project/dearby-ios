@@ -12,11 +12,15 @@ import SwiftUI
 /// | 거절 | 모집 중이고 개설자 승인 | `참여하지 못했어요` · `지원서` · `다시 신청` |
 ///
 /// 모집 중이고 지원할 때 고르는 구분이 있으면 대기 · 승인에서 `지원서` 시트의 `트랙 바꾸기`로 고른 트랙을 바꾼다(계약 02).
-/// 개설자인지는 앱이 모른다(권한 API를 쓰지 않는다): 개설자에게도 막대가 보인다
+/// 팀(서버 team.md): 팀으로만 받는 활동은 팀이 없으면 `팀 만들기`, 팀장이면 `팀으로 지원`, 팀원이면 누를 수 없는 `팀장이 지원해요`.
+/// 개인 또는 팀을 받는 활동에서 내가 팀장이면 신청 시트에 지원 방식 묶음(`TeamApplyChoice`)이 붙는다.
+/// 팀으로 지원한 신청의 트랙 · 답은 팀장만 바꾼다(팀 지원을 다시 보낸다).
+/// 이 활동을 관리하는 사람(`activity.edit`, `GET …/my-permissions`)에게는 막대 대신 웹에서 관리한다는 한 줄이다
 struct JoinBar: View {
   let activity: Activity
   let model: JoinModel
   let saving: ActivitySaveModel
+  let teams: TeamStore
   @Binding var toast: ToastMessage?
   /// 모집 상태가 그 사이 바뀌었다(409 `RECRUITMENT_NOT_OPEN`): 활동을 다시 받는다
   let reloadActivity: () -> Void
@@ -29,10 +33,24 @@ struct JoinBar: View {
   @State private var isViewing = false
   @State private var isConfirmingCancel = false
   @State private var isPreparing = false
+  @State private var isCreatingTeam = false
+  /// 신청 시트에서 팀으로 지원한다
+  @State private var asTeam = false
 
   private var approval: MyApprovalStatus? { saving.record?.approvalStatus }
   private var isOpen: Bool { activity.recruitmentStatus == .open }
   private var hasApplyGroups: Bool { activity.trackGroups.contains(where: \.isChosenOnApply) }
+  private var applyMode: TeamApplyMode { teams.settings?.applyMode ?? .individual }
+  /// 내가 팀장인, 지원할 수 있는 지원 전 팀
+  private var leadingTeam: Team? {
+    guard let team = teams.myTeam, teams.isLeader(session), team.origin == .preApply else {
+      return nil
+    }
+    return team
+  }
+  /// 팀으로 지원한 신청이다(트랙 · 답은 팀장만 바꾼다)
+  private var isTeamApplication: Bool { saving.record?.teamId != nil }
+  private var canChangeOwnApplication: Bool { !isTeamApplication || leadingTeam != nil }
 
   var body: some View {
     content
@@ -42,14 +60,26 @@ struct JoinBar: View {
           answers: model.application?.answers ?? []
         ) { trackIDs, answers in
           await send(purpose, trackIDs: trackIDs, answers: answers)
+        } extraSections: {
+          if purpose == .apply, let team = leadingTeam {
+            TeamApplyChoice(team: team, allowsIndividual: applyMode != .team, asTeam: $asTeam)
+          }
+        }
+      }
+      .sheet(isPresented: $isCreatingTeam) {
+        TeamEditSheet(title: "팀 만들기", saveTitle: "만들기") { name, intro in
+          let failure = await teams.create(name: name, intro: intro, using: session)
+          if failure == nil { toast = ToastMessage("\(name) 팀을 만들었어요") }
+          return failure
         }
       }
       .sheet(isPresented: $isViewing) {
         MyApplicationSheet(
           activity: activity, application: model.application, chosen: saving.chosen,
-          canRevise: approval == .pending && isOpen && !(model.questions ?? []).isEmpty,
+          canRevise: approval == .pending && isOpen && !(model.questions ?? []).isEmpty
+            && canChangeOwnApplication,
           canChangeTracks: isOpen && hasApplyGroups
-            && (approval == .pending || approval == .approved)
+            && (approval == .pending || approval == .approved) && canChangeOwnApplication
         ) { purpose in
           isViewing = false
           Task {
@@ -80,13 +110,42 @@ struct JoinBar: View {
 
   @ViewBuilder
   private var content: some View {
+    if model.isHost {
+      Text("내가 관리하는 활동이에요. 신청자 관리는 웹에서 해요")
+        .dearbyText(.caption)
+        .foregroundStyle(Color(.textSecondary))
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .padding(.horizontal, 16)
+        .dearbyCardSurface(cornerRadius: DearbyRadius.card)
+        .padding(.horizontal, DearbyMetrics.screenHorizontal)
+        .padding(.bottom, 8)
+    } else {
+      bar
+    }
+  }
+
+  @ViewBuilder
+  private var bar: some View {
     switch approval {
     case nil, .unknown:
       if isOpen {
-        DearbyBottomCTAButton(
-          title: activity.joinMode == .instant ? "참여하기" : "참여 신청",
-          isEnabled: !isPreparing && !saving.isBusy
-        ) { start() }
+        if session.userID != nil, teams.myTeam != nil, leadingTeam == nil,
+          applyMode.acceptsTeams, teams.myTeam?.origin == .preApply
+        {
+          // 지원 전 팀의 팀원은 개인으로 지원할 수 없다(서버 409 `IN_TEAM`). 팀장이 지원한다
+          DearbyBottomCTAButton(title: "팀장이 지원해요", isEnabled: false) {}
+        } else if applyMode == .team, leadingTeam == nil {
+          DearbyBottomCTAButton(title: "팀 만들기", isEnabled: !teams.isWorking) {
+            startTeam()
+          }
+        } else {
+          DearbyBottomCTAButton(
+            title: applyMode == .team
+              ? "팀으로 지원" : (activity.joinMode == .instant ? "참여하기" : "참여 신청"),
+            isEnabled: !isPreparing && !saving.isBusy
+          ) { start() }
+        }
       } else {
         DearbyBottomCTAButton(
           title: activity.recruitmentStatus == .upcoming ? "모집 예정" : "모집 마감", isEnabled: false
@@ -162,7 +221,21 @@ struct JoinBar: View {
       openCreateProfile()
       return
     }
+    asTeam = leadingTeam != nil
     Task { await open(.apply) }
+  }
+
+  /// 팀으로만 받는 활동에서 팀이 없다: 로그인 → 프로필 → 팀 만들기
+  private func startTeam() {
+    if session.userID == nil {
+      openLogin { Task { await teams.loadMine(using: session) } }
+      return
+    }
+    if case .missing = profile.status {
+      openCreateProfile()
+      return
+    }
+    isCreatingTeam = true
   }
 
   private func open(_ purpose: ApplySheetPurpose) async {
@@ -180,6 +253,20 @@ struct JoinBar: View {
     async -> Bool
   {
     let before = approval
+    // 팀으로 지원(처음이거나, 팀으로 지원한 신청의 트랙 · 답을 팀장이 바꿈): 팀 지원을 보내고 내 기록을 다시 받는다
+    if (purpose == .apply && asTeam && leadingTeam != nil)
+      || (purpose != .apply && isTeamApplication && leadingTeam != nil)
+    {
+      model.resetErrors()
+      if let failure = await teams.apply(trackIDs: trackIDs, answers: answers, using: session) {
+        model.failure = failure
+        return false
+      }
+      await saving.load(using: session)
+      await model.loadApplication(using: session)
+      toast = ToastMessage(purpose == .apply ? "팀으로 지원했어요" : "팀 지원을 고쳤어요")
+      return true
+    }
     guard let mine = await model.apply(trackIDs: trackIDs, answers: answers, using: session)
     else {
       if model.failure == "모집 중이 아니에요" { reloadActivity() }

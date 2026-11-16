@@ -20,9 +20,32 @@ final class JoinModel {
   private(set) var fieldErrors: [String: String] = [:]
   /// 정원이 찼다고 들은 트랙(409 `TRACK_FULL`). 남은 자리는 서버가 주지 않아 신청해 봐야 안다
   private(set) var fullTrackIDs: Set<String> = []
+  /// 이 활동을 관리한다(`activity.edit`, `GET /v1/activities/{id}/my-permissions`, 웹과 같은 판정). 참여 막대 대신 안내 한 줄
+  private(set) var isHost = false
 
   init(activityID: String) {
     self.activityID = activityID
+  }
+
+  /// 내 권한을 묻는다(로그인했을 때만). 못 받으면 관리자가 아닌 것으로 둔다
+  func loadPermissions(using session: SessionStore) async {
+    #if DEBUG
+      if DebugFixtures.isOn {
+        isHost = DebugFixtures.value("HOST") == "1"
+        return
+      }
+    #endif
+    guard session.userID != nil else {
+      isHost = false
+      return
+    }
+    let mine: MyPermissions? = try? await session.send(
+      APIRequest(method: .get, path: "/v1/activities/\(activityID)/my-permissions"))
+    isHost = mine?.permissions.contains("activity.edit") ?? false
+  }
+
+  private nonisolated struct MyPermissions: Decodable, Sendable {
+    let permissions: [String]
   }
 
   /// 질문을 받는다. 받았으면 true
