@@ -31,5 +31,10 @@ extension View {
     .navigationDestination(for: OrganizationDestination.self) {
       OrganizationDetailView(destination: $0)
     }
+    // 시간표(활동 상세 · 홈의 오늘 카드 · 내 시간표에서)
+    .navigationDestination(for: ActivityTimetableDestination.self) {
+      ActivityTimetableView(destination: $0)
+    }
+    .navigationDestination(for: MyTimetableDestination.self) { _ in MyTimetableView() }
   }
 }

@@ -16,6 +16,8 @@ struct ActivityDetailView: View {
   /// 선발 과정 · 일정 카드의 재료. 없는 서버이거나 받지 못하면 지금의 일정 묶음을 그린다
   @State private var timeline: ActivityTimelineStore
   @State private var isChoosingTrack = false
+  /// 시간표가 있으면 "시간표" 묶음에서 시간표 화면으로 간다
+  @State private var timetable: ActivityTimetableStore
   @State private var program: PushedProgram?
   @State private var toast: ToastMessage?
   /// 선발 결과를 남긴 지원함을 빼기 전에 묻는다
@@ -29,6 +31,7 @@ struct ActivityDetailView: View {
     _store = State(initialValue: ActivityDetailStore(id: destination.id))
     _saving = State(initialValue: ActivitySaveModel(activityID: destination.id))
     _timeline = State(initialValue: ActivityTimelineStore(activityID: destination.id))
+    _timetable = State(initialValue: ActivityTimetableStore(activityID: destination.id))
     summary = destination.summary
   }
 
@@ -69,7 +72,9 @@ struct ActivityDetailView: View {
     .task(id: session.userID) {
       async let alerted = RecruitmentAlert.isSet(activityID: store.id, using: session)
       async let progress: Void = timeline.load(using: session)
+      async let table: Void = timetable.load(using: session)
       await saving.load(using: session)
+      await table
       isAlerted = await alerted
       await progress
     }
@@ -135,6 +140,9 @@ struct ActivityDetailView: View {
           case .unavailable:
             EmptyView()
           }
+          if timetable.hasItems, let table = timetable.timetable {
+            timetableSection(table)
+          }
           // 지원함에 담은 외부 활동: 선발 단계마다 본인이 합격 · 불합격을 남긴다(계약 "본인 기록")
           if activity.joinMode == .external, let mine = saving.record, mine.saveType == .applied,
             case let schedules = StageRecords.recordable(mine), !schedules.isEmpty
@@ -190,6 +198,35 @@ struct ActivityDetailView: View {
       async let progress: Void = timeline.load(using: session)
       _ = await (activity, mine, progress)
     }
+  }
+
+  // MARK: 시간표
+
+  /// 시간표 묶음: 항목 수(와 확정된 참가자면 담은 수)와 `시간표 보기 ›`
+  private func timetableSection(_ table: ActivityTimetable) -> some View {
+    let count = table.sections.reduce(0) { $0 + $1.items.count { !$0.isBreak } }
+    let detail =
+      table.participant && table.pickedCount > 0
+      ? "항목 \(count)개 · 내가 담은 항목 \(table.pickedCount)개" : "항목 \(count)개"
+    return Section {
+      NavigationLink(value: ActivityTimetableDestination(activityID: store.id)) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text("시간표 보기")
+            .dearbyText(.innerTitle)
+            .foregroundStyle(Color(.textPrimary))
+          Text(detail)
+            .dearbyText(.caption)
+            .foregroundStyle(Color(.textSecondary))
+        }
+        .accessibilityElement(children: .combine)
+      }
+    } header: {
+      Text("시간표")
+        .dearbyText(.headline)
+        .foregroundStyle(Color(.textPrimary))
+        .textCase(nil)
+    }
+    .listRowInsets(.dearbyRow)
   }
 
   // MARK: 열리면 알림
