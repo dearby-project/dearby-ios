@@ -4,6 +4,13 @@
   /// 활동 상세의 내 기록(`GET /v1/my-activities/{id}`)의 가짜 응답. `DEARBY_FIXTURE_MINE=applied`면 발견 가짜 줄의 첫 활동을
   /// 지원함으로 담은 모습이다(서류는 본인이 합격으로 기록, 코딩테스트 발표는 아직). 서버 participation.md "내 활동"의 예시 모양
   extension DebugFixtures {
+    /// 캘린더 구독 주소(서버 calendar-feed.md의 예시 모양)
+    static let calendarFeed = """
+      {"url": "https://api.dearby.wid.io.kr/v1/calendar-feeds/Qy3fixture0000000000000000000000000000000000.ics",
+       "webcalUrl": "webcal://api.dearby.wid.io.kr/v1/calendar-feeds/Qy3fixture0000000000000000000000000000000000.ics",
+       "createdAt": "2026-11-16T09:05:12.881748Z"}
+      """
+
     static func myActivity(activityID: String) -> String? {
       guard value("MINE") == "applied",
         let root = try? JSONSerialization.jsonObject(with: Data(discoverLines.utf8))

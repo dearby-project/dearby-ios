@@ -35,6 +35,11 @@ struct SettingsView: View {
             SettingsRow(title: "알림", systemImage: "bell", showsChevron: true)
           }
           NavigationLink {
+            CalendarSubscriptionView()
+          } label: {
+            SettingsRow(title: "캘린더 구독", systemImage: "calendar", showsChevron: true)
+          }
+          NavigationLink {
             PermissionsView()
           } label: {
             SettingsRow(title: "권한", systemImage: "hand.raised", showsChevron: true)

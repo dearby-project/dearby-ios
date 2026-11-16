@@ -70,10 +70,16 @@ struct ActivityTimelineSections: View {
           .listRowSeparator(.hidden)
         ForEach(rows) { TimelineRowView(row: $0) }
         if ActivityTimelineLabels.isSelecting(timeline.selection) {
-          Text("합격하면 일정이 내 캘린더에 자동으로 들어가요")
-            .dearbyText(.caption)
-            .foregroundStyle(Color(.textSecondary))
-            .listRowSeparator(.hidden)
+          // 구독 주소로 이어진다(서버에 따로 부를 것은 없다. 계약 "합격하면 자동으로 추가돼요")
+          NavigationLink {
+            CalendarSubscriptionView()
+          } label: {
+            Label("합격하면 일정이 내 캘린더에 자동으로 들어가요", systemImage: "calendar.badge.checkmark")
+              .dearbyText(.caption)
+              .foregroundStyle(Color(.textSecondary))
+          }
+          .accessibilityHint("캘린더 구독을 열어요")
+          .listRowSeparator(.hidden)
         }
         ForEach(links, id: \.id) { link in
           Link(destination: link.url) {
