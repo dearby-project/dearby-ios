@@ -234,9 +234,11 @@ final class ContactListStore {
     } catch let error as APIError {
       switch (error.status, error.code) {
       case (_, "CONTACT_NOT_IN_LIST"):
-        // 상대가 목록에서 빠졌다(끔 · 신청 취소)
+        // 상대가 목록에서 빠졌다(끔 · 신청 취소 · 차단. 상대가 건 차단은 드러내지 않는다)
         remove(item)
         return "그 사이 목록에서 빠진 사람이에요"
+      case (_, "USER_BLOCKED"):
+        return BlockText.giveBlocked
       case (_, "CARD_NOT_FOUND"):
         chosen[item.handle] = nil
         return "고른 명함을 찾을 수 없어요. 명함을 다시 골라 주세요"
@@ -280,6 +282,12 @@ final class ContactListStore {
     replace(item, givenCardId: nil)
     notice = "건넨 명함을 거뒀어요"
     return nil
+  }
+
+  /// 차단한 사람을 뺀다(차단하면 서로의 목록에서 빠진다. 다시 받아도 서버가 뺀다)
+  func removeBlocked(_ handle: String) {
+    guard case .loaded(let items) = list else { return }
+    list = .loaded(items.filter { $0.handle.caseInsensitiveCompare(handle) != .orderedSame })
   }
 
   private func replace(_ row: ContactListItem) {

@@ -108,6 +108,7 @@ final class ReceivedCardDetailModel {
       } catch let error as APIError {
         switch (error.status, error.code) {
         case (_, "RECEIVED_CARD_NOT_FOUND"): status = .notFound
+        case (_, "USER_BLOCKED"): failure = BlockText.giveBlocked
         case (_, "CARD_NOT_FOUND"):
           cardToGive = nil
           didChooseCard = false

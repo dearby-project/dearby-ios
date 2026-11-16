@@ -2,11 +2,15 @@ import SwiftUI
 
 /// 다른 사람의 교환 전 프로필(시안 ㉗-i): 주인이 공개로 켠 항목만. 이름 · @핸들은 늘 보이고 직업 · 소개 · 소셜 링크 · 링크 · 연락처는 켠 것만 보인다.
 /// 가입 시기와 프로젝트는 오지 않는다. 로그인하지 않아도 보이고 토큰 없이 부른다.
-/// 교환 요청 버튼은 명함 교환 이슈가 더한다. 이 화면은 `NavigationStack` 안에 push하거나 `PublicProfileSheet`로 띄운다
+/// 로그인했고 내 프로필이 아니면 오른쪽 위 ⋯ 메뉴에 `차단하기`(차단했으면 `차단 풀기`)가 있다.
+/// 이 화면은 `NavigationStack` 안에 push하거나 `PublicProfileSheet`로 띄운다
 struct PublicProfileView: View {
   @Environment(SessionStore.self) private var session
+  @Environment(MyProfileStore.self) private var me
+  @Environment(BlocksStore.self) private var blocks
   @State private var store: PublicProfileStore
   @State private var toast: ToastMessage?
+  @State private var blocking: BlockTarget?
 
   init(handle: String) {
     _store = State(initialValue: PublicProfileStore(handle: handle))
@@ -57,9 +61,36 @@ struct PublicProfileView: View {
     .background(Color(.screenBackground))
     .dearbyLeadingTitle("프로필")
     .toolbarVisibility(.hidden, for: .tabBar)
+    .toolbar {
+      if let target = blockTarget {
+        ToolbarItem(placement: .topBarTrailing) {
+          Menu {
+            BlockMenuButton(
+              target: target, isBlocked: blocks.isBlocked(target.handle),
+              onBlock: { blocking = $0 },
+              onUnblock: { blocks.unblock($0, using: session, toast: $toast) })
+          } label: {
+            Label("더 보기", systemImage: "ellipsis")
+          }
+          .disabled(blocks.busyHandle != nil)
+        }
+      }
+    }
+    .blockConfirmation($blocking, toast: $toast)
     .dearbyToast($toast)
     .refreshable { await store.load(using: session) }
     .task { await store.load(using: session) }
+  }
+
+  /// 차단할 수 있는 사람: 로그인했고 프로필을 받았고 내가 아니다
+  private var blockTarget: BlockTarget? {
+    guard session.userID != nil, case .loaded(let profile) = store.status else { return nil }
+    if case .loaded(let mine) = me.status,
+      mine.handle.caseInsensitiveCompare(profile.handle) == .orderedSame
+    {
+      return nil
+    }
+    return BlockTarget(handle: profile.handle, name: profile.name)
   }
 }
 
@@ -89,4 +120,6 @@ struct PublicProfileSheet: View {
     PublicProfileView(handle: "harin_j")
   }
   .environment(SessionStore())
+  .environment(MyProfileStore(session: SessionStore()))
+  .environment(BlocksStore())
 }
