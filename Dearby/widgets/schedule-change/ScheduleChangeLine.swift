@@ -83,3 +83,20 @@ extension ScheduleChangeLine {
       detail: "이날은 반복 일정이 없어요", activityName: activityName)
   }
 }
+
+/// 시간표 칸(내 시간표 · 오늘 카드)의 회차 예외 배지: 취소는 `취소됨`, 이 회차만 고쳤으면 `바뀐 일정`, 보강이면 `보강`
+struct TimetableBlockBadges: View {
+  let block: TimetableBlock
+
+  var body: some View {
+    if block.cancelled {
+      DearbyBadge(ScheduleChangeLabels.cancelled, kind: .muted, systemImage: "xmark")
+    } else if block.changed {
+      DearbyBadge(
+        ScheduleChangeLabels.changed, kind: .mint, systemImage: "arrow.triangle.2.circlepath")
+    }
+    if block.makeup {
+      DearbyBadge(ScheduleChangeLabels.makeup, kind: .mint)
+    }
+  }
+}

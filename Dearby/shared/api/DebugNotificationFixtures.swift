@@ -4,6 +4,11 @@
   extension DebugFixtures {
     static let notifications = #"""
       {"items": [
+        {"id": "26d5b2c0-d5e9-4fd7-9576-e459ab810009", "type": "CLUB_REQUEST_RESULT", "subject": "테스트대 iOS 스터디",
+         "message": "테스트대 iOS 스터디 동아리 등록을 마쳤어요", "iconUrl": null, "thumbnailUrl": null,
+         "activityId": null, "data": {"clubRequestId": "c1000000-0000-4000-8000-000000000001",
+           "result": "APPROVED", "organizationId": "0d250000-0000-4000-8000-000000000003"},
+         "createdAt": "2026-11-17T11:00:00+09:00", "readAt": null},
         {"id": "26d5b2c0-d5e9-4fd7-9576-e459ab810007", "type": "OCCURRENCE_CANCELLED", "subject": "개발 부트캠프 14기",
          "message": "개발 부트캠프 14기 11월 20일 정규 수업 일정이 취소됐어요", "iconUrl": null, "thumbnailUrl": null,
          "activityId": "ac000000-0000-4000-8000-000000000001",
@@ -30,8 +35,10 @@
         {"id": "26d5b2c0-d5e9-4fd7-9576-e459ab810004", "type": "STAGE_QUESTION", "subject": "SSAFY 17기",
          "message": "SSAFY 17기 서류 발표일이에요. 결과를 남겨 주세요", "iconUrl": null,
          "thumbnailUrl": null, "activityId": "ac000000-0000-4000-8000-000000000001",
-         "data": {"scheduleId": "bbbbbbbb-0000-0000-0000-000000000001"},
-         "createdAt": "2026-11-13T19:58:49.84+09:00", "readAt": "2026-11-13T20:10:00+09:00"},
+         "data": {"scheduleId": "bbbbbbbb-0000-0000-0000-000000000001",
+           "passedStatusOptionId": "4264aaaa-0000-0000-0000-000000000001",
+           "failedStatusOptionId": "ec66aaaa-0000-0000-0000-000000000001", "round": "1"},
+         "createdAt": "2026-11-13T19:58:49.84+09:00", "readAt": null},
         {"id": "26d5b2c0-d5e9-4fd7-9576-e459ab810005", "type": "CARD_EXCHANGED", "subject": "지호",
          "message": "지호님이 내 명함을 받았어요", "iconUrl": null, "thumbnailUrl": null, "activityId": null,
          "data": {"kind": "RECEIVED", "handle": "jiho", "givenCardId": "50a0779a-3154-4eca-99b2-d0e344fde24f"},
@@ -41,7 +48,7 @@
          "message": "대학생 연합 IT 창업 동아리에서 겨울 정기 모집: 아주 긴 이름의 회차가 두 줄을 넘어가는 경우를 본다 모집을 열었어요",
          "iconUrl": null, "thumbnailUrl": null, "activityId": "ac000000-0000-4000-8000-000000000006",
          "data": {}, "createdAt": "2026-11-02T09:00:00+09:00", "readAt": "2026-11-02T12:00:00+09:00"}],
-       "totalCount": 8}
+       "totalCount": 9}
       """#
 
     static let notificationSettings = """

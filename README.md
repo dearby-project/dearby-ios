@@ -239,7 +239,7 @@ Dearby/
 | 연락처 탭(`ContactsView`) | `받은 명함`(최근에 만난 순) |
 | 내 QR(`MyQRPanel`) | 건넬 명함 칩(누르면 고르기 시트) → QR(누르면 화면 가득) → `닉네임 · @핸들` → `53초 뒤 새 코드로 바뀌어요` → 만난 곳 줄(`바꾸기`) |
 | 찍기(`ScanPanel`) | 건넬 명함 칩 → 카메라. QR을 읽으면 확인 시트가 뜨고 `교환` 한 번으로 끝난다 |
-| 받은 명함 상세(`ReceivedCardDetailView`) | 프로필 머리(메신저 · SNS · 링크 로고는 한 번 눌러 연다) → 만난 곳 → 메모(300자, 본인만) → 이름과 소속 → 이메일 · 전화 → 활동 기록 → 프로젝트 → 빼기 |
+| 받은 명함 상세(`ReceivedCardDetailView`) | 프로필 머리(메신저 · SNS · 링크 로고는 한 번 눌러 연다) → 만난 곳 → 메모(300자, 본인만) → 이름과 소속 → 이메일 · 전화 → 활동 기록(본인 기록이면 `본인이 기록함`, 수료면 `수료 11월 17일 (화)`에 본인 기록이면 ` · 본인이 기록함`, 서버 #266) → 프로젝트 → 빼기 |
 | 내 명함(`MyCardsView` · `CardEditView`) | 5장까지, 기본 명함, 명함마다 담을 프로필 항목 고르기, 지우기 |
 
 * **코드는 QR이 보이는 동안에만 만듭니다**(`QRView.isQRVisible`): QR 탭이 골라져 있고, 탭의 첫 화면이고, `내 QR`이고, 앱이 앞에 있을 때. 그 밖에는 `DELETE /v1/card-exchange-codes/current`로 안 쓴 코드를 끄고 화면 밝기를 되돌립니다. 보이는 동안에는 밝기를 끝까지 올립니다(`ScreenBrightness`).
@@ -281,11 +281,11 @@ Dearby/
 * 아직 없는 것: 태그 걸러 보기, 여러 날을 잇는 주간 격자(내 시간표는 날마다 목록), 반복 일정의 회차별 날짜(첫 회차 기준).
 * 바뀐 일정 · 취소 · 보강 · 쉬는 날(계약 02 "반복 일정" · "쉬는 날과 보강", 서버 activity.md "쉬는 날과 회차 예외", 2026-11-17): 일정 응답의 `exceptions`(회차 예외) · `makeup`(보강)과 `GET /v1/activities/{id}/holidays`(쉬는 날, 토큰 없이)로 그립니다. 글은 `ScheduleChangeLabels`, 줄은 `ScheduleChangeLine`(`바뀐 일정` 민트 배지, 취소는 `취소됨` 선 배지와 줄 긋기, `쉬는 날` 선 배지)입니다.
   * 일정 카드: 반복 일정 줄 아래에 앞으로의 회차 예외(`11월 18일 (수) 정규 수업` + 바꾼 시각 · 장소, 취소면 원래 시각에 줄 긋기, 넷까지 보이고 `바뀐 일정 n개가 더 있어요`), 보강 일정은 이름 옆 `보강`, 수료 뒤에 앞으로의 쉬는 날(`12월 24일 (목) ~ 12월 25일 (금) · 크리스마스 연휴`).
-  * 내 시간표 · 홈의 오늘: 시간표 응답은 취소된 회차와 쉬는 날의 회차를 빼고, 바뀐 회차에 표시 없이 바꾼 시각만 담고 제목 · 장소는 일정의 것이라(서버 timetable.md), `ScheduleChangesStore`가 활동마다 내 구분으로 해석한 일정(타임라인)과 쉬는 날을 받아 날짜로 맞춥니다. 대상은 그 주 · 오늘의 칸이 있는 활동과 참여 중 · 대기 중인 내 활동(내 시간표는 `GET /v1/profiles/me/activities`, 홈은 홈의 내 활동 목록), 12곳까지. 고친 칸에 `바뀐 일정`(바꾼 제목 · 장소로 덮음), 보강 칸에 `보강`, 그날 취소된 회차와 쉬는 날은 칸 위(내 시간표) · 카드 아래(오늘) 줄입니다. 오늘 칸이 모두 취소돼 카드가 없어도 취소 · 쉬는 날이 있으면 `오늘` 묶음이 보입니다. 쉬는 날은 반복 일정이 있는 활동만 보입니다.
+  * 내 시간표 · 홈의 오늘(서버 timetable.md "회차 예외", #267): 칸에 실려 오는 `changed` · `cancelled` · `makeup` · `holiday`로 그립니다(바꾼 제목 · 시각 · 장소도 칸에 들어 있다, `TimetableBlockBadges`). 내 시간표는 취소된 회차도 칸으로 와서 `취소됨` 배지와 줄 긋기, 쉬는 날과 겹친 칸(반복이 아닌 일정)은 `쉬는 날이지만 그대로 열려요 · 이름`. 쉬는 날에는 반복 회차의 칸이 없어서 그날의 `쉬는 날` 줄만은 `ScheduleChangesStore`가 그 주의 칸이 있는 활동과 참여 중 · 대기 중인 내 활동(`GET /v1/profiles/me/activities`)의 쉬는 날(`GET /v1/activities/{id}/holidays`)을 받아 그립니다. 오늘 카드에는 취소된 회차가 오지 않습니다(서버 기본값). 활동 시간표의 시트는 그 활동의 타임라인을 받습니다.
   * 활동 시간표: 앞으로의 회차 예외나 쉬는 날이 있으면 위에 `바뀐 일정 · 쉬는 날 보기` 줄, 누르면 일정마다 묶은 목록 시트(시간표는 묶음에 한 번 적어 회차마다 같으므로).
   * 알림 `OCCURRENCE_CANCELLED` · `OCCURRENCE_SKIPPED`는 `activityId`의 활동 상세를 엽니다(기본 규칙, 일정 카드에 위 표시가 있다).
-  * 가짜 상태: 개발 부트캠프의 정규 수업은 11월 18일이 바뀌고 11월 20일과 오늘이 취소, 11월 19일 · 12월 24~25일이 쉬는 날, 11월 21일에 보강(`shared/api/DebugScheduleChangeFixtures.swift`). `DEARBY_FIXTURE_SCREEN=activityTimeline`(+ `DEARBY_FIXTURE_TIMELINE=confirmed`) · `myTimetable` · `timetableChanges`(+ `DEARBY_FIXTURE_CHANGES=open`) · `notifications`, 홈.
-  * 서버에 없어 넣지 않은 것: 시간표 · 오늘 응답의 바뀐 회차 표시와 바꾼 제목 · 장소, 취소된 회차(그래서 앱이 활동마다 따로 받는다). 활동 상세의 옛 일정 묶음(타임라인이 없는 서버)에는 표시하지 않습니다.
+  * 가짜 상태: 개발 부트캠프의 정규 수업은 11월 18일이 바뀌고 11월 20일과 오늘이 취소, 11월 19일 · 12월 24~25일이 쉬는 날, 11월 21일에 보강(`shared/api/DebugScheduleChangeFixtures.swift`, 내 시간표의 칸은 `DebugTimetableFixtures.swift`). `DEARBY_FIXTURE_SCREEN=activityTimeline`(+ `DEARBY_FIXTURE_TIMELINE=confirmed`) · `myTimetable`(+ `DEARBY_FIXTURE_DAY=2026-11-20`) · `timetableChanges`(+ `DEARBY_FIXTURE_CHANGES=open`) · `notifications`, 홈.
+  * 넣지 않은 것: 활동 시간표 `내 일정`의 칸 배지(`makeup` · `holiday`는 오지만 일정마다 한 칸이라 회차 예외는 내 시간표로 본다), 활동 상세의 옛 일정 묶음(타임라인이 없는 서버)의 표시.
 
 ## 캘린더 구독
 
@@ -323,9 +323,9 @@ Dearby/
   * 과제 알림(`ASSIGNMENT_POSTED` · `ASSIGNMENT_DUE`)을 누르면 활동 상세를 열고 `data.assignmentId`의 과제 시트를 띄웁니다. 호스트 편집 · 제출 현황은 앱에 넣지 않았습니다(웹 · 어드민).
   * 가짜 상태: `DEARBY_FIXTURE_SCREEN=curriculum` · `assignment`(+ `DEARBY_FIXTURE_ASSIGNMENT=as-4`). 웹에는 아직 같은 화면이 없어(2026-11-17 origin/main) 문구는 계약 · 시안을 따랐습니다.
 * 참가자 목록(계약 02 "참가자 목록에서 공유" · 05 "명함 건네기", 서버 contact-share.md, 2026-11-17): 로그인했으면 `GET /v1/my-activities/{id}/contact-share`를 묻고, 호스트가 켰고(`enabled`) 내가 확정된 참가자(`participant`)면 시간표 다음에 `참가자` 묶음(`참가자 목록 ›`, `목록에 내가 보여요` · `목록에 나 보이기가 꺼져 있어요` · `목록이 닫혔어요`)을 둡니다. 돌아올 때마다 다시 묻습니다.
-  * 목록 화면(`ParticipantListView`, `ContactListStore`): 맨 위 `목록에 나 보이기` 스위치(켜기 `PUT`, 끄기 `DELETE`)와 닫히는 날 · 본인 기록 안내. 켤 때는 늘 알림창으로 묻고(닫는 쪽이 기본, 계약 "켤 때 이 사실을 알립니다": 사본이 남을 수 있음, 바깥 신청 활동이면 Dearby가 확인하지 않은 참가라는 것), 처음 들어왔는데 꺼져 있으면 활동마다 한 번 저절로 묻습니다(UserDefaults `dearby-contact-share-asked-{활동 id}`).
-  * 사람마다 머리 줄(사진 · 닉네임 · @핸들 · 공개 프로필 요약(`GET /v1/profiles/{handle}`을 줄이 보일 때 받아 직업 요약, 없으면 소개 첫 줄) · `받은 명함` · `본인이 기록함` 배지)과 `명함 주기` 칸. 머리 줄은 받은 명함이 있으면 받은 명함 상세, 없으면 공개 프로필로 갑니다.
-  * `명함 주기` 칸은 받은 명함 상세의 `나도 명함 주기`와 같은 부품(`GiveCardPanel`)입니다: 나갈 명함 이름(`GET /v1/cards/suggested?activityId=`, 줄에서 `바꾸기`로 고르면 그 명함) → `명함 주기`(`POST /v1/activities/{id}/card-gifts {handle, cardId?}`, 직접 고르지 않았으면 `cardId` 없이). 건넨 뒤에는 `업무용 명함을 줬어요`와 `바꾸기`(같은 POST에 `cardId`) · `거두기`(`DELETE /v1/given-cards/{id}`, 확인). 목록은 건넨 기록 id만 주므로 명함 이름은 `GET /v1/given-cards`로 찾습니다.
+  * 목록 화면(`ParticipantListView`, `ContactListStore`): 맨 위 `목록에 나 보이기` 스위치(켜기 `PUT`, 끄기 `DELETE`)와 닫히는 날 · 본인 기록 안내. 켤 때는 늘 알림창으로 묻고(닫는 쪽이 기본, 계약 "켤 때 이 사실을 알립니다": 사본이 남을 수 있음, 바깥 신청 활동이면 Dearby가 확인하지 않은 참가라는 것), 처음 들어왔는데 꺼져 있으면 한 번 저절로 묻습니다(서버 contact-share.md "처음 들어가면 묻기", #268: 내 공유 상태의 `asked`로 정하고, `나중에`는 `PATCH …/contact-share {asked: true}`, 켜기 · 끄기는 서버가 함께 남긴다. 기기를 바꿔도 다시 묻지 않는다).
+  * 사람마다 머리 줄(사진 · 닉네임 · @핸들 · 공개 프로필 요약(목록 줄에 실려 오는 `bio` · `employmentStatus` · `currentJobs` · `desiredJobs` · `jobSeeking`으로 직업 요약, 없으면 소개 첫 줄, #265) · `받은 명함` · `본인이 기록함` 배지)과 `명함 주기` 칸. 머리 줄은 받은 명함이 있으면 받은 명함 상세, 없으면 공개 프로필로 갑니다.
+  * `명함 주기` 칸은 받은 명함 상세의 `나도 명함 주기`와 같은 부품(`GiveCardPanel`)입니다: 나갈 명함 이름(`GET /v1/cards/suggested?activityId=`, 줄에서 `바꾸기`로 고르면 그 명함) → `명함 주기`(`POST /v1/activities/{id}/card-gifts {handle, cardId?}`, 직접 고르지 않았으면 `cardId` 없이). 건넨 뒤에는 `업무용 명함을 줬어요`와 `바꾸기`(같은 POST에 `cardId`) · `거두기`(`DELETE /v1/given-cards/{id}`, 확인). 건넨 명함의 이름은 목록 줄의 `givenCardName`입니다(#265, 줄마다 프로필 · 건넨 명함을 따로 부르지 않는다).
   * 409 `CONTACT_SHARE_OFF` · `CONTACT_LIST_CLOSED` · `CONTACT_SHARE_DISABLED` · `NOT_PARTICIPANT`는 목록 자리의 안내로, 404 `CONTACT_NOT_IN_LIST`는 그 줄을 빼고 토스트로 알립니다.
   * 가짜 상태: `DEARBY_FIXTURE_SCREEN=participants`(+ `DEARBY_FIXTURE_SHARE=off|closed|empty|none`). `activityOpen`에도 `참가자` 묶음이 보입니다.
 * 관련 활동(계약 02 "관련 활동", 서버 activity.md "관련 활동", 2026-11-17): 활동 응답의 `related`가 있으면 머리 바로 아래에 `관련 활동` 한 칸(`RelatedActivitySection`). 활동을 가리키면 그 활동, 시리즈를 가리키면 `○○ 시리즈 · 지금 회차`와 서버가 고른 지금 회차이고 누르면 그 활동 상세로 갑니다(시리즈에 회차가 없으면 `아직 열린 회차가 없어요`와 시리즈 화면). `sameHost`가 false면 `회원이 연 활동` 배지와 `○○ 측이 운영하지 않는 활동이에요`를 답니다. `related`의 모양이 달라도 활동 전체는 읽습니다.
@@ -523,7 +523,8 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 * 설정 › 알림(`NotificationSettingsView`): 권한이 아직이면 `알림 받기`, 꺼져 있으면 `알림이 꺼져 있어요 · 설정 열기`(시스템 알림 설정), 아래 `새 모집 알림` · `선발 결과 묻기` 스위치(`PATCH /v1/notification-settings/me`에 바꾼 칸만). `eventInProgress`는 Android 진행 중 알림 스위치라 iOS에는 그리지 않습니다.
 * **실제로 오려면** Firebase 프로젝트에 APNs 인증 키가 올라가 있어야 하고(서버 #100) 서버에 `FCM_SERVICE_ACCOUNT_PATH`가 있어야 합니다. 앱 쪽 Push Notifications는 자동 서명이 `aps-environment`를 받아 들입니다(2026-11-17 Release 기기 빌드의 프로필에 `aps-environment` 확인). 엔타이틀먼트 값은 `development`이고 배포용 내보내기에서 Xcode가 `production`으로 바꿉니다.
 * 가짜 상태: `DEARBY_FIXTURE_SCREEN=notifications` · `notificationSettings`(+ `DEARBY_FIXTURE_PUSH=denied`), `DEARBY_FIXTURE_NOTIFICATIONS=empty`. 홈 종 배지도 가짜 목록의 안 읽은 수입니다.
-* `STAGE_QUESTION`의 시스템 알림 행동 `통과` · `탈락`은 [활동 상세](#활동-상세)의 선발 결과와 같은 요청을 보냅니다(서버 #112가 보내기 시작하면 쓰인다).
+* 선발 결과 묻기 `STAGE_QUESTION`(서버 notification.md "선발 결과 묻기", 2026-11-17부터 실제로 나간다): `data`의 `scheduleId` · `passedStatusOptionId` · `failedStatusOptionId`(탈락 선택지가 없으면 빠짐) · `round`. 시스템 알림 행동 `통과` · `탈락`과 알림 목록에서 아직 읽지 않은 줄 아래의 `통과` · `탈락` · `아직 몰라요`가 실린 선택지로 `PUT /v1/stage-records/{scheduleId}`를 바로 보내고 읽음으로 합니다(선택지가 없던 옛 알림은 내 활동을 물어 종류로 찾는다). `아직 몰라요`는 읽음만(서버가 다음 날 다시 묻는다). 목록에서 답하면 그 자리에 `통과로 남겼어요` · `탈락으로 남겼어요`(Android #147과 같은 동작).
+* 동아리 등록 요청 결과 `CLUB_REQUEST_RESULT`(`data.result` · `organizationId`): 승인이면 그 조직 화면, 거절이면 설정 › 소속의 내 요청(시스템 알림은 시트로 연다).
 * 아직 없는 것: 세션 이동 알림(기기 로컬), 푸시 그림(Notification Service Extension), 앱 아이콘 배지 수.
 
 ## 설정 화면

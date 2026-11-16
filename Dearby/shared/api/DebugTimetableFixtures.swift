@@ -94,15 +94,16 @@
       activityID: String = timetableActivityID, name: String = "테크 컨퍼런스 2026 겨울",
       scheduleID: String? = nil, title: String? = nil,
       date: String = "2026-11-19", from: String = "10:00", to: String = "18:00",
-      overlapping: Bool = false,
+      overlapping: Bool = false, place: String = "코엑스 그랜드볼룸",
+      exception: String = "",
       entries: [String]
     ) -> String {
       """
       {"activityId": "\(activityID)", "activityName": "\(name)", "scheduleId": \(scheduleID.map { "\"\($0)\"" } ?? "null"),
        "title": \(title.map { "\"\($0)\"" } ?? "null"),
        "from": {"date": "\(date)", "time": "\(from)"}, "to": {"date": "\(date)", "time": "\(to)"},
-       "place": {"name": "코엑스 그랜드볼룸", "address": null, "short": "서울 강남구", "lat": null, "lng": null},
-       "onlineUrl": null, "overlapping": \(overlapping), "entries": [\(entries.joined(separator: ","))]}
+       "place": {"name": "\(place)", "address": null, "short": "서울 강남구", "lat": null, "lng": null},
+       "onlineUrl": null, "overlapping": \(overlapping), "entries": [\(entries.joined(separator: ","))]\(exception)}
       """
     }
 
@@ -123,10 +124,11 @@
       let bootcamp = bootcampActivityID
       return """
         {"from": "2026-11-16", "to": "2026-11-22", "blocks": [
-          \(block(activityID: bootcamp, name: "개발 부트캠프 14기", scheduleID: "sc-regular", title: "정규 수업", date: "2026-11-18", from: "13:00", entries: [])),
+          \(block(activityID: bootcamp, name: "개발 부트캠프 14기", scheduleID: "sc-regular", title: "정규 수업", date: "2026-11-18", from: "13:00", place: "강남 스터디룸", exception: #", "changed": true, "changedFields": ["from", "place"]"#, entries: [])),
+          \(block(activityID: bootcamp, name: "개발 부트캠프 14기", scheduleID: "sc-regular", title: "정규 수업", date: "2026-11-20", place: "역삼 센터", exception: #", "cancelled": true"#, entries: [])),
           \(block(overlapping: true, entries: mineEntries)),
-          \(block(activityID: bootcamp, name: "개발 부트캠프 14기", title: "멘토링", date: "2026-11-19", from: "11:00", to: "12:00", overlapping: true, entries: [])),
-          \(block(activityID: bootcamp, name: "개발 부트캠프 14기", scheduleID: "sc-makeup", title: "보강 수업", date: "2026-11-21", from: "10:00", to: "13:00", entries: []))]}
+          \(block(activityID: bootcamp, name: "개발 부트캠프 14기", title: "멘토링", date: "2026-11-19", from: "11:00", to: "12:00", overlapping: true, exception: #", "holiday": {"from": "2026-11-19", "to": "2026-11-19", "name": "학교 축제"}"#, entries: [])),
+          \(block(activityID: bootcamp, name: "개발 부트캠프 14기", scheduleID: "sc-makeup", title: "보강 수업", date: "2026-11-21", from: "10:00", to: "13:00", place: "역삼 센터", exception: #", "makeup": true"#, entries: []))]}
         """
     }
   }

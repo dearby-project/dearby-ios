@@ -138,6 +138,16 @@ nonisolated struct TimetableBlock: Decodable, Hashable, Sendable {
   let onlineUrl: String?
   let overlapping: Bool
   let entries: [TimetableEntry]
+  /// 반복 일정의 이 회차만 고쳤다("이 일정만"). 바꾼 값은 이미 `title` · `from` · `to` · `place` · `onlineUrl`에 들어 있다
+  let changed: Bool
+  /// 바꾼 칸의 이름(`title` · `from` · `to` · `place` · `onlineUrl`)
+  let changedFields: [String]
+  /// 취소한 회차(내 시간표에만 온다. 오늘 카드에는 오지 않는다). 시각 · 제목은 일정 그대로다
+  let cancelled: Bool
+  /// 보강으로 표시한 일정
+  let makeup: Bool
+  /// 칸이 시작하는 날이 쉬는 날이면 그 쉬는 날(반복이 아닌 일정 · 활동 기간의 칸만. 반복 회차는 쉬는 날에 생기지 않는다)
+  let holiday: BlockHoliday?
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -151,12 +161,24 @@ nonisolated struct TimetableBlock: Decodable, Hashable, Sendable {
     onlineUrl = try container.decodeIfPresent(String.self, forKey: .onlineUrl)
     overlapping = try container.decodeIfPresent(Bool.self, forKey: .overlapping) ?? false
     entries = try container.decodeIfPresent([TimetableEntry].self, forKey: .entries) ?? []
+    changed = try container.decodeIfPresent(Bool.self, forKey: .changed) ?? false
+    changedFields = try container.decodeIfPresent([String].self, forKey: .changedFields) ?? []
+    cancelled = try container.decodeIfPresent(Bool.self, forKey: .cancelled) ?? false
+    makeup = try container.decodeIfPresent(Bool.self, forKey: .makeup) ?? false
+    holiday = try container.decodeIfPresent(BlockHoliday.self, forKey: .holiday)
   }
 
   private enum CodingKeys: String, CodingKey {
     case activityId, activityName, scheduleId, title, from, to, place, onlineUrl, overlapping,
-      entries
+      entries, changed, changedFields, cancelled, makeup, holiday
   }
+}
+
+/// 칸이 걸친 쉬는 날(서버 timetable.md "회차 예외"의 `holiday`)
+nonisolated struct BlockHoliday: Decodable, Hashable, Sendable {
+  let from: String
+  let to: String
+  let name: String?
 }
 
 /// `GET /v1/activities/{id}/timetable/mine`

@@ -52,6 +52,8 @@ nonisolated struct MetActivity: Decodable, Hashable, Identifiable, Sendable {
 nonisolated struct ReceivedActivityRecord: Decodable, Hashable, Identifiable, Sendable {
   let activity: MetActivity
   let selfRecorded: Bool
+  /// 수료 표시(서버 card-exchange.md, 2026-11-17). 수료가 아니면 nil. `SELF`면 본인이 남긴 수료다
+  let completion: MyCompletion?
 
   var id: String { activity.id }
 
@@ -59,10 +61,11 @@ nonisolated struct ReceivedActivityRecord: Decodable, Hashable, Identifiable, Se
     let container = try decoder.container(keyedBy: CodingKeys.self)
     activity = try container.decode(MetActivity.self, forKey: .activity)
     selfRecorded = try container.decodeIfPresent(Bool.self, forKey: .selfRecorded) ?? false
+    completion = try container.decodeIfPresent(MyCompletion.self, forKey: .completion)
   }
 
   private enum CodingKeys: String, CodingKey {
-    case activity, selfRecorded
+    case activity, selfRecorded, completion
   }
 }
 

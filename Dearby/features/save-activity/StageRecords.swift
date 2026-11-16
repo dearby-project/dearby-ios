@@ -29,8 +29,14 @@ enum StageRecords {
 
   /// 시스템 알림(선발 결과 묻기)의 통과 · 탈락 행동: 내 활동을 물어 그 일정의 선택지를 종류로 찾아 남긴다
   static func answer(
-    activityID: String, scheduleID: String, kind: String, using session: SessionStore
+    activityID: String, scheduleID: String, kind: String, optionID: String? = nil,
+    using session: SessionStore
   ) async throws {
+    // 알림이 선택지를 실어 왔으면 바로 남긴다(서버 #112 뒤로 늘 실린다)
+    if let optionID {
+      _ = try await set(scheduleID: scheduleID, optionID: optionID, using: session)
+      return
+    }
     let mine: MyActivity = try await session.send(
       APIRequest(method: .get, path: "/v1/my-activities/\(activityID)"))
     guard

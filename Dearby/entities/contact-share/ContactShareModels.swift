@@ -12,6 +12,8 @@ nonisolated struct MyContactShare: Decodable, Equatable, Sendable {
   let closesOn: CalendarDay?
   /// 목록이 이미 닫혔는지
   let closed: Bool
+  /// "처음 들어가면 묻기"를 이미 물었는지(켜기 · 끄기 · `PATCH {asked: true}`가 남긴다. 기기를 바꿔도 다시 묻지 않는다)
+  let asked: Bool
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -22,11 +24,15 @@ nonisolated struct MyContactShare: Decodable, Equatable, Sendable {
       CalendarDay(isoDate: $0)
     }
     closed = try container.decodeIfPresent(Bool.self, forKey: .closed) ?? false
+    asked = try container.decodeIfPresent(Bool.self, forKey: .asked) ?? false
   }
 
   private enum CodingKeys: String, CodingKey {
-    case enabled, participant, shown, closesOn, closed
+    case enabled, participant, shown, closesOn, closed, asked
   }
+
+  /// 처음 들어간 확정된 참가자에게 켤지 한 번 물을지(서버 contact-share.md "처음 들어가면 묻기")
+  var shouldAsk: Bool { enabled && participant && !closed && !shown && !asked }
 
   /// 활동 상세에 `참가자` 줄을 둘지: 호스트가 켰고 내가 확정된 참가자다
   var opensList: Bool { enabled && participant }
@@ -40,9 +46,17 @@ nonisolated struct ContactListItem: Decodable, Identifiable, Hashable, Sendable 
   /// 바깥 신청 활동이라 참가가 본인 기록이다(Dearby가 확인하지 않음)
   let selfRecorded: Bool
   /// 내가 이 사람에게 지금 건넨 기록 id(거뒀거나 없으면 nil)
-  let givenCardId: String?
+  var givenCardId: String?
   /// 이 사람에게서 받은 명함 기록 id. 있으면 받은 명함 상세로 간다
   let receivedCardId: String?
+  /// 지금 건넨 내 명함의 이름(나에게만 온다). `givenCardId`가 nil이면 nil
+  var givenCardName: String?
+  /// 공개 프로필 요약(주인이 공개로 켰을 때만): 줄마다 프로필을 따로 받지 않고 이것으로 직업 · 소개 한 줄을 그린다
+  let bio: String?
+  let employmentStatus: String?
+  let currentJobs: [CurrentJob]
+  let desiredJobs: [ClassificationRef]
+  let jobSeeking: Bool?
 
   var id: String { handle }
 
@@ -54,11 +68,34 @@ nonisolated struct ContactListItem: Decodable, Identifiable, Hashable, Sendable 
     selfRecorded = try container.decodeIfPresent(Bool.self, forKey: .selfRecorded) ?? false
     givenCardId = try container.decodeIfPresent(String.self, forKey: .givenCardId)
     receivedCardId = try container.decodeIfPresent(String.self, forKey: .receivedCardId)
+    givenCardName = try container.decodeIfPresent(String.self, forKey: .givenCardName)
+    bio = try container.decodeIfPresent(String.self, forKey: .bio)
+    employmentStatus = try container.decodeIfPresent(String.self, forKey: .employmentStatus)
+    currentJobs = try container.decodeIfPresent([CurrentJob].self, forKey: .currentJobs) ?? []
+    desiredJobs =
+      try container.decodeIfPresent([ClassificationRef].self, forKey: .desiredJobs) ?? []
+    jobSeeking = try container.decodeIfPresent(Bool.self, forKey: .jobSeeking)
   }
 
   private enum CodingKeys: String, CodingKey {
-    case handle, name, imageUrl, selfRecorded, givenCardId, receivedCardId
+    case handle, name, imageUrl, selfRecorded, givenCardId, receivedCardId, givenCardName, bio,
+      employmentStatus, currentJobs, desiredJobs, jobSeeking
   }
+
+  /// 줄의 공개 프로필 요약 한 줄: 직업 요약, 없으면 소개의 첫 줄
+  var summary: String? {
+    let profile = PublicProfile(
+      handle: handle, name: name, employmentStatus: employmentStatus, currentJobs: currentJobs,
+      desiredJobs: desiredJobs, jobSeeking: jobSeeking, bio: bio, socialLinks: [], links: [],
+      contacts: [], imageUrl: imageUrl)
+    if let job = ProfileJobText.summary(for: profile) { return job }
+    return bio?.split(separator: "\n").first.map(String.init)
+  }
+}
+
+/// 처음 들어가면 묻기에 "나중에"로 답했다(`PATCH …/contact-share`)
+nonisolated struct ContactShareAskedBody: Encodable, Sendable {
+  let asked = true
 }
 
 nonisolated struct ContactList: Decodable, Sendable {
