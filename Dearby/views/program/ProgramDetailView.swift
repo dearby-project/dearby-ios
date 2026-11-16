@@ -11,6 +11,8 @@ struct ProgramDetailView: View {
   @State private var detail: PublicDetailStore<Program>
   @State private var activities: ActivityFeedStore
   @State private var organization: PushedOrganization?
+  /// 이 시리즈를 관련 활동으로 고른 활동들
+  @State private var relating: RelatingActivitiesStore
   private let id: String
   private let summary: Program?
 
@@ -22,6 +24,7 @@ struct ProgramDetailView: View {
         path: "/v1/programs/\(destination.id)", subject: "프로그램"))
     _activities = State(
       initialValue: ActivityFeedStore(programID: destination.id, pageSize: 100))
+    _relating = State(initialValue: .program(destination.id))
   }
 
   private var program: Program? { detail.value ?? summary }
@@ -81,6 +84,7 @@ struct ProgramDetailView: View {
             EmptyView()
           }
           activitySections(today: today)
+          RelatingActivitiesSection(title: "이 시리즈와 관련된 활동", items: relating.items)
           if let url = URL.web(program?.websiteUrl) {
             Section {
               DearbyLinkRow(title: "공식 사이트", url: url)
@@ -177,7 +181,8 @@ struct ProgramDetailView: View {
   private func loadIfNeeded() async {
     async let head: Void = loadDetailIfNeeded()
     async let list: Void = activities.loadIfNeeded(using: session)
-    _ = await (head, list)
+    async let others: Void = relating.load(using: session)
+    _ = await (head, list, others)
   }
 
   private func loadDetailIfNeeded() async {
@@ -188,6 +193,7 @@ struct ProgramDetailView: View {
   private func load() async {
     async let head: Void = detail.load(using: session)
     async let list: Bool = activities.refresh(using: session)
-    _ = await (head, list)
+    async let others: Void = relating.load(using: session)
+    _ = await (head, list, others)
   }
 }
