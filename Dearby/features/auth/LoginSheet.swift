@@ -32,7 +32,6 @@ struct LoginSheet: View {
   @Environment(SessionStore.self) private var session
   @Environment(\.webAuthenticationSession) private var webAuthenticationSession
   @Environment(\.authorizationController) private var authorizationController
-  @Environment(\.colorScheme) private var colorScheme
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.dismiss) private var dismiss
 
@@ -107,24 +106,20 @@ struct LoginSheet: View {
     // 시스템 시트의 유리 · 회색 바탕 대신 화면 바탕색(라이트 흰색 · 다크 #0F1112)
     .presentationBackground(Color(.screenBackground))
     .interactiveDismissDisabled(model.isBusy)
-    .task(id: model.appleNonceRound) { await model.prepareAppleNonce(using: session) }
     .onChange(of: model.errorMessage) { _, message in
       if let message { AccessibilityNotification.Announcement(message).post() }
     }
   }
 
+  /// 직접 그린 Apple 버튼(`AppleSignInButton`). 누르면 nonce를 받아 시스템 Apple 창(`ASAuthorizationController`)을 연다
   private var appleButton: some View {
-    SignInWithAppleButton(.continue) { request in
-      model.prepareAppleRequest(request)
-    } onCompletion: { result in
-      model.completeApple(result, using: session) { dismiss() }
+    AppleSignInButton {
+      Task {
+        await model.signIn(.apple, using: session, dismiss: { dismiss() }) {
+          try await credentialSource.apple()
+        }
+      }
     }
-    .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-    .frame(height: signInButtonHeight)
-    .clipShape(.capsule)
-    // 다른 두 버튼과 같은 칸 높이(시스템 버튼이라 누르는 자리는 보이는 40 그대로다)
-    .frame(height: signInButtonSlotHeight)
-    .disabled(model.appleNonce == nil)
   }
 
   // MARK: 공통

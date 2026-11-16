@@ -4,7 +4,6 @@ import SwiftUI
 
 /// 제공자에게 증표(`SignInCredential`)를 받는 데까지만 한다. 로그인과 연결 추가(서버 auth.md "연결")가 같은 증표를 쓰고,
 /// 어느 쪽으로 보낼지는 부르는 쪽이 정한다. 사용자가 취소하면 `OAuthError.cancelled`를 던진다.
-/// 로그인 시트의 Apple은 시스템 버튼이라 `apple()`을 쓰지 않고 `SignInCredential.apple(_:nonce:)`만 나눠 쓴다
 struct CredentialSource {
   let session: SessionStore
   let webAuthenticationSession: WebAuthenticationSession
