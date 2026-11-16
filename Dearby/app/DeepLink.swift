@@ -1,29 +1,88 @@
+import DearbyCore
 import Foundation
 
-/// 앱이 받는 `dearby://` 주소. 경로가 늘면 `unrecognized`에서 case로 올려 나눈다.
+/// 앱이 받는 주소: 웹 주소(유니버설 링크 `https://dearby.wid.io.kr/…`)와 `dearby://` 스킴. 두 주소가 같은 경로를 같은 화면으로 잇는다.
+///
+/// | 경로 | 가는 곳 |
+/// | --- | --- |
+/// | `/x#<코드>` | 명함 탭의 받기(찍은 뒤와 같은 확인 시트) |
+/// | `/activities/{id}` · `/programs/{id}` · `/organizations/{id}` | 그 상세 화면 |
+/// | `/users/{handle}` | 그 사람의 프로필 |
+/// | `/discover` · `/cards` · `/profile` · `/`(`/home`) | 그 탭 |
+/// | 그 밖 | 가장 가까운 탭의 첫 화면(Safari로 넘기지 않는다: 웹이 다시 앱을 열어 왕복하지 않게) |
+///
+/// `dearby://`는 호스트가 첫 조각이다(`dearby://activities/{id}`, `dearby://cards`, `dearby://x#<코드>`).
 enum DeepLink: Equatable {
-  /// 그 탭을 고른다(안쪽 화면에 있던 탭의 루트로 되돌리는 것은 탭별 NavigationPath가 생길 때 정한다): `dearby://home` · `dearby://discover` · `dearby://cards` · `dearby://profile`
   case tab(AppTab)
-  /// 아직 받는 화면이 없는 경로(`dearby://cards/{id}`, `dearby://activities/{id}/timetable?tab=mine` 등)
-  case unrecognized(URL)
+  /// 명함 교환 코드(QR의 주소 조각)
+  case exchange(code: String)
+  case activity(id: String)
+  case program(id: String)
+  case organization(id: String)
+  case profile(handle: String)
 
-  /// `dearby` 스킴이 아니면 nil
-  init?(url: URL) {
-    guard url.scheme?.lowercased() == "dearby" else { return nil }
-    // GitHub 인가 콜백(`social-links/github?code=…`)은 인증 브라우저 세션이 직접 받는다. 1회용 code를 담은 주소가 라우터에 남지 않게 버린다
-    if url.host()?.lowercased() == "social-links" { return nil }
-    let isRoot = url.path().isEmpty || url.path() == "/"
-    if isRoot, url.query() == nil, let tab = Self.tabs[url.host()?.lowercased() ?? ""] {
-      self = .tab(tab)
-    } else {
-      self = .unrecognized(url)
+  /// 운영 웹의 호스트. Debug 빌드(웹 주소가 localhost)도 이 호스트의 링크를 받는다: Associated Domains가 이 호스트에만 걸려 있어
+  /// 기기에서 열리는 유니버설 링크는 늘 이 주소다(Debug의 API가 다른 서버면 그 코드나 id는 그 서버에 없을 수 있다)
+  static let productionHost = "dearby.wid.io.kr"
+
+  /// 앱이 받는 주소가 아니면 nil(다른 호스트의 https, 모르는 스킴)
+  init?(url: URL, webOrigin: URL = AppConfig.current.webOrigin) {
+    let segments: [String]
+    switch url.scheme?.lowercased() {
+    case "dearby":
+      // GitHub 인가 콜백(`social-links/github?code=…`)은 인증 브라우저 세션이 직접 받는다. 1회용 code를 담은 주소가 라우터에 남지 않게 버린다
+      guard let host = url.host()?.lowercased(), host != "social-links" else { return nil }
+      segments = [host] + Self.segments(of: url)
+    case "https", "http":
+      guard let host = url.host()?.lowercased(),
+        host == Self.productionHost || host == webOrigin.host()?.lowercased()
+      else { return nil }
+      segments = Self.segments(of: url)
+    default:
+      return nil
+    }
+    self = Self.route(segments, url: url)
+  }
+
+  private static func segments(of url: URL) -> [String] {
+    url.path().split(separator: "/").map { String($0).removingPercentEncoding ?? String($0) }
+  }
+
+  private static func route(_ segments: [String], url: URL) -> DeepLink {
+    let first = segments.first?.lowercased() ?? ""
+    let second = segments.count > 1 ? segments[1] : nil
+    switch first {
+    case "x":
+      // 코드의 모양은 공용 코어가 본다. 주소의 조각만 쓰므로 호스트는 위에서 가른 그 주소의 것을 그대로 넘긴다
+      let origin = "https://\(productionHost)"
+      let scanned = "\(origin)/x#\(url.fragment() ?? "")"
+      if let code = exchangeCodeFromUrl(scanned: scanned, webOrigin: origin) {
+        return .exchange(code: code)
+      }
+      return .tab(.cards)
+    case "activities":
+      if let id = second, isID(id) { return .activity(id: id.lowercased()) }
+      return .tab(.home)
+    case "programs":
+      if let id = second, isID(id) { return .program(id: id.lowercased()) }
+      return .tab(.discover)
+    case "organizations":
+      if let id = second, isID(id) { return .organization(id: id.lowercased()) }
+      return .tab(.discover)
+    case "users":
+      if let handle = second, isHandleFormat(handle: handle.lowercased()) {
+        return .profile(handle: handle.lowercased())
+      }
+      return .tab(.home)
+    case "discover": return .tab(.discover)
+    case "cards": return .tab(.cards)
+    case "profile", "me": return .tab(.profile)
+    default: return .tab(.home)
     }
   }
 
-  private static let tabs: [String: AppTab] = [
-    "home": .home,
-    "discover": .discover,
-    "cards": .cards,
-    "profile": .profile,
-  ]
+  /// 서버의 id는 UUID다. 다른 모양은 화면을 열지 않는다
+  private static func isID(_ text: String) -> Bool {
+    UUID(uuidString: text) != nil
+  }
 }

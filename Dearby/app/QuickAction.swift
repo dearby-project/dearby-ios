@@ -23,6 +23,21 @@ final class QuickActionInbox {
   }
 }
 
+/// 장면 대리자가 받은 유니버설 링크를 루트 화면이 읽을 때까지 맡아 둔다(앱이 꺼져 있다가 링크로 켜졌을 때 SwiftUI의
+/// `onContinueUserActivity`가 불리기 전에 올 수 있다). 같은 주소가 두 길로 와도 라우터가 한 번만 연다
+@Observable
+final class LinkInbox {
+  static let shared = LinkInbox()
+
+  var pending: URL?
+
+  func receive(_ activity: NSUserActivity) {
+    guard activity.activityType == NSUserActivityTypeBrowsingWeb, let url = activity.webpageURL
+    else { return }
+    pending = url
+  }
+}
+
 /// 바로가기를 받으려고 장면 대리자를 끼운다. 그 밖의 앱 생명 주기는 SwiftUI(`DearbyApp`)가 맡는다
 final class AppDelegate: NSObject, UIApplicationDelegate {
   func application(
@@ -43,6 +58,12 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
     options connectionOptions: UIScene.ConnectionOptions
   ) {
     if let item = connectionOptions.shortcutItem { QuickActionInbox.shared.receive(item) }
+    connectionOptions.userActivities.forEach(LinkInbox.shared.receive)
+  }
+
+  /// 앱이 켜져 있는 동안 유니버설 링크로 열렸다
+  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    LinkInbox.shared.receive(userActivity)
   }
 
   /// 앱이 켜져 있는 동안 바로가기를 눌렀다

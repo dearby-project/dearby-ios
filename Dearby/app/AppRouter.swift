@@ -8,7 +8,22 @@ struct ProfileTarget: Identifiable, Equatable {
   var id: String { handle }
 }
 
-/// 앱 전체의 이동 상태: 고른 탭, 루트에 하나씩 있는 시트, 아직 받는 화면이 없는 딥 링크
+/// 링크로 연 상세 화면 하나(활동 · 프로그램 · 조직). 루트가 시트로 띄운다
+enum LinkedDetail: Identifiable, Equatable {
+  case activity(String)
+  case program(String)
+  case organization(String)
+
+  var id: String {
+    switch self {
+    case .activity(let id): "activity-\(id)"
+    case .program(let id): "program-\(id)"
+    case .organization(let id): "organization-\(id)"
+    }
+  }
+}
+
+/// 앱 전체의 이동 상태: 고른 탭, 루트에 하나씩 있는 시트, 링크로 받은 것
 @Observable
 final class AppRouter {
   #if DEBUG
@@ -35,9 +50,13 @@ final class AppRouter {
   /// QR 교환을 열 때마다 올린다. 명함 탭이 이 값이 바뀐 것을 보고 탭의 첫 화면 · 내 QR로 돌아간다
   var qrExchangeRequest = 0
 
-  /// 받는 화면이 없는 `dearby://` 주소. 그 경로를 처리하는 화면이 읽고 `nil`로 비운다
-  /// (처음 고른 탭만 본문을 만들 수 있으니 경로가 탭을 정해야 하면 화면이 아니라 여기 `open`에서 탭을 고른다. 연달아 오면 마지막 것만 남는다)
-  var pendingLink: DeepLink?
+  /// 링크로 연 상세 화면(시트)
+  var presentedDetail: LinkedDetail?
+  /// 링크(`/x#<코드>`)로 받은 명함 교환 코드. 명함 탭이 받아 확인 시트를 띄우고 비운다.
+  /// 로그아웃 상태면 로그인한 뒤, 프로필이 없으면 프로필을 만든 뒤에 명함 탭이 읽는다
+  var incomingExchange: IncomingExchange?
+  /// 방금 연 주소(같은 주소가 `onOpenURL`과 장면 대리자 두 길로 함께 오면 한 번만 연다)
+  @ObservationIgnored private var lastOpened: (url: URL, at: Date)?
 
   /// 그 핸들의 프로필(교환 전, 공개 항목만)을 시트로 연다. 핸들은 `@` 없이, 대소문자는 가리지 않는다.
   /// 로그인 시트나 프로필 만들기 시트가 떠 있는 동안에는 겹쳐 뜨지 않으니 부르는 쪽이 피한다.
@@ -46,12 +65,23 @@ final class AppRouter {
     presentedProfile = ProfileTarget(handle: handle.lowercased())
   }
 
-  /// `onOpenURL`이 넘겨 준 주소를 처리한다
+  /// 받은 주소(유니버설 링크 · `dearby://`)를 연다. 앱이 받는 주소가 아니면 아무것도 하지 않는다
   func open(_ url: URL) {
-    switch DeepLink(url: url) {
+    if let lastOpened, lastOpened.url == url, lastOpened.at.timeIntervalSinceNow > -1 { return }
+    lastOpened = (url, .now)
+    guard let link = DeepLink(url: url) else { return }
+    // 떠 있던 링크 시트는 닫고 새 것을 연다
+    presentedDetail = nil
+    presentedProfile = nil
+    switch link {
     case .tab(let tab): selectedTab = tab
-    case .unrecognized(let url): pendingLink = .unrecognized(url)
-    case nil: break
+    case .exchange(let code):
+      incomingExchange = IncomingExchange(code: code)
+      selectedTab = .cards
+    case .activity(let id): presentedDetail = .activity(id)
+    case .program(let id): presentedDetail = .program(id)
+    case .organization(let id): presentedDetail = .organization(id)
+    case .profile(let handle): openProfile(handle: handle)
     }
   }
 }
