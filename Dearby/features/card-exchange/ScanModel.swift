@@ -1,67 +1,43 @@
 import Observation
 import SwiftUI
 
-/// 찍은 코드 하나(확인 시트가 이것으로 뜬다)
+/// 읽은 코드 하나(받는 요청이 가는 동안 카메라를 멈춘다)
 struct ScannedCode: Identifiable, Equatable {
   let id = UUID()
   let code: String
 }
 
-/// 찍기의 상태와 교환 흐름(서버 card-exchange.md "교환"): 건넬 명함은 먼저 골라 둘 명함(`GET /v1/cards/suggested`)으로 골라져 있고,
-/// QR에서 코드를 읽으면 확인 시트가 뜨고 "교환" 한 번으로 `POST /v1/card-exchanges`를 부른다.
-/// 못 쓰는 코드(400)는 까닭을 가르지 않으므로 다시 찍게 한다. 프로필 · 내 명함이 틀린 경우에는 코드가 쓰이지 않아 같은 코드로 다시 보낼 수 있다
+/// 찍기의 상태와 받기 흐름(서버 card-exchange.md "찍기"): QR에서 코드를 읽으면 고르거나 확인하는 단계 없이 바로
+/// `POST /v1/card-exchanges` `{code}`를 보내 QR을 띄운 사람의 명함을 받는다. 내 명함은 건네지지 않는다
+/// (받은 명함의 페이지에서 "나도 명함 주기"로 건넨다). 기기 카메라로 찍어 앱이 열렸을 때(유니버설 링크)도 같은 길이다.
+/// * 못 쓰는 코드(400)는 까닭을 가르지 않는다. 틀린 코드를 여러 번 넣으면 서버가 10분 동안 막으므로 실패한 코드는 다시 보내지 않는다
+/// * 횟수 제한(429)에 걸리면 서버가 알려 준 시간(없으면 1분) 동안 읽지 않는다
 @Observable
 final class ScanModel {
-  /// 건넬 명함. 아직 받지 못했으면 nil(그대로 교환하면 서버가 먼저 골라 둘 명함을 건넨다)
-  private(set) var card: ProfileCard?
-  /// 찍어서 확인을 기다리는 코드
-  var pending: ScannedCode?
-  private(set) var isExchanging = false
+  /// 읽어서 받는 중인 코드
+  private(set) var pending: ScannedCode?
+  private(set) var isReceiving = false
+  /// 찍기 화면의 카메라 아래에 남는 실패 문구(다음에 읽으면 지운다)
   private(set) var errorMessage: String?
-  /// 이 코드로는 다시 보낼 수 없다(못 쓰는 코드 · 내 코드): 다시 찍어야 한다
-  private(set) var needsRescan = false
   var toast: ToastMessage?
   @ObservationIgnored private var lastRejected: (text: String, at: Date)?
+  /// 이미 실패한 코드. 같은 QR이 화면에 계속 있어도 다시 보내지 않는다
+  @ObservationIgnored private var failedCodes: Set<String> = []
+  @ObservationIgnored private var blockedUntil: Date?
 
   /// 미리보기 · 가짜 데이터용
-  init(card: ProfileCard? = nil, pending: ScannedCode? = nil, errorMessage: String? = nil) {
-    self.card = card
-    self.pending = pending
+  init(errorMessage: String? = nil) {
     self.errorMessage = errorMessage
   }
 
-  func loadCard(using session: SessionStore) async {
-    guard card == nil else { return }
-    #if DEBUG
-      if DebugFixtures.isOn {
-        card = DebugFixtures.decode(DebugFixtures.cards, as: ProfileCardList.self).items.first
-        return
-      }
-    #endif
-    let suggested: ProfileCard? = try? await session.send(
-      APIRequest(method: .get, path: "/v1/cards/suggested"))
-    if card == nil { card = suggested }
-  }
-
-  func choose(_ card: ProfileCard) {
-    self.card = card
-    if !needsRescan { errorMessage = nil }
-  }
-
-  /// 명함 목록이 바뀌었다: 고른 명함을 새 목록의 것으로 맞춘다(지워졌으면 비운다)
-  func sync(with cards: [ProfileCard]) {
-    guard let current = card, !cards.isEmpty else { return }
-    card = cards.first { $0.id == current.id }
-  }
-
-  /// 카메라가 읽은 글. Dearby의 교환 QR이면 확인 시트를 띄우고, 아니면 같은 글은 3초에 한 번만 알린다
+  /// 카메라가 읽은 글. Dearby의 명함 QR이면 받기를 시작하고, 아니면 같은 글은 3초에 한 번만 알린다
   func scanned(_ text: String) {
     guard pending == nil else { return }
+    if let blockedUntil, blockedUntil > .now { return }
     if let code = CardExchangeLink.code(from: text) {
-      errorMessage = nil
-      needsRescan = false
-      pending = ScannedCode(code: code)
+      guard !failedCodes.contains(code) else { return }
       UINotificationFeedbackGenerator().notificationOccurred(.success)
+      receive(code: code)
     } else {
       if let lastRejected, lastRejected.text == text, lastRejected.at.timeIntervalSinceNow > -3 {
         return
@@ -71,43 +47,46 @@ final class ScanModel {
     }
   }
 
-  /// 링크로 받은 코드(기기 카메라로 QR을 찍어 앱이 열렸을 때). 찍은 뒤와 같은 확인 시트를 띄운다
+  /// 받을 코드를 맡는다(카메라가 읽었거나 링크로 받았다). 부르는 화면이 `receive(using:)`로 이어 받는다
   func receive(code: String) {
     errorMessage = nil
-    needsRescan = false
     pending = ScannedCode(code: code)
   }
 
-  /// "교환": 성공하면 방금 받은 명함을 돌려준다
-  func exchange(using session: SessionStore) async -> ReceivedCard? {
-    guard let pending, !isExchanging else { return nil }
-    isExchanging = true
-    errorMessage = nil
-    defer { isExchanging = false }
+  /// 맡은 코드로 명함을 받는다. 성공하면 방금 받은 명함을 돌려주고, 실패하면 문구를 남긴다(토스트와 카메라 아래)
+  func receive(using session: SessionStore) async -> ReceivedCard? {
+    guard let pending, !isReceiving else { return nil }
+    isReceiving = true
+    defer {
+      isReceiving = false
+      self.pending = nil
+    }
     do {
       return try await session.send(
         APIRequest(
-          method: .post, path: "/v1/card-exchanges",
-          body: CardExchangeBody(code: pending.code, cardId: card?.id)))
+          method: .post, path: "/v1/card-exchanges", body: CardExchangeBody(code: pending.code)))
     } catch is CancellationError {
       return nil
     } catch SessionError.signedOut {
-      self.pending = nil
       return nil
     } catch {
-      let code = (error as? APIError)?.code
-      needsRescan = code == "CARD_EXCHANGE_CODE_INVALID" || code == "CARD_EXCHANGE_SELF"
-      // 고른 명함이 지워졌으면 비워 서버가 고르게 한다
-      if code == "CARD_NOT_FOUND" { card = nil }
-      errorMessage = CardExchangeFailure.message(for: error)
+      let api = error as? APIError
+      if api?.status == 429 {
+        blockedUntil = .now.addingTimeInterval(60)
+      } else if api?.status == 400 {
+        failedCodes.insert(pending.code)
+      }
+      let message = CardExchangeFailure.message(for: error)
+      errorMessage = message
+      toast = ToastMessage(message)
       return nil
     }
   }
 
   func reset() {
-    card = nil
     pending = nil
     errorMessage = nil
-    needsRescan = false
+    failedCodes = []
+    blockedUntil = nil
   }
 }

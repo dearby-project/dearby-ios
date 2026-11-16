@@ -80,6 +80,8 @@
          "activity": {"id": "86d00000-0000-4000-8000-00000000000a", "programId": "79c6", "name": "1일차",
            "program": {"id": "79c6", "name": "테크 컨퍼런스 2026", "kind": "CONFERENCE"}},
          "memo": "온디바이스 AI 세션 뒤에 이야기 나눔.\\n다음 주에 커피챗 하기로 함",
+         "givenCard": {"id": "7ea96e9a-c06e-4463-b919-7e4ed125c72a", "cardId": "7c64f073-3891-4c6b-9ffe-50173c90fcc7",
+           "cardName": "업무용", "givenAt": "2026-11-16T23:10:05.059806+09:00"},
          "profile": {"handle": "harin", "name": "하린", "job": null, "bio": "제품을 만드는 디자이너예요.",
            "socialLinks": [{"type": "github", "username": "harin", "url": null},
              {"type": "linkedin", "username": "harin-jung", "url": null}],

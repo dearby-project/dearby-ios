@@ -24,7 +24,9 @@ struct DearbyActionTile: View {
     .padding(.horizontal, 8)
     .padding(.vertical, 8)
     .frame(maxWidth: .infinity, minHeight: 66, maxHeight: .infinity)
-    .dearbyControlSurface(fill: isOn ? Color(.mintSolid) : Color(.control))
+    .dearbyControlSurface(
+      cornerRadius: DearbyRadius.section, fill: isOn ? Color(.mintSolid) : Color(.control)
+    )
     .contentShape(.rect)
   }
 }

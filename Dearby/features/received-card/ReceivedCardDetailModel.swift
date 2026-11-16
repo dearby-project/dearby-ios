@@ -17,6 +17,10 @@ final class ReceivedCardDetailModel {
   private(set) var status: Status
   private(set) var isWorking = false
   var failure: String?
+  /// "나도 명함 주기"로 나갈 명함: 서버가 먼저 골라 둘 명함(`GET /v1/cards/suggested`)이고, 고르기 시트에서 바꾸면 그 명함이다
+  private(set) var cardToGive: ProfileCard?
+  /// 고르기 시트에서 직접 골랐다(그때만 `cardId`를 보낸다. 아니면 서버가 고르게 본문 없이 보낸다)
+  @ObservationIgnored private var didChooseCard = false
   /// 고친 명함을 목록에 반영한다
   @ObservationIgnored var onChange: ((ReceivedCard) -> Void)?
 
@@ -52,6 +56,91 @@ final class ReceivedCardDetailModel {
       status = .failed
     }
   }
+
+  // MARK: 나도 명함 주기
+
+  /// 나갈 명함을 미리 받아 단추 옆에 이름을 보인다. 받지 못하면 이름 없이 둔다(누르면 서버가 고른다)
+  func loadCardToGive(using session: SessionStore) async {
+    guard cardToGive == nil else { return }
+    #if DEBUG
+      if DebugFixtures.isOn {
+        cardToGive =
+          DebugFixtures.decode(DebugFixtures.cards, as: ProfileCardList.self).items.first
+        return
+      }
+    #endif
+    var query: [URLQueryItem] = []
+    if let activityID = card?.activity?.id {
+      query.append(URLQueryItem(name: "activityId", value: activityID))
+    }
+    let suggested: ProfileCard? = try? await session.send(
+      APIRequest(method: .get, path: "/v1/cards/suggested", query: query))
+    if cardToGive == nil { cardToGive = suggested }
+  }
+
+  /// 고르기 시트에서 고른 명함. 아직 건네지 않았으면 나갈 명함만 바꾸고, 이미 건넸으면 그 명함으로 바꾼다
+  func choose(_ chosen: ProfileCard, using session: SessionStore) {
+    cardToGive = chosen
+    didChooseCard = true
+    if card?.givenCard != nil { give(using: session) }
+  }
+
+  /// 나도 명함 주기 · 건넨 명함 바꾸기(`PUT /v1/received-cards/{id}/given-card`). 응답의 받은 명함에 `givenCard`가 온다
+  func give(using session: SessionStore) {
+    guard !isWorking else { return }
+    isWorking = true
+    let body = GiveCardBody(cardId: didChooseCard ? cardToGive?.id : nil)
+    Task {
+      defer { isWorking = false }
+      do {
+        let updated: ReceivedCard = try await session.send(
+          APIRequest(method: .put, path: "/v1/received-cards/\(id)/given-card", body: body))
+        status = .loaded(updated)
+        onChange?(updated)
+      } catch SessionError.signedOut {
+      } catch is CancellationError {
+      } catch APIError.transport {
+        failure = "인터넷 연결을 확인하고 다시 시도해 주세요"
+      } catch let error as APIError {
+        switch (error.status, error.code) {
+        case (_, "RECEIVED_CARD_NOT_FOUND"): status = .notFound
+        case (_, "CARD_NOT_FOUND"):
+          cardToGive = nil
+          didChooseCard = false
+          failure = "고른 명함을 찾을 수 없어요. 명함을 다시 골라 주세요"
+        case (429, _): failure = "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요"
+        default: failure = "명함을 주지 못했어요. 잠시 뒤 다시 시도해 주세요"
+        }
+      } catch {
+        failure = "명함을 주지 못했어요. 잠시 뒤 다시 시도해 주세요"
+      }
+    }
+  }
+
+  /// 건넨 명함을 거둔다(`DELETE /v1/given-cards/{id}`). 거둔 뒤에는 `givenCard`가 없어져 "나도 명함 주기"가 다시 나온다
+  func withdrawGiven(using session: SessionStore) {
+    guard let givenID = card?.givenCard?.id, !isWorking else { return }
+    isWorking = true
+    Task {
+      do {
+        try await session.send(APIRequest(method: .delete, path: "/v1/given-cards/\(givenID)"))
+      } catch let error as APIError where error.status == 404 {
+        // 상대가 그 사이 받은 명함을 뺐다: 건넨 기록이 이미 없다
+      } catch SessionError.signedOut {
+        isWorking = false
+        return
+      } catch {
+        isWorking = false
+        failure = "거두지 못했어요. 잠시 뒤 다시 시도해 주세요"
+        return
+      }
+      isWorking = false
+      didChooseCard = false
+      await load(using: session)
+    }
+  }
+
+  // MARK: 메모 · 만난 곳
 
   /// 메모를 저장한다(빈 글이면 비운다). 성공하면 true
   func saveMemo(_ memo: String, using session: SessionStore) async -> String? {

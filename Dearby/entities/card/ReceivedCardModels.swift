@@ -138,6 +138,15 @@ nonisolated struct ReceivedProfile: ProfileContent, Decodable, Equatable, Sendab
   }
 }
 
+/// 내가 그 사람에게 지금 건넨 내 명함(받은 명함의 `givenCard`). 나에게만 온다
+nonisolated struct GivenCardInfo: Decodable, Equatable, Sendable {
+  /// 건넨 기록의 id. 이것으로 바꾸고 거둔다
+  let id: String
+  let cardId: String?
+  /// 건넨 내 명함의 이름
+  let cardName: String?
+}
+
 /// 받은 명함(연락처함의 한 줄이자 하나 보기). `id`는 건넨 기록의 id라 다시 교환해도 그대로다
 nonisolated struct ReceivedCard: Decodable, Identifiable, Equatable, Sendable {
   let id: String
@@ -148,8 +157,14 @@ nonisolated struct ReceivedCard: Decodable, Identifiable, Equatable, Sendable {
   /// 내 메모(본인만 본다)
   let memo: String?
   let profile: ReceivedProfile
+  /// 내가 이 사람에게 건넨 내 명함. 건넨 적이 없거나 거뒀으면 nil이고 화면은 "나도 명함 주기"를 보인다
+  let givenCard: GivenCardInfo?
 
-  init(id: String, metAt: Date, activity: MetActivity?, memo: String?, profile: ReceivedProfile) {
+  init(
+    id: String, metAt: Date, activity: MetActivity?, memo: String?, profile: ReceivedProfile,
+    givenCard: GivenCardInfo? = nil
+  ) {
+    self.givenCard = givenCard
     self.id = id
     self.metAt = metAt
     self.activity = activity
@@ -165,10 +180,11 @@ nonisolated struct ReceivedCard: Decodable, Identifiable, Equatable, Sendable {
     activity = try? container.decodeIfPresent(MetActivity.self, forKey: .activity)
     memo = try container.decodeIfPresent(String.self, forKey: .memo)
     profile = try container.decode(ReceivedProfile.self, forKey: .profile)
+    givenCard = try? container.decodeIfPresent(GivenCardInfo.self, forKey: .givenCard)
   }
 
   private enum CodingKeys: String, CodingKey {
-    case id, metAt, activity, memo, profile
+    case id, metAt, activity, memo, profile, givenCard
   }
 }
 

@@ -4,7 +4,8 @@ import SwiftUI
 /// 내 QR의 상태와 코드 흐름(서버 card-exchange.md "QR 교환" 흐름):
 /// * 보이는 동안에만 코드를 만든다. 먼저 골라 둘 명함(`GET /v1/cards/suggested`)을 받아 두고 `POST /v1/card-exchange-codes`로 코드를 받는다
 /// * 코드는 60초이고, 끝나기 조금 전에 새 코드를 받는다. 받지 못하면 `failed`가 되어 화면이 "새로 고침"을 보인다
-/// * 떠 있는 동안 코드 상태(`GET …/current`)를 가끔 물어 찍혔으면(`USED`) 누가 찍었는지 남기고 바로 새 코드를 받는다
+/// * 떠 있는 동안 코드 상태(`GET …/current`)를 가끔 물어 찍혔으면(`USED`) 누가 내 명함을 받았는지 남기고 바로 새 코드를 받는다.
+///   찍은 사람의 명함은 저절로 오지 않는다: 그 사람이 "나도 명함 주기"를 하면 받은 명함 목록에 생긴다
 /// * 건넬 명함이나 만난 곳을 바꾸면 새 코드를 받는다(코드는 명함 · 활동에 묶여 있다)
 /// * 보이지 않게 되면 안 쓴 코드를 끈다(`DELETE …/current`)
 @Observable
@@ -22,8 +23,11 @@ final class MyQRModel {
   struct Redeemed: Equatable {
     /// 그 사이 탈퇴했으면 nil
     let person: CardPerson?
-    let receivedCardId: String?
+    /// 그 사람에게서 받은 명함. 그 사람이 "나도 명함 주기"를 하면 생긴다(전에 받은 적이 있으면 처음부터 있다)
+    var receivedCardId: String?
     let givenCardId: String?
+    /// 찍은 뒤에 그 사람이 명함을 줬다(받은 명함이 처음에는 없다가 생겼다)
+    var gaveBack = false
     /// 그 자리에서 건넨 명함을 거뒀다
     var isWithdrawn = false
   }
@@ -36,7 +40,8 @@ final class MyQRModel {
   private(set) var activity: MetActivity?
   var redeemed: Redeemed?
   private(set) var isWithdrawing = false
-  /// 찍혀서 교환이 이뤄졌을 때(받은 명함 목록을 새로 읽는다)
+  /// 찍혀서 상대가 내 명함을 받았을 때, 그리고 그 뒤 상대가 명함을 줬는지 기다리는 동안 가끔 부른다
+  /// (받은 명함 목록을 새로 읽어 `noteReceived`로 알려 준다)
   @ObservationIgnored var onRedeemed: (() -> Void)?
 
   @ObservationIgnored private var isVisible = false
@@ -121,6 +126,16 @@ final class MyQRModel {
     card = cards.first { $0.id == current.id }
   }
 
+  /// 받은 명함 목록을 새로 읽었다: 방금 찍은 사람이 명함을 줬으면(새 코드로 바뀐 뒤에는 코드 상태로 알 수 없다) 알림 카드를 바꾼다
+  func noteReceived(_ items: [ReceivedCard]) {
+    guard let current = redeemed, current.receivedCardId == nil,
+      let handle = current.person?.handle,
+      let card = items.first(where: { $0.profile.handle == handle })
+    else { return }
+    redeemed?.receivedCardId = card.id
+    redeemed?.gaveBack = true
+  }
+
   // MARK: 거두기
 
   /// 방금 찍은 사람에게 건넨 명함을 거둔다(`DELETE /v1/given-cards/{id}`). 실패하면 문구를 돌려준다
@@ -198,7 +213,11 @@ final class MyQRModel {
   /// 코드가 끝날 때까지 상태를 묻는다. 찍혔으면 남기고 바로 돌아가 새 코드를 받게 한다.
   /// 끝나는 순간에도 한 번 더 물어 마지막 틈에 찍힌 것을 놓치지 않는다. 상태를 묻지 못한 것(통신 끊김)은 넘어간다
   private func watch(until deadline: Date, using session: SessionStore) async throws {
+    var polls = 0
     while true {
+      // 방금 찍은 사람이 명함을 줬는지는 새 코드의 상태로 알 수 없어 10초쯤마다 받은 명함 목록을 다시 읽게 한다
+      polls += 1
+      if polls % 4 == 0, let redeemed, redeemed.receivedCardId == nil { onRedeemed?() }
       let left = deadline.timeIntervalSinceNow
       if left > 0 {
         try await Task.sleep(for: min(Self.pollInterval, .seconds(left)))
@@ -243,11 +262,12 @@ final class MyQRModel {
         image = DearbyQRCode.image(
           for: CardExchangeLink.text(code: "Zq3vN0c0u1w8mJ2m7s7xk0o6V9H0b1iJYt8k3pC5rXA"))
         phase = .active(deadline: .now.addingTimeInterval(53))
-        if state == "redeemed" {
+        if state == "redeemed" || state == "gave" {
           activity = MetActivity(id: "a", name: "1일차", programName: "테크 컨퍼런스 2026")
           redeemed = Redeemed(
             person: CardPerson(handle: "harin", name: "하린", imageUrl: nil),
-            receivedCardId: "3d06a2bf-7862-4ed9-9901-0162a95e4559", givenCardId: "g")
+            receivedCardId: state == "gave" ? "3d06a2bf-7862-4ed9-9901-0162a95e4559" : nil,
+            givenCardId: "g", gaveBack: state == "gave")
         }
       }
     }

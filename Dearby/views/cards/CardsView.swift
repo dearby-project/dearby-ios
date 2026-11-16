@@ -49,7 +49,7 @@ struct CardsView: View {
   }
 
   private enum CardsSheet: String, Identifiable {
-    case qrCard, scanCard, activity
+    case qrCard, activity
 
     var id: String { rawValue }
   }
@@ -61,7 +61,6 @@ struct CardsView: View {
   }
 
   var body: some View {
-    @Bindable var scan = scan
     NavigationStack(path: $path) {
       Group {
         if session.userID == nil {
@@ -112,11 +111,14 @@ struct CardsView: View {
       .navigationDestination(for: CardsRoute.self) { destination($0) }
     }
     .sheet(item: $sheet) { sheetContent($0) }
-    .sheet(item: $scan.pending) { _ in
-      ExchangeConfirmSheet(model: scan) { card in
+    // 코드를 읽었거나 링크로 받았다: 바로 받고 받은 명함 상세로 간다(실패는 토스트와 카메라 아래 글이 알린다)
+    .onChange(of: scan.pending) { _, pending in
+      guard pending != nil else { return }
+      Task {
+        guard let card = await scan.receive(using: session) else { return }
         received.apply(card)
         exchanged = card
-        path.append(.received(card.id))
+        path = [.received(card.id)]
       }
     }
     .fullScreenCover(isPresented: $isZoomed) {
@@ -124,7 +126,12 @@ struct CardsView: View {
     }
     .onChange(of: isQRVisible, initial: true) { _, visible in
       if visible {
-        qr.onRedeemed = { Task { await received.load(using: session) } }
+        qr.onRedeemed = {
+          Task {
+            await received.load(using: session)
+            qr.noteReceived(received.items)
+          }
+        }
         qr.appear(using: session)
         ScreenBrightness.shared.boost()
       } else {
@@ -150,7 +157,6 @@ struct CardsView: View {
     .onChange(of: incomingKey, initial: true) { receiveIncomingExchange() }
     .onChange(of: cards.cards) { _, list in
       qr.sync(with: list)
-      scan.sync(with: list)
     }
     // 로그인 · 계정 바뀜, 프로필을 방금 만들었을 때, 그리고 안쪽 화면에서 돌아올 때 다시 받는다(보이던 목록은 그대로 둔다)
     .task(id: "\(session.userID ?? "")|\(profile.status.isLoaded)") {
@@ -173,7 +179,6 @@ struct CardsView: View {
     sheet = nil
     isZoomed = false
     scan.receive(code: incoming.code)
-    Task { await scan.loadCard(using: session) }
   }
 
   // MARK: 목록
@@ -209,11 +214,7 @@ struct CardsView: View {
                 }
               })
           case .scan:
-            ScanPanel(
-              model: scan, isActive: isSelected && path.isEmpty,
-              onPickCard: { sheet = .scanCard }
-            )
-            .task { await scan.loadCard(using: session) }
+            ScanPanel(model: scan, isActive: isSelected && path.isEmpty)
           }
         }
         .listRowInsets(.dearbyRow)
@@ -290,10 +291,6 @@ struct CardsView: View {
       CardPickerSheet(
         selectedID: qr.card?.id, onPick: { qr.choose($0, using: session) },
         onManage: { path.append(.myCards) })
-    case .scanCard:
-      CardPickerSheet(
-        selectedID: scan.card?.id, onPick: { scan.choose($0) },
-        onManage: { path.append(.myCards) })
     case .activity:
       MetActivityPickerSheet(selectedID: qr.activity?.id) { qr.choose($0, using: session) }
     }
@@ -321,6 +318,10 @@ struct ReceivedCardRow: View {
             .dearbyText(.caption)
             .foregroundStyle(Color(.textPrimary))
             .lineLimit(1)
+        }
+        if card.givenCard != nil {
+          // 내 명함을 준 사람이다
+          DearbyBadge("명함 줌", kind: .muted, systemImage: "checkmark")
         }
         Text(ReceivedCardLabels.metLine(card))
           .dearbyText(.caption)
