@@ -22,6 +22,14 @@ final class ActivityDetailStore {
 
   /// 다시 묻는다. 이미 보이는 활동은 다시 묻는 동안, 그리고 실패해도 그대로 둔다
   func load(using session: SessionStore) async {
+    #if DEBUG
+      // 가짜 상태: 발견 목록의 가짜 줄에서 같은 id의 활동을 상세 모양으로 읽는다
+      if DebugFixtures.isOn {
+        let list = DebugFixtures.decode(DebugFixtures.discoverLines, as: FixtureActivities.self)
+        status = list.items.first { $0.id == id }.map(Status.loaded) ?? .notFound
+        return
+      }
+    #endif
     generation += 1
     let started = generation
     if case .loaded = status {} else { status = .loading }
@@ -50,3 +58,9 @@ final class ActivityDetailStore {
     }
   }
 }
+
+#if DEBUG
+  nonisolated private struct FixtureActivities: Decodable {
+    let items: [Activity]
+  }
+#endif
