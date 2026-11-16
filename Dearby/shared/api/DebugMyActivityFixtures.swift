@@ -12,7 +12,9 @@
       """
 
     static func myActivity(activityID: String) -> String? {
-      guard value("MINE") == "applied",
+      let mine = value("MINE")
+      let completed = mine == "completed"
+      guard mine == "applied" || completed,
         let root = try? JSONSerialization.jsonObject(with: Data(discoverLines.utf8))
           as? [String: Any],
         let items = root["items"] as? [[String: Any]],
@@ -22,8 +24,10 @@
       else { return nil }
       return """
         {"activityId": "\(activityID)", "saveType": "APPLIED", "trackIds": [],
-         "savedAt": "2026-11-02T10:00:00+09:00", "status": "SELECTING", "selectionStatus": "REMAINING",
-         "endReason": null, "currentStageId": "s-code", "next": null, "date": "2026-11-19",
+         "savedAt": "2026-11-02T10:00:00+09:00", "status": "\(completed ? "PARTICIPATING" : "SELECTING")",
+         "selectionStatus": "\(completed ? "DONE" : "REMAINING")",
+         "endReason": null, "currentStageId": \(completed ? "null" : "\"s-code\""), "next": null, "date": "2026-11-19",
+         "completion": \(completed ? #"{"completedAt": "2026-11-16T16:03:37.75Z", "recordedBy": "SELF"}"# : "null"),
          "resolved": {"place": null, "eligibility": [], "preferredEligibility": [], "fee": null, "benefits": [],
            "period": {"from": null, "to": null},
            "schedules": [

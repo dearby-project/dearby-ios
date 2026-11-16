@@ -19,6 +19,8 @@
     case calendarFeed
     /// 시간표: 전체(`timetableAll`, `DEARBY_FIXTURE_LAYOUT`은 쓰지 않고 호스트 기본 격자) · 내 일정(`timetable`) · 내 시간표 주간(`myTimetable`)
     case timetable, timetableAll, myTimetable
+    /// 수료 묶음과 내 활동 행(`DEARBY_FIXTURE_MINE=completed`면 본인이 수료를 기록한 모습)
+    case completion
   }
 
   nonisolated private struct TimelineFixtureList: Decodable {
@@ -73,6 +75,7 @@
               startsWithAll: screen == .timetableAll ? true : nil))
         }
       case .myTimetable: NavigationStack { MyTimetableView().dearbyDetailDestinations() }
+      case .completion: completionPreview
       case .trackSheet:
         if let timeline = fixtureTimeline {
           TrackChoiceSheet(choice: timeline.trackChoice) { _ in }
@@ -125,6 +128,27 @@
               .dearbyRowSurface()
             }
           }
+          .listStyle(.plain)
+          .scrollContentBackground(.hidden)
+          .background(Color(.screenBackground))
+          .dearbyLeadingTitle("활동")
+        }
+      }
+    }
+
+    @ViewBuilder
+    private var completionPreview: some View {
+      let activities = DebugFixtures.decode(
+        DebugFixtures.discoverLines, as: TimelineFixtureList.self)
+      if let json = DebugFixtures.myActivity(activityID: activities.items[0].id) {
+        let mine = DebugFixtures.decode(json, as: MyActivity.self)
+        NavigationStack {
+          List {
+            Section { MyActivityRow(item: mine).listRowInsets(.dearbyRow) }
+            CompletionSection(completion: mine.completion, canRecord: true, isBusy: false) { _ in }
+            CompletionSection(completion: nil, canRecord: true, isBusy: false) { _ in }
+          }
+          .dearbyRowSurface()
           .listStyle(.plain)
           .scrollContentBackground(.hidden)
           .background(Color(.screenBackground))

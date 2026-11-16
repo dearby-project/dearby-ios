@@ -158,6 +158,17 @@ struct ActivityDetailView: View {
               }
             }
           }
+          if let mine = saving.record,
+            case let canRecord = StageRecords.canRecordCompletion(
+              mine, joinMode: activity.joinMode, programMode: activity.program.mode),
+            canRecord || mine.completion != nil
+          {
+            CompletionSection(
+              completion: mine.completion, canRecord: canRecord, isBusy: saving.isBusy
+            ) { completed in
+              Task { await saving.setCompleted(completed, using: session) }
+            }
+          }
           ActivityDetailSections(
             activity: activity, resolved: activity.resolved(chosen), picker: trackPicker,
             today: today, showsSchedule: timeline.status == .unavailable)

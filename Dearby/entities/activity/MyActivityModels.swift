@@ -193,6 +193,9 @@ nonisolated struct MyActivity: Decodable, Hashable, Identifiable, Sendable {
   let approvalStatus: MyApprovalStatus?
   let activity: ActivitySummary
 
+  /// 수료(서버 participation.md "수료"). 참가자가 아니거나 수료가 아니면 nil
+  let completion: MyCompletion?
+
   var id: String { activityId }
 
   init(from decoder: any Decoder) throws {
@@ -216,12 +219,21 @@ nonisolated struct MyActivity: Decodable, Hashable, Identifiable, Sendable {
     resolved = try container.decode(MyResolvedActivity.self, forKey: .resolved)
     approvalStatus = try container.decodeIfPresent(MyApprovalStatus.self, forKey: .approvalStatus)
     activity = try container.decode(ActivitySummary.self, forKey: .activity)
+    completion = try container.decodeIfPresent(MyCompletion.self, forKey: .completion)
   }
 
   private enum CodingKeys: String, CodingKey {
     case activityId, saveType, trackIds, savedAt, status, selectionStatus, endReason
-    case currentStageId, next, date, resolved, approvalStatus, activity
+    case currentStageId, next, date, resolved, approvalStatus, activity, completion
   }
+}
+
+/// 수료 표시: 호스트가 표시했거나(`HOST`) 수집한 활동에서 본인이 남겼다(`SELF`, 화면은 "본인이 기록함")
+nonisolated struct MyCompletion: Decodable, Hashable, Sendable {
+  let completedAt: Date
+  let recordedBy: String
+
+  var isSelfRecorded: Bool { recordedBy == "SELF" }
 }
 
 /// `GET /v1/my-activities`의 한 쪽
