@@ -256,73 +256,23 @@ struct ReceivedCardSections: View {
   }
 
   /// 나도 명함 주기(계약 02 "QR 교환"): QR을 찍어 받기만 한 상대에게 내 명함을 건넨다. 받은 직후가 아니어도 늘 있다.
-  /// 건네기 전에는 채움 버튼과 나갈 명함의 이름 · `바꾸기`, 건넨 뒤에는 `○○ 명함을 줬어요`와 `바꾸기` · `거두기`다
-  @ViewBuilder
+  /// 건네기 전에는 채움 버튼과 나갈 명함의 이름 · `바꾸기`, 건넨 뒤에는 `○○ 명함을 줬어요`와 `바꾸기` · `거두기`다(`GiveCardPanel`)
   private var giveSection: some View {
     Section {
-      VStack(alignment: .leading, spacing: 10) {
-        if let given = card.givenCard {
-          Label {
-            Text(given.cardName.map { "\($0) 명함을 줬어요" } ?? "명함을 줬어요")
-              .dearbyText(.innerTitle)
-              .foregroundStyle(Color(.textPrimary))
-              .fixedSize(horizontal: false, vertical: true)
-          } icon: {
-            Image(systemName: "checkmark.circle.fill")
-              .foregroundStyle(Color(.tealFill))
-              .accessibilityHidden(true)
-          }
-          ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { givenActions }
-            VStack(alignment: .leading, spacing: 4) { givenActions }
-          }
-        } else if hasNoCards {
-          Text("\(profile.name)님에게 줄 명함이 아직 없어요")
-            .dearbyText(.caption)
-            .foregroundStyle(Color(.textSecondary))
-          NavigationLink(value: CardsRoute.newCard) {
-            Text("명함 만들기")
-          }
-          .navigationLinkIndicatorVisibility(.hidden)
-          .buttonStyle(.dearby(fillsWidth: true))
-        } else {
-          HStack(spacing: 6) {
-            Text(cardToGive.map { "\($0) 명함" } ?? "마지막에 건넨 명함")
-              .dearbyText(.innerTitle)
-              .foregroundStyle(Color(.textPrimary))
-              .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
-            if canChangeCard {
-              Button("바꾸기", action: onPickCard)
-                .buttonStyle(.dearby(.mint, size: .small))
-                .disabled(isGiving)
-                .accessibilityLabel("줄 명함 바꾸기")
-            }
-          }
-          Button("나도 명함 주기", action: onGive)
-            .buttonStyle(.dearby(fillsWidth: true))
-            .disabled(isGiving)
-            .accessibilityHint(cardToGive.map { "\($0) 명함을 줘요" } ?? "내 명함을 줘요")
+      GiveCardPanel(
+        phase: card.givenCard.map { .given(cardName: $0.cardName) }
+          ?? (hasNoCards ? .noCards : .ready(cardName: cardToGive)),
+        recipientName: profile.name, canChangeCard: canChangeCard, isWorking: isGiving,
+        onGive: onGive, onPickCard: onPickCard, onWithdraw: onWithdraw
+      ) {
+        NavigationLink(value: CardsRoute.newCard) {
+          Text("명함 만들기")
         }
       }
-      .padding(.vertical, 4)
       .listRowSeparator(.hidden)
     } header: {
       if card.givenCard == nil { DearbyListCaption("줄 명함") }
     }
-  }
-
-  @ViewBuilder
-  private var givenActions: some View {
-    if canChangeCard {
-      Button("바꾸기", action: onPickCard)
-        .buttonStyle(.dearby(.mint, size: .small))
-        .disabled(isGiving)
-        .accessibilityLabel("건넨 명함 바꾸기")
-    }
-    Button("거두기", action: onWithdraw)
-      .buttonStyle(.dearby(.outline, size: .small))
-      .disabled(isGiving)
   }
 
   /// 실명과 소속(현직업 전부 · 지금 상태 · 희망 직무). 받은 것이 없으면 묶음도 없다

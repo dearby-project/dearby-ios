@@ -30,6 +30,8 @@ struct ActivityDetailView: View {
   /// 모집 예정인 활동에 "열리면 알림"을 걸었는지
   @State private var isAlerted = false
   @State private var isChangingAlert = false
+  /// 내 참가자 목록 상태. 호스트가 켰고 내가 확정된 참가자면 `참가자` 줄을 둔다
+  @State private var contactShare: MyContactShare?
   private let summary: ActivitySummary?
 
   init(destination: ActivityDestination) {
@@ -91,6 +93,9 @@ struct ActivityDetailView: View {
       isAlerted = await alerted
       await progress
     }
+    // 참가자 목록에서 돌아오면 켜고 끈 것을 줄에 반영한다(로그인 · 로그아웃 때도 이것이 다시 묻는다)
+    .onAppear { Task { await loadContactShare() } }
+    .onChange(of: session.userID) { Task { await loadContactShare() } }
     // 담거나 빼거나 구분을 바꾸면 내 진행 상태가 달라진다
     .onChange(of: saving.saveType) { Task { await timeline.load(using: session) } }
     .onChange(of: saving.chosen) {
@@ -161,6 +166,9 @@ struct ActivityDetailView: View {
           }
           if timetable.hasItems, let table = timetable.timetable {
             timetableSection(table)
+          }
+          if let contactShare, contactShare.opensList {
+            participantSection(contactShare, selfRecorded: activity.joinMode == .external)
           }
           if curriculum.isLoaded, !curriculum.isEmpty {
             CurriculumSection(store: curriculum, schedules: activity.schedules) {
@@ -262,6 +270,55 @@ struct ActivityDetailView: View {
         .textCase(nil)
     }
     .listRowInsets(.dearbyRow)
+  }
+
+  // MARK: 참가자 목록
+
+  /// `참가자` 묶음(계약 02 "참가자 목록에서 공유"): 호스트가 켠 활동의 확정된 참가자에게만 보인다
+  private func participantSection(_ share: MyContactShare, selfRecorded: Bool) -> some View {
+    let detail =
+      if share.closed {
+        "목록이 닫혔어요"
+      } else if share.shown {
+        "목록에 내가 보여요"
+      } else {
+        "목록에 나 보이기가 꺼져 있어요"
+      }
+    return Section {
+      NavigationLink(
+        value: ParticipantListDestination(activityID: store.id, selfRecorded: selfRecorded)
+      ) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text("참가자 목록")
+            .dearbyText(.innerTitle)
+            .foregroundStyle(Color(.textPrimary))
+          Text(detail)
+            .dearbyText(.caption)
+            .foregroundStyle(Color(.textSecondary))
+        }
+        .accessibilityElement(children: .combine)
+      }
+    } header: {
+      Text("참가자")
+        .dearbyText(.headline)
+        .foregroundStyle(Color(.textPrimary))
+        .textCase(nil)
+    }
+    .listRowInsets(.dearbyRow)
+  }
+
+  private func loadContactShare() async {
+    let session = session
+    guard session.userID != nil else {
+      contactShare = nil
+      return
+    }
+    do {
+      contactShare = try await ContactListStore.myState(activityID: store.id, using: session)
+    } catch is CancellationError {
+    } catch {
+      contactShare = nil
+    }
   }
 
   // MARK: 열리면 알림

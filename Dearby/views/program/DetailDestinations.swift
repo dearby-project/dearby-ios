@@ -36,5 +36,9 @@ extension View {
       ActivityTimetableView(destination: $0)
     }
     .navigationDestination(for: MyTimetableDestination.self) { _ in MyTimetableView() }
+    // 참가자 목록(활동 상세의 `참가자` 줄)
+    .navigationDestination(for: ParticipantListDestination.self) {
+      ParticipantListView(destination: $0)
+    }
   }
 }

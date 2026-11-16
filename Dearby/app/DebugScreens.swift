@@ -24,6 +24,8 @@
     /// 챕터와 과제 묶음 · 과제 시트(`DEARBY_FIXTURE_ASSIGNMENT=as-4`처럼 과제 id, 기본은 아직 안 낸 과제)
     case curriculum, assignment
     case givenCards
+    /// 참가자 목록(`DEARBY_FIXTURE_SHARE=off|closed|empty`)
+    case participants
   }
 
   nonisolated private struct TimelineFixtureList: Decodable {
@@ -112,6 +114,12 @@
       case .myTimetable: NavigationStack { MyTimetableView().dearbyDetailDestinations() }
       case .completion: completionPreview
       case .givenCards: NavigationStack { GivenCardsView() }
+      case .participants:
+        NavigationStack {
+          ParticipantListView(
+            destination: ParticipantListDestination(
+              activityID: "ac000000-0000-4000-8000-000000000001", selfRecorded: true))
+        }
       case .curriculum, .assignment: CurriculumPreview(showsSheet: screen == .assignment)
       case .trackSheet:
         if let timeline = fixtureTimeline {
