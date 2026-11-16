@@ -104,6 +104,14 @@
               now: .now
             ) {}
             .dearbyRowSurface()
+            if let json = DebugFixtures.myActivity(activityID: activities.items[0].id) {
+              StageRecordSection(
+                schedules: StageRecords.recordable(
+                  DebugFixtures.decode(json, as: MyActivity.self)),
+                today: CalendarDay.today(), isBusy: false
+              ) { _, _ in }
+              .dearbyRowSurface()
+            }
           }
           .listStyle(.plain)
           .scrollContentBackground(.hidden)

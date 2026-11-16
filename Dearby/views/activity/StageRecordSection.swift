@@ -1,0 +1,74 @@
+import SwiftUI
+
+/// 선발 결과 기록(계약 02 "본인 기록", 서버 participation.md "단계 기록"): 지원함에 담은 외부(수집한) 활동에서
+/// 결과를 묻는 선발 단계마다 `합격` · `불합격`을 본인이 남긴다. 남긴 단계에는 `본인이 기록함`, 고른 단추를 다시 누르면 지운다(대기로 되돌린다).
+/// 남기면 서버가 돌려준 내 활동으로 상태(선발 중 · 대기 중 · 끝남)가 바로 바뀐다
+struct StageRecordSection: View {
+  let schedules: [MyActivitySchedule]
+  let today: CalendarDay
+  let isBusy: Bool
+  /// 선택지 id를 남기거나(nil이면 지운다)
+  let record: (_ scheduleID: String, _ optionID: String?) -> Void
+
+  var body: some View {
+    Section {
+      ForEach(schedules) { schedule in
+        row(schedule)
+      }
+      Text("본인이 남기는 기록이에요. Dearby가 확인하지 않고, 언제든 고치거나 지울 수 있어요.")
+        .dearbyText(.caption)
+        .foregroundStyle(Color(.textSecondary))
+        .listRowSeparator(.hidden)
+    } header: {
+      Text("선발 결과")
+        .dearbyText(.headline)
+        .foregroundStyle(Color(.textPrimary))
+        .textCase(nil)
+        .accessibilityAddTraits(.isHeader)
+    }
+    .listRowInsets(.dearbyRow)
+  }
+
+  private func row(_ schedule: MyActivitySchedule) -> some View {
+    let when =
+      ActivityLabels.nonEmpty(schedule.dateLabel)
+      ?? schedule.from.map { ActivityLabels.rangeText(from: $0, to: schedule.to, today: today) }
+    return VStack(alignment: .leading, spacing: 10) {
+      HStack(alignment: .firstTextBaseline, spacing: 8) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(schedule.title).dearbyText(.body).foregroundStyle(Color(.textPrimary))
+          if let when {
+            Text(when).dearbyText(.caption).foregroundStyle(Color(.textSecondary))
+          }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        if let record = schedule.record {
+          // 합격 · 불합격이 아닌 선택지(예비 합격 등)는 그 이름을 함께 적는다
+          let other = record.kind != "PASSED" && record.kind != "FAILED"
+          DearbyBadge(other ? "\(record.label) · 본인이 기록함" : "본인이 기록함", kind: .muted)
+        }
+      }
+      .accessibilityElement(children: .combine)
+      HStack(spacing: 8) {
+        choice("합격", kind: "PASSED", in: schedule)
+        choice("불합격", kind: "FAILED", in: schedule)
+      }
+    }
+    .padding(.vertical, 4)
+  }
+
+  @ViewBuilder
+  private func choice(_ title: String, kind: String, in schedule: MyActivitySchedule) -> some View {
+    if let option = schedule.statusOptions.first(where: { $0.kind == kind }) {
+      let isOn = schedule.record?.statusOptionId == option.id
+      Button(title) {
+        record(schedule.id, isOn ? nil : option.id)
+      }
+      .buttonStyle(.dearby(isOn ? .primary : .outline, size: .small))
+      .disabled(isBusy)
+      .accessibilityLabel("\(schedule.title) \(title)")
+      .accessibilityAddTraits(isOn ? .isSelected : [])
+      .accessibilityHint(isOn ? "누르면 기록을 지워요" : "")
+    }
+  }
+}

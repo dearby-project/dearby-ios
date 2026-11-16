@@ -41,6 +41,14 @@ final class ActivitySaveModel {
   func load(using session: SessionStore) async {
     generation += 1
     let started = generation
+    #if DEBUG
+      if DebugFixtures.isOn {
+        if let json = DebugFixtures.myActivity(activityID: activityID) {
+          apply(DebugFixtures.decode(json, as: MyActivity.self))
+        }
+        return
+      }
+    #endif
     guard let userID = session.userID else {
       record = nil
       return
@@ -95,6 +103,27 @@ final class ActivitySaveModel {
       return false
     }
     return true
+  }
+
+  /// 선발 단계 결과를 남긴다(서버 participation.md "단계 기록", 계약 "본인 기록"). `optionID`가 nil이면 지워 대기로 되돌린다.
+  /// 서버가 돌려준 내 활동으로 바꾼다. 실패하면 `failure`를 채우고 false
+  @discardableResult
+  func recordStage(scheduleID: String, optionID: String?, using session: SessionStore) async
+    -> Bool
+  {
+    isBusy = true
+    defer { isBusy = false }
+    generation += 1
+    let started = generation
+    do {
+      let mine = try await StageRecords.set(
+        scheduleID: scheduleID, optionID: optionID, using: session)
+      if started == generation { apply(mine) }
+      return true
+    } catch {
+      failure = ToastMessage(StageRecords.failureMessage(for: error))
+      return false
+    }
   }
 
   private var path: String { "/v1/my-activities/\(activityID)" }

@@ -45,6 +45,15 @@ final class PushCenter: NSObject {
   /// 앱이 켜질 때 한 번(`AppDelegate`). 알림 대리자를 걸고, Firebase 설정이 있으면 Messaging을 켠다
   func configure() {
     UNUserNotificationCenter.current().delegate = self
+    // 선발 결과 묻기의 행동 버튼(서버 notification.md: 카테고리 `STAGE_QUESTION`, 행동 `PASSED` · `FAILED`)
+    UNUserNotificationCenter.current().setNotificationCategories([
+      UNNotificationCategory(
+        identifier: "STAGE_QUESTION",
+        actions: [
+          UNNotificationAction(identifier: "PASSED", title: "통과", options: [.foreground]),
+          UNNotificationAction(identifier: "FAILED", title: "탈락", options: [.foreground]),
+        ], intentIdentifiers: [])
+    ])
     #if DEBUG
       if DebugFixtures.isOn {
         isConfigured = true

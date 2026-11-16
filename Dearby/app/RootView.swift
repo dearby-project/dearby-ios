@@ -204,6 +204,16 @@ struct RootView: View {
     if let id = payload.notificationID {
       Task { await notifications.markRead(id: id, using: session) }
     }
+    // 선발 결과 묻기의 통과 · 탈락 행동: 그 단계에 본인 기록을 남기고 활동 상세를 연다
+    if let kind = payload.action, kind == "PASSED" || kind == "FAILED",
+      let activityID = payload.activityID, let scheduleID = payload.data["scheduleId"]
+    {
+      let session = session
+      Task {
+        try? await StageRecords.answer(
+          activityID: activityID, scheduleID: scheduleID, kind: kind, using: session)
+      }
+    }
     switch payload.target {
     case .activity(let id): router.presentedDetail = .activity(id)
     case .receivedCard(let id): router.openReceived(id: id)
