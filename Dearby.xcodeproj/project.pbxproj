@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		D1A0000000000000000002A1 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = D1A0000000000000000003A2 /* GoogleSignIn */; };
+		D1A0000000000000000002B1 /* DearbyCore in Frameworks */ = {isa = PBXBuildFile; productRef = D1A0000000000000000003B2 /* DearbyCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +33,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D1A0000000000000000002A1 /* GoogleSignIn in Frameworks */,
+				D1A0000000000000000002B1 /* DearbyCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -87,6 +89,7 @@
 			name = Dearby;
 			packageProductDependencies = (
 				D1A0000000000000000003A2 /* GoogleSignIn */,
+				D1A0000000000000000003B2 /* DearbyCore */,
 			);
 			productName = Dearby;
 			productReference = D1A0000000000000000000A1 /* Dearby.app */;
@@ -117,6 +120,7 @@
 			mainGroup = D1A0000000000000000000E1;
 			packageReferences = (
 				D1A0000000000000000003A1 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+				D1A0000000000000000003B1 /* XCLocalSwiftPackageReference "Vendor/DearbyCore" */,
 			);
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
@@ -343,6 +347,13 @@
 		};
 /* End XCBuildConfiguration section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		D1A0000000000000000003B1 /* XCLocalSwiftPackageReference "Vendor/DearbyCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/DearbyCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		D1A0000000000000000003A1 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -359,6 +370,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D1A0000000000000000003A1 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
 			productName = GoogleSignIn;
+		};
+		D1A0000000000000000003B2 /* DearbyCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DearbyCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 
