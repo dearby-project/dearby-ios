@@ -21,19 +21,22 @@ enum EmailLink {
     return apiKey != nil
   }
 
-  /// 메일의 링크가 돌아올 주소(웹 주소의 `/verify-affiliation`). 유니버설 링크로 앱이 받으면 코드를 꺼내 잇는다
-  static var continueURL: URL {
+  /// 메일의 링크가 돌아올 주소(웹 주소의 `/verify-affiliation?organizationId=`, 웹 #253과 같다). 유니버설 링크로 앱이 받으면
+  /// 코드와 조직을 꺼내 잇고, 앱이 없는 기기에서는 웹이 잇는다
+  static func continueURL(organizationID: String) -> URL {
     AppConfig.current.webOrigin.appending(path: "verify-affiliation")
+      .appending(queryItems: [URLQueryItem(name: "organizationId", value: organizationID)])
   }
 
   /// 기관 주소로 로그인 링크를 보낸다
-  static func send(to email: String) async throws(Failure) {
+  static func send(to email: String, organizationID: String) async throws(Failure) {
     #if DEBUG
       if DebugFixtures.isOn { return }
     #endif
     let body: [String: any Sendable] = [
       "requestType": "EMAIL_SIGNIN", "email": email,
-      "continueUrl": continueURL.absoluteString, "canHandleCodeInApp": true,
+      "continueUrl": continueURL(organizationID: organizationID).absoluteString,
+      "canHandleCodeInApp": true,
       "iOSBundleId": Bundle.main.bundleIdentifier ?? "io.wid.dearby",
     ]
     _ = try await call("accounts:sendOobCode", body: body)

@@ -73,13 +73,25 @@ struct AffiliationAddSheet: View {
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .submitLabel(.send)
-            .onSubmit { Task { await model.send() } }
+            .onSubmit {
+              Task {
+                if model.linkCode == nil {
+                  await model.send()
+                } else {
+                  await model.completeWithReceivedLink(store: store, session: session)
+                }
+              }
+            }
             .accessibilityLabel("기관 이메일")
             .dearbyFieldRow()
         } header: {
-          Text("\(model.organizationName)의 이메일")
+          Text(model.organizationName.isEmpty ? "기관 이메일" : "\(model.organizationName)의 이메일")
         } footer: {
-          Text("학과는 대학 이메일로 인증해요. 주소는 저장하지 않고 도메인만 남아요. 인증한 소속은 1년 동안 이어져요.")
+          if model.linkCode != nil {
+            Text("메일의 링크를 받은 주소를 넣어 주세요. 그 주소로 인증을 마쳐요.")
+          } else {
+            Text("학과는 대학 이메일로 인증해요. 주소는 저장하지 않고 도메인만 남아요. 인증한 소속은 1년 동안 이어져요.")
+          }
         }
         if let failure = model.failure {
           Section { Text(failure).dearbyText(.body).foregroundStyle(Color(.danger)) }
@@ -93,8 +105,17 @@ struct AffiliationAddSheet: View {
     .dearbyForm()
     .dearbyText(.body)
     .dearbyLeadingTitle("기관 이메일")
-    .dearbyBottomCTA("인증 메일 받기", isEnabled: model.isEmailValid && !model.isBusy) {
-      Task { await model.send() }
+    .dearbyBottomCTA(
+      model.linkCode == nil ? "인증 메일 받기" : "인증하기",
+      isEnabled: model.isEmailValid && !model.isBusy
+    ) {
+      Task {
+        if model.linkCode == nil {
+          await model.send()
+        } else {
+          await model.completeWithReceivedLink(store: store, session: session)
+        }
+      }
     }
     .onAppear { isFocused = true }
   }
@@ -192,9 +213,21 @@ struct AffiliationAddSheet: View {
   // MARK: 동작
 
   private func useInbox() async {
-    guard let code = inbox.code, model.step == .sent else { return }
+    guard let code = inbox.code, model.step != .done else { return }
+    let organizationID = inbox.organizationID
     inbox.code = nil
-    await model.complete(code: code, store: store, session: session)
+    inbox.organizationID = nil
+    // 링크의 조직 이름(웹에서 보낸 링크는 조직 id만 싣는다)
+    var name: String?
+    if let organizationID, organizationID != model.organizationID {
+      name = try? await session.sendPublic(
+        APIRequest(method: .get, path: "/v1/organizations/\(organizationID)"),
+        as: Organization.self
+      ).name
+    }
+    let wasSent = model.step == .sent
+    model.receive(code: code, organizationID: organizationID, organizationName: name)
+    if wasSent { await model.complete(code: code, store: store, session: session) }
   }
 
   private func finish() {

@@ -89,7 +89,7 @@
         List {
           Group {
             if let related = activity.related { RelatedActivitySection(related: related) }
-            RelatingActivitiesSection(title: "이 활동과 관련된 활동", items: relating.items)
+            RelatingActivitiesSection(title: "이 활동과 이어진 활동", items: relating.items)
           }
           .dearbyRowSurface()
         }

@@ -33,6 +33,8 @@ final class AffiliationAddModel {
   private(set) var isBusy = false
   private(set) var sentAt: Date?
   private(set) var verified: Affiliation?
+  /// 메일의 링크로 받았지만 이 기기에 보낸 주소가 없을 때(웹에서 보낸 링크) 주소를 받아 쓸 코드
+  private(set) var linkCode: String?
   private let userID: String
 
   static let storageKey = "dearby-affiliation-pending"
@@ -77,6 +79,7 @@ final class AffiliationAddModel {
   /// 조직부터 다시 고른다
   func restart() {
     Self.clear()
+    linkCode = nil
     organizationID = nil
     organizationName = ""
     linkText = ""
@@ -105,7 +108,7 @@ final class AffiliationAddModel {
     defer { isBusy = false }
     failure = nil
     do {
-      try await EmailLink.send(to: trimmedEmail)
+      try await EmailLink.send(to: trimmedEmail, organizationID: organizationID)
     } catch {
       failure = error.message
       return
@@ -117,6 +120,32 @@ final class AffiliationAddModel {
         userID: userID, organizationID: organizationID, organizationName: organizationName,
         email: trimmedEmail, sentAt: now))
     step = .sent
+  }
+
+  /// 메일의 링크로 앱이 열렸다. 링크에 조직이 있으면 그 조직으로 잇는다. 이 기기에 보낸 상태가 없으면(웹에서 보낸 링크)
+  /// 링크를 받은 주소를 물어 그 주소로 마무리한다(Firebase는 링크를 받은 주소가 있어야 로그인한다)
+  func receive(code: String, organizationID: String?, organizationName: String?) {
+    if let organizationID {
+      if organizationID != self.organizationID { self.organizationName = organizationName ?? "" }
+      self.organizationID = organizationID
+    }
+    if let organizationName, !organizationName.isEmpty { self.organizationName = organizationName }
+    guard step != .sent else {
+      linkCode = code
+      return
+    }
+    linkCode = code
+    failure = nil
+    // 링크에 조직이 없고 기억한 조직도 없으면 조직부터 고른다
+    step = self.organizationID == nil ? .organization : .email
+  }
+
+  /// 웹에서 보낸 링크: 받은 주소로 마무리한다
+  func completeWithReceivedLink(store: AffiliationStore, session: SessionStore) async {
+    guard let linkCode, isEmailValid else { return }
+    step = .sent
+    await complete(code: linkCode, store: store, session: session)
+    if step != .done { step = .email }
   }
 
   /// 붙여 넣은 링크로 마무리한다
@@ -189,6 +218,8 @@ final class AffiliationLinkInbox {
   static let shared = AffiliationLinkInbox()
 
   var code: String?
+  /// 링크가 실어 온 조직(`?organizationId=`). 없으면 이 기기가 기억한 조직으로 잇는다
+  var organizationID: String?
   /// 소속 추가 시트가 떠 있는지(떠 있으면 그 시트가 코드를 받는다)
   var isSheetOpen = false
 

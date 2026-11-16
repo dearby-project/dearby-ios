@@ -143,7 +143,7 @@ final class ActivityTimetableStore {
   static func pickFailureMessage(for error: Error) -> String {
     switch error {
     case APIError.transport: "인터넷 연결을 확인하고 다시 시도해 주세요"
-    case let error as APIError where error.code == "NOT_PARTICIPANT": "참가가 확정된 뒤에 담을 수 있어요"
+    case let error as APIError where error.code == "NOT_PARTICIPANT": "참여가 확정된 사람만 담을 수 있어요"
     case let error as APIError where error.code == "TIMETABLE_ITEM_NOT_FOUND": "없어진 항목이에요"
     default: "담지 못했어요. 잠시 뒤 다시 시도해 주세요"
     }

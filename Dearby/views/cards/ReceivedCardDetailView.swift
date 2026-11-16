@@ -249,7 +249,7 @@ struct ReceivedCardSections: View {
 
     Section {
       Button(role: .destructive, action: onRemove) {
-        Text("받은 명함 빼기").frame(maxWidth: .infinity)
+        Text("받은 명함에서 빼기").frame(maxWidth: .infinity)
       }
     }
     .listRowSeparator(.hidden)

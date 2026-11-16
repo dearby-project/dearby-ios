@@ -69,10 +69,11 @@ enum StageRecords {
   static func failureMessage(for error: Error) -> String {
     switch error {
     case APIError.transport: "인터넷 연결을 확인하고 다시 시도해 주세요"
-    case let error as APIError where error.code == "NOT_APPLIED": "지원함으로 담은 활동에만 결과를 남길 수 있어요"
+    case let error as APIError where error.code == "NOT_APPLIED": "지원함에 담은 활동만 결과를 남길 수 있어요"
     case let error as APIError where error.code == "STAGE_NOT_IN_MY_SCHEDULES":
-      "고른 구분에 없는 단계예요. 구분을 확인해 주세요"
-    case let error as APIError where error.code == "NOT_PARTICIPANT": "참가가 확정된 뒤에 수료를 남길 수 있어요"
+      "지금 고른 트랙에 없는 단계예요"
+    case let error as APIError where error.code == "NOT_PARTICIPANT":
+      "모든 단계를 합격으로 남긴 뒤에 수료를 기록할 수 있어요"
     case let error as APIError where error.code == "NOT_PROGRAM": "이벤트에는 수료가 없어요"
     case let error as APIError where error.code == "APP_JOIN_ACTIVITY": "이 활동의 수료는 주최 측이 표시해요"
     case let error as APIError where error.status == 404: "담은 활동을 찾을 수 없어요"

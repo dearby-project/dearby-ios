@@ -15,7 +15,7 @@ struct StageRecordSection: View {
       ForEach(schedules) { schedule in
         row(schedule)
       }
-      Text("본인이 남기는 기록이에요. Dearby가 확인하지 않고, 언제든 고치거나 지울 수 있어요.")
+      Text("결과는 내가 남겨요. 주최 측이 확인한 것은 아니에요")
         .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))
         .listRowSeparator(.hidden)

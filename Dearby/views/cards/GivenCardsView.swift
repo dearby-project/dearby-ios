@@ -50,7 +50,7 @@ struct GivenCardsView: View {
     case .loaded where store.items.isEmpty:
       ContentUnavailableView(
         "아직 건넨 명함이 없어요", systemImage: "person.crop.rectangle",
-        description: Text("QR로 명함을 건네면 여기에 남아요"))
+        description: Text("QR을 보여 주면 상대가 내 명함을 받아요"))
     case .loaded:
       List {
         Section {
@@ -131,7 +131,7 @@ struct GivenCardsView: View {
   private func change(_ given: GivenCard, to card: ProfileCard) async {
     do {
       try await store.change(given.id, to: card.id, using: session)
-      toast = ToastMessage("\(name(given))님에게 \(card.name) 명함을 건넸어요")
+      toast = ToastMessage("건넨 명함을 바꿨어요")
     } catch {
       toast = ToastMessage(GivenCardsStore.failureMessage(for: error))
     }
@@ -140,7 +140,7 @@ struct GivenCardsView: View {
   private func withdraw(_ given: GivenCard) async {
     do {
       try await store.withdraw(given.id, using: session)
-      toast = ToastMessage("명함을 거뒀어요")
+      toast = ToastMessage("건넨 명함을 거뒀어요")
     } catch {
       toast = ToastMessage(GivenCardsStore.failureMessage(for: error))
     }
