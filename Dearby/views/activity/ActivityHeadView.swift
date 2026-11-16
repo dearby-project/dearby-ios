@@ -89,7 +89,7 @@ struct ActivityHeadView: View {
     if let badge = ActivityLabels.statusBadge(head.status) {
       HStack(spacing: 6) {
         TimelineView(.periodic(from: .now, by: 30)) { context in
-          if let countdown = ActivityLabels.countdown(
+          if let countdown = ActivityLabels.headCountdown(
             status: head.status, recruitment: head.recruitment, now: context.date)
           {
             DearbyBadge(countdown.text)

@@ -1,3 +1,4 @@
+import DearbyCore
 import Foundation
 
 /// 달력의 하루(연 · 월 · 일). 기기 시간대와 상관없이 서울(Asia/Seoul) 달력으로 센다:
@@ -97,16 +98,27 @@ nonisolated struct CalendarDay: Hashable, Sendable {
     return (date.map { Self.seoul.component(.weekday, from: $0) } ?? 1) - 1
   }
 
-  /// `11월 9일 (월)` · `11월 9일 월요일`. 올해(`today`의 해)가 아니면 앞에 `2027년`을 붙인다
+  /// 코어에 넘기는 날짜
+  var core: CalendarDate { CalendarDate(year: Int32(year), month: Int32(month), day: Int32(day)) }
+
+  /// `11월 9일 (월)` · `11월 9일 월요일`. 올해(`today`의 해)가 아니면 앞에 `2027년`을 붙인다.
+  /// 두 꼴의 글자는 공용 코어가 만든다(`dateText` · `dayHeading`). 늘 연도를 붙이는 `dated`만 앱이 만든다
   func text(_ style: TextStyle, today: CalendarDay) -> String {
-    let name = Self.weekdayNames[weekdayIndex]
-    let weekday =
-      switch style {
-      case .parenthesized, .dated: "(\(name))"
-      case .full: "\(name)요일"
-      }
-    let prefix = year == today.year && style != .dated ? "" : "\(year)년 "
-    return "\(prefix)\(month)월 \(day)일 \(weekday)"
+    let now = today.coreNoon
+    switch style {
+    case .parenthesized:
+      if let text = dateText(day: core, now: now) { return text }
+    case .full:
+      if let text = dayHeading(day: core, now: now)?.text { return text }
+    case .dated:
+      break
+    }
+    return "\(year)년 \(month)월 \(day)일 (\(Self.weekdayNames[weekdayIndex]))"
+  }
+
+  /// 그날 정오(서울)의 초. 코어가 "올해"를 가르는 지금으로 넘긴다
+  private var coreNoon: Int64 {
+    Int64((ClockTime(hour: 12, minute: 0).map(date(at:)) ?? .now).timeIntervalSince1970)
   }
 
 }

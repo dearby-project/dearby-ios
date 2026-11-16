@@ -1,3 +1,4 @@
+import DearbyCore
 import Foundation
 
 /// 내 활동 행의 글(시안 ① "행은 하나", "내 활동 행은 고른 구분으로 해석"). 모두 서울 달력 기준이다
@@ -55,29 +56,17 @@ nonisolated enum MyActivityLabels {
     guard let next = item.next, let label = nextLabel(next, in: item) else { return nil }
     let isEnd = next.type == .recruitmentEnd || next.type == .periodEnd
     let time = next.at.time ?? (isEnd ? .endOfDay : .startOfDay)
-    let target = Int(next.at.day.date(at: time).timeIntervalSince1970) / 60
-    let minutes = target - Int(now.timeIntervalSince1970) / 60
-    let form: ActivityLabels.Countdown.Form
-    if minutes <= 0 {
-      // 마감 · 끝은 그 분까지 다음 일정이라 0분 남음이 있을 수 있다. 시작은 그 분 전에만 다음 일정이라
-      // 늦은 응답이 아니면 오지 않으니 줄을 뺀다. 시작한 일정만 진행 중이다
-      if isEnd {
-        form = .minutes(0)
-      } else if next.type == .schedule {
+    let target = Int64(next.at.day.date(at: time).timeIntervalSince1970)
+    // 남은 시간 글자는 공용 코어가 만든다(`D-5` · `4시간 19분 후` · `35분 후` · `0분 후`). 그 분이 지났으면 nil이다
+    guard let value = countdownText(now: Int64(now.timeIntervalSince1970), target: target) else {
+      // 시작한 일정만 진행 중이다. 지난 마감 · 시작은 늦은 응답이 아니면 오지 않으니 줄을 뺀다
+      if next.type == .schedule {
         return NextLine(label: label, value: "진행 중", spokenValue: "진행 중")
-      } else {
-        return nil
       }
-    } else if minutes < 60 {
-      form = .minutes(minutes)
-    } else if minutes <= 24 * 60 {
-      form = .hours(minutes / 60, minutes % 60)
-    } else {
-      form = .days(max(CalendarDay.today(now: now).days(until: next.at.day), 1))
+      return nil
     }
-    let value = ActivityLabels.Countdown(kind: .start, form: form).text
-    var spoken = value
-    if case .days(let days) = form { spoken = "\(days)일 후" }
+    // 화면 읽기: `D-5` 대신 `5일 후`
+    let spoken = value.hasPrefix("D-") ? "\(value.dropFirst(2))일 후" : value
     return NextLine(label: label, value: value, spokenValue: spoken)
   }
 

@@ -1,3 +1,4 @@
+import DearbyCore
 import Foundation
 
 // QR 교환(서버 card-exchange.md "QR 교환"). QR에는 연락처가 아니라 60초 동안 한 번만 쓸 수 있는 코드를 넣는다
@@ -38,29 +39,21 @@ nonisolated struct CardExchangeBody: Encodable, Sendable {
 /// QR의 내용: 웹 주소이고 코드는 주소의 조각(`#` 뒤)에 넣는다(`https://<웹 주소>/x#<code>`).
 /// 브라우저는 조각을 서버에 보내지 않아 Dearby가 없는 사람이 찍어도 코드가 접근 기록에 남지 않는다
 nonisolated enum CardExchangeLink {
-  static let path = "/x"
-
+  /// 주소 만들기와 읽기는 공용 코어가 한다(`exchangeUrl` · `exchangeCodeFromUrl`): 세 클라이언트가 같은 주소를 만들고 같은 주소를 읽는다
   static func text(code: String, webOrigin: URL = AppConfig.current.webOrigin) -> String {
-    var components = URLComponents()
-    components.scheme = webOrigin.scheme
-    components.host = webOrigin.host()
-    components.port = webOrigin.port
-    components.path = path
-    components.fragment = code
-    return components.string ?? "\(webOrigin.absoluteString)\(path)#\(code)"
+    exchangeUrl(webOrigin: origin(webOrigin), code: code)
   }
 
-  /// 찍은 글에서 코드를 꺼낸다. 이 앱의 웹 주소(`/x`)가 아니거나 코드 모양(URL에 그대로 쓰는 글자)이 아니면 nil
+  /// 찍은 글에서 코드를 꺼낸다. 이 앱의 웹 주소(`/x`)가 아니거나 코드 모양이 아니면 nil
   static func code(from scanned: String, webOrigin: URL = AppConfig.current.webOrigin) -> String? {
-    guard
-      let components = URLComponents(
-        string: scanned.trimmingCharacters(in: .whitespacesAndNewlines)),
-      let host = components.host, host.lowercased() == webOrigin.host()?.lowercased(),
-      components.path == path || components.path == path + "/",
-      let code = components.fragment, (16...256).contains(code.utf8.count),
-      code.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") })
-    else { return nil }
-    return code
+    exchangeCodeFromUrl(scanned: scanned, webOrigin: origin(webOrigin))
+  }
+
+  /// 스킴 · 호스트 · 포트까지(끝의 `/`는 뗀다)
+  private static func origin(_ url: URL) -> String {
+    var text = url.absoluteString
+    while text.hasSuffix("/") { text.removeLast() }
+    return text
   }
 }
 

@@ -87,6 +87,7 @@ SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. �
 
 ```
 Config/             서버 주소 · 로그인 · GitHub client id(Debug·Release xcconfig), 부분 Info.plist(URL 스킴·글꼴·설정 값 치환·로컬 네트워크), entitlements(Sign in with Apple). 앱 리소스가 아니다
+Vendor/DearbyCore/  공용 코어(dearby-core)의 SwiftPM 꾸러미: xcframework와 생성된 Swift. 손으로 고치지 않는다([공용 코어](#공용-코어))
 Dearby.xcodeproj/   프로젝트. Dearby 폴더를 통째로 앱 타깃에 연결한다(폴더 동기화)
 Dearby/
   app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink), 앱 아이콘 바로가기(QuickAction: 장면 대리자와 눌린 바로가기를 맡아 두는 곳)
@@ -129,6 +130,27 @@ Dearby/
 * `Dearby/` 아래에 넣은 파일은 종류에 따라 바로 타깃에 들어갑니다(Swift는 컴파일, 나머지는 앱 리소스). 파일을 더해도 프로젝트 파일은 바뀌지 않고, 앱에 넣지 않을 문서·설정은 `Dearby/` 밖에 둡니다. 리소스는 폴더 구조와 상관없이 앱 번들 맨 위에 평평하게 복사되므로(`UIAppFonts`의 파일 이름이 그대로 맞습니다) 리소스 파일 이름도 겹치지 않게 합니다.
 * 폴더는 웹과 같은 FSD 계층 이름으로 나눕니다. 계층 규칙은 [AGENTS.md](AGENTS.md)에 있습니다.
 
+## 공용 코어
+
+웹 · iOS · Android가 같은 글자와 규칙을 쓰도록 Rust로 쓴 공용 코어([dearby-core](https://github.com/fixabley/dearby-core), 쓰는 법은 그 저장소 `docs/clients.md`)를 붙였습니다. 묶음은 `Vendor/DearbyCore/`(로컬 SwiftPM 꾸러미: `DearbyCoreFFI.xcframework` + 생성된 Swift)에 커밋해 두고 프로젝트가 로컬 꾸러미로 연결합니다. 이 저장소에는 Rust가 필요 없습니다.
+
+* 올릴 때: 코어 저장소(main)에서 `scripts/vendor.sh ios ../dearby-ios`를 돌리고 `Vendor/DearbyCore`의 변경을 커밋합니다. 어느 코어 커밋인지는 `Vendor/DearbyCore/CORE_VERSION`에 있습니다. 그 폴더의 파일은 손으로 고치지 않습니다.
+* 생성된 코드는 `Dearby/`에 넣지 않습니다(앱 타깃의 기본 격리가 MainActor라 통째로 MainActor에 묶인다). `Vendor/`는 `Dearby/` 밖이라 swift-format 린트가 보지 않습니다.
+* 코어를 쓰는 파일마다 `import DearbyCore`가 필요합니다(`MemberImportVisibility`). 앱에 같은 이름의 타입(`ClockTime` · `RecruitmentStatus`)이 있어 코어 것은 `DearbyCore.ClockTime`처럼 씁니다. 바꾸는 다리는 `entities/activity/ActivityCore.swift`와 `CalendarDay.core`입니다.
+* 시뮬레이터용 라이브러리는 arm64뿐이라 `Config/*.xcconfig`가 시뮬레이터 빌드에서 x86_64를 뺍니다(`EXCLUDED_ARCHS[sdk=iphonesimulator*]`). 빼지 않으면 CI의 `generic/platform=iOS Simulator` 빌드가 링크에서 실패합니다. Intel Mac의 시뮬레이터로는 빌드할 수 없습니다.
+* 크기: Release 시뮬레이터 빌드 기준 앱 묶음 21.6MB → 22.2MB(+0.64MB), 저장소에는 `Vendor/DearbyCore` 5.2MB가 더해졌습니다.
+
+| 코어가 정하는 것 | 코어 함수 | 쓰는 곳 |
+| --- | --- | --- |
+| 발견 · 검색 결과의 일정 줄(`모집 마감` · `D-8`, `모집 시작` · `12월 1일 (화)` · `D-15`) | `discoverLine` | `ActivityLabels.rowDiscoverLine` → `ActivityRow`의 `.countdown` |
+| 홈 · 전체 목록 · 프로그램 화면의 일정 줄(`모집` · `17:00 마감`), 지난 활동 줄(`활동 종료` · `모집 마감`) | `feedLine` | `ActivityLabels.rowFeedLine` → `ActivityRow`의 `.recruiting` |
+| 날짜 소제목(`11월 19일 목요일`) · 날짜 글자(`12월 1일 (화)`) | `dayHeading` · `dateText` | `CalendarDay.text(_:today:)` |
+| 남은 시간 글자(`D-6` · `4시간 19분 후` · `0분 후`) | `discoverLine`의 `remaining` · `countdownText` | 활동 상세 머리 캡슐(`ActivityLabels.headCountdown`), 내 활동 행의 다음 일정(`MyActivityLabels.nextLine`) |
+| QR 주소 만들기 · 읽기 | `exchangeUrl` · `exchangeCodeFromUrl` | `CardExchangeLink` |
+| 핸들 형식 검사와 안내 | `isHandleFormat` · `handleHint` | `HandleRule` |
+
+화면은 코어가 준 `label` · `value` · `remaining` · `spoken`(VoiceOver)을 받은 그대로 놓고 글자를 다시 만들지 않습니다. 남은 시간은 `ActivityRow`가 1분마다 다시 계산합니다. 맞춤 대기열 카드의 `마감 D-12` 같은 글은 예시 데이터에 적힌 글이라 코어를 거치지 않습니다.
+
 ## 탭과 내비게이션
 
 * 루트는 `TabView`(홈 · 발견 · 명함 · 내 프로필)이고 `tabBarMinimizeBehavior(.onScrollDown)`로 루트에서 아래로 스크롤하면 탭 막대가 줄어듭니다(시안 ①-s). 탭마다 자기 `NavigationStack`을 가집니다.
@@ -170,7 +192,7 @@ Dearby/
 | 4 | 조직(`활동 n개`) | `GET /v1/discover/organizations?fieldId=` |
 
 * 한 줄은 프로그램(계약의 시리즈) 하나의 대표 회차이고 홈의 활동 행 그대로입니다(조직 · 시리즈 이름 줄 → 회차 이름 → 일정 줄 → 장소). 줄을 누르면 대표 회차의 활동 상세로 갑니다.
-* 일정 줄은 남은 날을 씁니다(`ActivityRow`의 `.countdown`, 웹 `discoverRow`와 같은 규칙. 발견의 줄과 검색 결과가 쓰고 날짜 소제목은 두지 않습니다): 모집 중은 `모집 마감 D-8`(마감을 모르면 `모집 중`), 모집 예정은 `모집 시작 12월 1일 (화) D-15`(시작을 모르면 `모집 예정`, 올해가 아니면 `2027년 1월 5일 (화)`). 남은 날은 서울 달력의 일수 차이고 24시간 이하면 `4시간 19분 후`, 1시간 미만이면 `35분 후`, 마감 분이 됐으면 `0분 후`입니다. 시각을 모르는 마감은 23:59, 시작은 00:00으로 봅니다. 모집이 끝난 활동(검색 결과)은 지난 활동 줄(`활동 종료 …` · `모집 마감`)입니다. 홈의 `지원할 수 있는 활동`과 그 전체 목록, 프로그램 화면의 활동 목록은 웹 홈처럼 날짜 소제목 + `모집 17:00 마감`(시각을 모르면 `모집 23:59 마감`)입니다.
+* 일정 줄은 남은 날을 씁니다(`ActivityRow`의 `.countdown`, 웹 `discoverRow`와 같은 규칙. 발견의 줄과 검색 결과가 쓰고 날짜 소제목은 두지 않습니다): 모집 중은 `모집 마감 D-8`(마감을 모르면 `모집 중`), 모집 예정은 `모집 시작 12월 1일 (화) D-15`(시작을 모르면 `모집 예정`, 올해가 아니면 `2027년 1월 5일 (화)`). 남은 날은 서울 달력의 일수 차이고 24시간 이하면 `4시간 19분 후`, 1시간 미만이면 `35분 후`, 마감 분이 됐으면 `0분 후`, 그 분이 지났으면 남은 시간이 없습니다. 시각을 모르는 마감은 23:59, 시작은 00:00으로 봅니다. 모집이 끝난 활동(검색 결과)은 지난 활동 줄(`활동 종료` · `모집 마감`)입니다. 이 글자는 모두 [공용 코어](#공용-코어)가 만듭니다. 홈의 `지원할 수 있는 활동`과 그 전체 목록, 프로그램 화면의 활동 목록은 웹 홈처럼 날짜 소제목 + `모집 17:00 마감`(시각을 모르면 `모집 23:59 마감`)입니다.
 * 모집 예정인 줄에는 `열리면 알림` 단추가 붙습니다(걸면 `알림 받는 중`, 다시 누르면 취소). 걸기 `PUT /v1/recruitment-alerts/{id}`, 풀기 `DELETE`. 로그아웃 상태면 로그인 시트를 거쳐 이어서 겁니다. 활동 상세도 모집 예정이면 같은 단추를 담기 줄 아래에 둡니다(`GET /v1/recruitment-alerts/{id}`로 상태를 읽는다).
 * 묶음마다 처음 다섯 줄만 보이고 `모두 보기`로 그 자리에서 폅니다(웹과 같다). 편 뒤에는 목록 끝에서 `cursor`로 이어 받고 겹친 줄은 id로 거릅니다.
 * 보여 줄 것이 없는 묶음은 그리지 않습니다. 분야 · 줄 · 조직이 모두 없으면 `아직 모집 중이거나 모집 예정인 활동이 없어요` 한 줄, 줄을 받지 못하면 `활동을 불러오지 못했어요`와 다시 시도, 검색 결과가 없으면 `‘검색어’에 맞는 활동이나 조직이 없어요`입니다.
