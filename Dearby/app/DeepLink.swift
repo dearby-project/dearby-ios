@@ -5,11 +5,11 @@ import Foundation
 ///
 /// | 경로 | 가는 곳 |
 /// | --- | --- |
-/// | `/x#<코드>` | 명함 탭에서 바로 받기 |
+/// | `/x#<코드>` | QR 탭에서 바로 받기(받은 뒤 상세는 연락처 탭) |
 /// | `/claim#<코드>` | 웹에서 받아 둔 명함(게스트)을 로그인한 계정으로 옮기기 |
 /// | `/activities/{id}` · `/programs/{id}` · `/organizations/{id}` | 그 상세 화면 |
 /// | `/users/{handle}` | 그 사람의 프로필 |
-/// | `/discover` · `/cards` · `/profile` · `/`(`/home`) | 그 탭 |
+/// | `/discover` · `/qr`(옛 `/cards`) · `/contacts` · `/profile` · `/`(`/home`) | 그 탭 |
 /// | 그 밖 | 가장 가까운 탭의 첫 화면(Safari로 넘기지 않는다: 웹이 다시 앱을 열어 왕복하지 않게) |
 ///
 /// `dearby://`는 호스트가 첫 조각이다(`dearby://activities/{id}`, `dearby://cards`, `dearby://x#<코드>`).
@@ -62,7 +62,7 @@ enum DeepLink: Equatable {
       if let code = exchangeCodeFromUrl(scanned: scanned, webOrigin: origin) {
         return .exchange(code: code)
       }
-      return .tab(.cards)
+      return .tab(.qr)
     case "claim":
       // 이관 코드는 교환 코드와 같은 모양(URL에 그대로 쓰는 43자)이라 같은 규칙으로 본다
       let origin = "https://\(productionHost)"
@@ -70,7 +70,7 @@ enum DeepLink: Equatable {
       if let code = exchangeCodeFromUrl(scanned: scanned, webOrigin: origin) {
         return .claim(code: code)
       }
-      return .tab(.cards)
+      return .tab(.contacts)
     case "activities":
       if let id = second, isID(id) { return .activity(id: id.lowercased()) }
       return .tab(.home)
@@ -86,7 +86,8 @@ enum DeepLink: Equatable {
       }
       return .tab(.home)
     case "discover": return .tab(.discover)
-    case "cards": return .tab(.cards)
+    case "qr", "cards": return .tab(.qr)
+    case "contacts": return .tab(.contacts)
     case "profile", "me": return .tab(.profile)
     default: return .tab(.home)
     }

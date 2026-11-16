@@ -24,6 +24,7 @@ struct ScanPanel: View {
     }
     .frame(maxWidth: .infinity)
     .task {
+      scanLog("ScanPanel task authorization=\(authorization.rawValue)")
       if authorization == .notDetermined {
         _ = await AVCaptureDevice.requestAccess(for: .video)
         authorization = AVCaptureDevice.authorizationStatus(for: .video)
@@ -39,17 +40,23 @@ struct ScanPanel: View {
   private var content: some View {
     switch authorization {
     case .authorized where AVCaptureDevice.default(for: .video) != nil:
+      let _ = scanLog(
+        "ScanPanel body active=\(isActive) pending=\(model.pending != nil) phase=\(scenePhase)")
       let shape = RoundedRectangle(cornerRadius: DearbyRadius.card, style: .continuous)
       QRScannerView(
-        isRunning: isActive && model.pending == nil && scenePhase == .active,
-        onScan: { model.scanned($0) }
+        camera: model.camera,
+        isRunning: isActive && model.pending == nil && scenePhase == .active
       )
       .aspectRatio(1, contentMode: .fit)
       .frame(maxWidth: 320)
       .clipShape(shape)
       .overlay { shape.strokeBorder(Color(.cardBorder), lineWidth: 0.5) }
       .overlay {
-        if model.isReceiving { ProgressView().tint(.white) }
+        if model.isReceiving {
+          ProgressView().tint(.white)
+        } else {
+          cameraStatus
+        }
       }
       .accessibilityLabel("카메라")
       .accessibilityHint("상대의 QR을 비추면 읽어요")
@@ -79,6 +86,29 @@ struct ScanPanel: View {
       }
       .buttonStyle(.dearby(.outline))
       .accessibilityHint("시스템 설정을 엽니다")
+    }
+  }
+
+  /// 카메라가 켜지지 않았거나 잠시 멈췄을 때 검은 면 위에 보인다
+  @ViewBuilder
+  private var cameraStatus: some View {
+    switch model.camera.state {
+    case .failed:
+      VStack(spacing: 12) {
+        Text("카메라를 켜지 못했어요")
+          .dearbyText(.body)
+          .foregroundStyle(.white)
+        Button("다시 시도") { model.camera.retry() }
+          .buttonStyle(.dearby(.outline))
+      }
+      .padding(16)
+    case .interrupted:
+      Text("카메라가 잠시 멈췄어요")
+        .dearbyText(.body)
+        .foregroundStyle(.white)
+        .padding(16)
+    case .idle, .starting, .running:
+      EmptyView()
     }
   }
 

@@ -24,10 +24,13 @@ final class ScanModel {
   /// 이미 실패한 코드. 같은 QR이 화면에 계속 있어도 다시 보내지 않는다
   @ObservationIgnored private var failedCodes: Set<String> = []
   @ObservationIgnored private var blockedUntil: Date?
+  /// 찍기의 카메라. 화면 행이 다시 만들어져도 세션이 하나로 남도록 모델이 든다
+  let camera = QRCamera()
 
   /// 미리보기 · 가짜 데이터용
   init(errorMessage: String? = nil) {
     self.errorMessage = errorMessage
+    camera.onScan = { [weak self] in self?.scanned($0) }
   }
 
   /// 카메라가 읽은 글. Dearby의 명함 QR이면 받기를 시작하고, 아니면 같은 글은 3초에 한 번만 알린다

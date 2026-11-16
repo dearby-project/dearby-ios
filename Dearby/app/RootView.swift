@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 앱의 루트: 탭 네 개. 탭 막대는 탭 루트에서만 보이고 상세·안쪽 화면·전체 화면 모달에서는 숨긴다(시안 ①-s).
+/// 앱의 루트: 탭 다섯 개(홈 · 발견 · QR · 연락처 · 내 프로필). 탭 막대는 탭 루트에서만 보이고 상세·안쪽 화면·전체 화면 모달에서는 숨긴다(시안 ①-s).
 /// 루트에서 아래로 스크롤하면 탭 막대가 줄어들고 맨 위로 오면 원래대로 돌아온다.
 /// 로그인 시트와 프로필 만들기 시트는 여기에 하나씩 있다. 로그인 직후 프로필이 없으면 로그인 시트가 닫힌 뒤 만들기 시트를 연다.
 /// 로그인이 필요한 일(탭 · 담기 등)을 로그아웃 상태에서 누르면 로그인한 채 시트가 다 닫힌 뒤(만들기 시트가 떴으면 그것까지) 그 일을 이어 한다.
@@ -24,9 +24,10 @@ struct RootView: View {
     TabView(selection: tabSelection) {
       Tab("홈", systemImage: "house", value: .home) { HomeView() }
       Tab("발견", systemImage: "magnifyingglass", value: .discover) { DiscoverView() }
-      Tab("명함", systemImage: "person.crop.rectangle", value: .cards) {
-        CardsView(isSelected: router.selectedTab == .cards)
+      Tab("QR", systemImage: "qrcode", value: .qr) {
+        QRView(isSelected: router.selectedTab == .qr)
       }
+      Tab("연락처", systemImage: "person.2", value: .contacts) { ContactsView() }
       Tab("내 프로필", systemImage: "person.crop.circle", value: .profile) { MyProfileView() }
     }
     .tabBarMinimizeBehavior(.onScrollDown)
@@ -90,7 +91,7 @@ struct RootView: View {
     .task { await profile.load() }
   }
 
-  /// 로그인이 필요한 탭(명함 · 내 프로필)을 로그아웃 상태에서 누르면 탭을 옮기지 않고 그 자리에서 로그인 시트를 올린다
+  /// 로그인이 필요한 탭(QR · 연락처 · 내 프로필)을 로그아웃 상태에서 누르면 탭을 옮기지 않고 그 자리에서 로그인 시트를 올린다
   private var tabSelection: Binding<AppTab> {
     Binding(get: { router.selectedTab }, set: select)
   }
@@ -104,7 +105,9 @@ struct RootView: View {
     }
   }
 
-  private func requiresLogin(_ tab: AppTab) -> Bool { tab == .cards || tab == .profile }
+  private func requiresLogin(_ tab: AppTab) -> Bool {
+    tab == .qr || tab == .contacts || tab == .profile
+  }
 
   private var openLogin: LoginAction {
     let router = router
@@ -119,13 +122,13 @@ struct RootView: View {
     }
   }
 
-  /// QR 교환(홈의 빠른 단추 · 앱 아이콘 바로가기): 명함 탭의 첫 화면에서 내 QR을 보인다. 로그아웃 상태면 로그인한 뒤에 간다
+  /// QR 교환(앱 아이콘 바로가기): QR 탭의 첫 화면에서 내 QR을 보인다. 로그아웃 상태면 로그인한 뒤에 간다
   private var openQRExchange: PresentAction {
     let router = router
     let openLogin = openLogin
     return PresentAction {
       openLogin {
-        router.selectedTab = .cards
+        router.selectedTab = .qr
         router.qrExchangeRequest += 1
       }
     }
@@ -199,6 +202,7 @@ struct RootView: View {
     .environment(MyProfileStore(session: session))
     .environment(ProjectsStore(session: session))
     .environment(CardsStore(session: session))
+    .environment(ReceivedCardsStore())
 }
 
 #Preview("다크") {
@@ -209,6 +213,7 @@ struct RootView: View {
     .environment(MyProfileStore(session: session))
     .environment(ProjectsStore(session: session))
     .environment(CardsStore(session: session))
+    .environment(ReceivedCardsStore())
     .preferredColorScheme(.dark)
 }
 

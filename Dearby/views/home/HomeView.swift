@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 홈 탭의 루트(시안 ① ②, 계약 02 "홈의 오늘과 내 활동"): 큰 제목 `홈` 아래 빠른 단추, "내 활동"(로그인 필요, 서버 상태 순),
+/// 홈 탭의 루트(시안 ① ②, 계약 02 "홈의 오늘과 내 활동"): 큰 제목 `홈` 아래 "내 활동"(로그인 필요, 서버 상태 순),
 /// "지원할 수 있는 활동"(계약의 "지금 모집 중": 마감이 가까운 순 다섯 줄과 모두 보기) 묶음을 이 순서로 늘 제목과 함께 보인다.
 /// 모집 예정인 활동은 발견 탭의 "곧 모집해요"에 있다. 지원할 수 있는 활동은 웹 홈처럼 마감 날짜 소제목(서울 날짜)으로 묶고 줄에는 마감 시각을 쓴다(`모집 17:00 마감`). 아래로 당겨 둘을 다시 받는다.
 /// 공개 목록의 행을 누르면 활동 상세로 줌 전환으로 간다(내 활동 행은 같은 활동이 공개 목록에도 있을 수 있어 기본 push).
@@ -11,8 +11,6 @@ import SwiftUI
 struct HomeView: View {
   @Environment(SessionStore.self) private var session
   @Environment(\.openLogin) private var openLogin
-  @Environment(\.openQRExchange) private var openQRExchange
-  @Environment(MyProfileStore.self) private var profile
   /// 지금 모집 중인 줄(프로그램마다 대표 회차 하나). 홈은 처음 다섯 줄만 받고 나머지는 "모두 보기"의 전체 목록이 받는다
   @State private var open = DiscoverFeedStore(recruitmentStatus: .open, pageSize: Self.openPreview)
   @State private var mine = MyActivitiesStore()
@@ -48,28 +46,6 @@ struct HomeView: View {
 
   // MARK: 상태
 
-  /// 빠른 단추(계약 02 "홈의 오늘과 내 활동", 홈의 맨 위): `QR 교환`은 로그인했고 프로필이 있으면 언제나 보이고 누르면 명함 탭의 내 QR로 간다.
-  /// `오늘 시간표`는 시간표가 생기면 이 줄 앞에 더한다
-  @ViewBuilder
-  private var quickButtons: some View {
-    if session.userID != nil, profile.status.isLoaded {
-      Section {
-        Button {
-          openQRExchange()
-        } label: {
-          // `Label`은 목록 줄 안에서 아이콘과 글 사이가 넓게 벌어진다
-          HStack(spacing: 6) {
-            Image(systemName: "qrcode").accessibilityHidden(true)
-            Text("QR 교환")
-          }
-        }
-        .buttonStyle(.dearby(.mint, size: .small))
-        .listRowInsets(.dearbyRow)
-        .listRowSeparator(.hidden)
-      }
-    }
-  }
-
   /// 맞춤 대기열 카드(시안 ① ②). 로그아웃이면 로그인 안내이고 누르면 로그인 시트가 열린다
   private var queueEntry: some View {
     let signedIn = session.userID != nil
@@ -90,7 +66,7 @@ struct HomeView: View {
   private var content: some View {
     List {
       Group {
-        quickButtons
+        // 빠른 단추 `오늘 시간표`(계약 02 "홈의 오늘과 내 활동")는 시간표가 생기면 맨 위에 더한다. QR 교환은 QR 탭이 맡는다
         // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 내 활동이 하나도 없을 때만 함께 보인다(로그아웃 상태의 로그인 안내 포함)
         if session.userID == nil || (mine.status == .loaded && mine.items.isEmpty) {
           queueEntry

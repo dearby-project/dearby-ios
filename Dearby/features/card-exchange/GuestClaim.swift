@@ -98,7 +98,7 @@ final class GuestClaimCoordinator {
     defer { isClaiming = false }
     router.presentedDetail = nil
     router.presentedProfile = nil
-    router.selectedTab = .cards
+    router.selectedTab = .contacts
     router.claimNotice = ClaimNotice(text: GuestClaim.moving, isFinished: false)
     switch await GuestClaim.claim(code: incoming.code, using: session) {
     case .moved(let count): finish(count > 0 ? GuestClaim.moved(count) : nil)
