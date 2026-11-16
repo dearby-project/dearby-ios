@@ -5,9 +5,13 @@ import SwiftUI
 /// * 선발 과정: 방문자 · 다른 트랙을 둘러보는 지원자는 날짜 목록, 선발 중 · 탈락한 지원자는 접힌 모습(진행 막대 · 상태 한 줄 · 다음 날짜)이고
 ///   `날짜 보기`로 그 자리에서 펼친다. 확정된 참가자에게는 없다. 트랙을 고르기 전이면 단계 이름만과 `트랙 고르기`
 /// * 일정: `활동` 아래 개강 → 활동 일정(반복은 `정규 일정`) → 수료. 선발 중인 지원자에게는 아래에 캘린더 안내 줄
+/// * 바뀐 일정(계약 02 "반복 일정" · "쉬는 날과 보강"): 반복 일정 줄 아래에 앞으로의 회차 예외(`바뀐 일정` · 취소는 줄 긋기),
+///   보강으로 표시한 일정은 이름 옆 `보강`, 수료 뒤에 앞으로의 쉬는 날
 struct ActivityTimelineSections: View {
   let activity: Activity
   let timeline: ActivityTimeline
+  /// 활동의 쉬는 날(따로 받는다. 받기 전이거나 못 받았으면 빈 목록)
+  var holidays: [ActivityHoliday] = []
   let today: CalendarDay
   let now: Date
   /// 트랙 고르기 시트를 연다
@@ -68,7 +72,21 @@ struct ActivityTimelineSections: View {
       Section {
         DearbyBadge("활동", kind: .mint)
           .listRowSeparator(.hidden)
-        ForEach(rows) { TimelineRowView(row: $0) }
+        let firstRepeat = timeline.schedules.first { $0.repeat != nil }?.id
+        ForEach(rows) { row in
+          TimelineRowView(row: row)
+          if let schedule = timeline.schedules.first(where: { $0.id == row.id }) {
+            exceptionLines(schedule, name: row.title)
+            // 쉬는 날은 활동 전체의 것이라 첫 반복 일정 아래에 한 번
+            if schedule.id == firstRepeat {
+              ForEach(ScheduleChangeLabels.upcoming(holidays, today: today)) { holiday in
+                ScheduleChangeLine(holiday: holiday, today: today)
+                  .padding(.leading, 17)
+                  .listRowSeparator(.hidden)
+              }
+            }
+          }
+        }
         if ActivityTimelineLabels.isSelecting(timeline.selection) {
           // 구독 주소로 이어진다(서버에 따로 부를 것은 없다. 계약 "합격하면 자동으로 추가돼요")
           NavigationLink {
@@ -101,6 +119,24 @@ struct ActivityTimelineSections: View {
         TimelineSectionHeader(title: "일정")
       }
       .listRowInsets(.dearbyRow)
+    }
+  }
+
+  /// 반복 일정 줄 아래의 앞으로의 회차 예외. 많으면 넷까지 보이고 남은 수를 적는다
+  @ViewBuilder
+  private func exceptionLines(_ schedule: ActivitySchedule, name: String) -> some View {
+    let upcoming = ScheduleChangeLabels.upcoming(schedule, today: today)
+    ForEach(upcoming.prefix(4), id: \.date) { exception in
+      ScheduleChangeLine(exception: exception, schedule: schedule, today: today, name: name)
+        .padding(.leading, 17)
+        .listRowSeparator(.hidden)
+    }
+    if upcoming.count > 4 {
+      Text("바뀐 일정 \(upcoming.count - 4)개가 더 있어요")
+        .dearbyText(.caption)
+        .foregroundStyle(Color(.textSecondary))
+        .padding(.leading, 17)
+        .listRowSeparator(.hidden)
     }
   }
 }
@@ -261,7 +297,10 @@ private struct TimelineRowView: View {
         .frame(width: 7, height: 7)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
-        Text(row.title).dearbyText(.body).foregroundStyle(Color(.textPrimary))
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          Text(row.title).dearbyText(.body).foregroundStyle(Color(.textPrimary))
+          if let badge = row.badge { DearbyBadge(badge, kind: .mint) }
+        }
         if !row.when.isEmpty || row.dday != nil {
           HStack(alignment: .firstTextBaseline, spacing: 6) {
             if !row.when.isEmpty {

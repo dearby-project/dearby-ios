@@ -10,6 +10,8 @@ nonisolated enum ActivityTimelineLabels {
     let when: String
     var dday: String?
     var dim = false
+    /// 이름 옆 표시(보강으로 표시한 일정의 `보강`)
+    var badge: String?
   }
 
   // MARK: 판정
@@ -142,7 +144,8 @@ nonisolated enum ActivityTimelineLabels {
             id: schedule.id, title: schedule.title,
             when: join(
               [ActivityLabels.scheduleWhen(schedule, today: today)]
-                + ActivityLabels.schedulePlace(schedule))))
+                + ActivityLabels.schedulePlace(schedule)),
+            badge: schedule.makeup ? ScheduleChangeLabels.makeup : nil))
       }
     }
     if let to = period?.to {

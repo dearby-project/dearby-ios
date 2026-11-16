@@ -59,16 +59,7 @@
            "currentStageId": \(current ? "\"s-code\"" : "null"), "awaitingResult": \(current),
            "next": \(current ? #"{"kind": "ANNOUNCEMENT", "scheduleId": "s-code", "at": {"date": "2026-11-19", "time": null}}"# : "null")},
          "period": {"from": {"date": "2026-12-16", "time": null}, "to": {"date": "2027-04-15", "time": null}},
-         "schedules": [
-           {"id": "sc-ot", "phase": "ACTIVITY", "title": "오리엔테이션", "from": {"date": "2026-12-14", "time": "19:00"},
-            "to": {"date": "2026-12-14", "time": "21:00"}, "dateLabel": null, "statusOptions": [], "place": null,
-            "onlineUrl": "https://example.com/ot", "repeat": null},
-           {"id": "sc-regular", "phase": "ACTIVITY", "title": "정규 수업", "from": {"date": "2026-12-16", "time": "10:00"},
-            "to": {"date": "2026-12-16", "time": "18:00"}, "dateLabel": null, "statusOptions": [],
-            "place": {"name": "역삼 센터", "address": null, "short": "서울 강남구", "lat": null, "lng": null}, "onlineUrl": null,
-            "repeat": {"frequency": "WEEKLY", "interval": 1,
-              "weekdays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"], "monthly": null, "month": null,
-              "until": "2027-04-15", "count": null, "skipDates": []}}]}
+         "schedules": \(bootcampSchedules)}
         """
     }
 

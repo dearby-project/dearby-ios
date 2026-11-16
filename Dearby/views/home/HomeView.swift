@@ -19,6 +19,8 @@ struct HomeView: View {
   @State private var mine = MyActivitiesStore()
   /// 오늘 걸친 내 시간표 칸(없으면 오늘 카드와 "오늘 시간표" 단추가 없다)
   @State private var today = TodayTimetableStore()
+  /// 오늘의 바뀐 일정 · 취소된 일정 · 쉬는 날
+  @State private var changes = ScheduleChangesStore()
   @State private var showsMyTimetable = false
   @State private var queue = MatchQueueModel()
   @State private var toast: ToastMessage?
@@ -48,6 +50,7 @@ struct HomeView: View {
           async let todayCards: Void = today.load(using: session)
           await mine.load(using: session)
           await todayCards
+          await loadChanges()
         }
         // 계정이 바뀌면 대기열을 처음 상태로 돌린다(열려 있던 커버도 닫힌다)
         .onChange(of: session.userID) { queue = MatchQueueModel() }
@@ -107,8 +110,13 @@ struct HomeView: View {
     List {
       Group {
         // 오늘(계약 02 "홈의 오늘과 내 활동"): 오늘 걸친 시간표 칸이 있을 때만 빠른 단추 `오늘 시간표`와 카드. QR 교환은 QR 탭이 맡는다
-        if !today.cards.isEmpty {
-          TodayTimetableSection(cards: today.cards) { showsMyTimetable = true }
+        let day = CalendarDay.today()
+        let cancelled = changes.cancellations(on: day)
+        let holidays = changes.holidays(on: day)
+        if !today.cards.isEmpty || !cancelled.isEmpty || !holidays.isEmpty {
+          TodayTimetableSection(
+            cards: today.cards, changes: changes, cancelled: cancelled, holidays: holidays
+          ) { showsMyTimetable = true }
         }
         // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 내 활동이 하나도 없을 때만 함께 보인다(로그아웃 상태의 로그인 안내 포함)
         if session.userID == nil || (mine.status == .loaded && mine.items.isEmpty) {
@@ -229,6 +237,27 @@ struct HomeView: View {
 
   // MARK: 불러오기
 
+  /// 오늘 카드의 활동과 확정된 참가자인 내 활동의 일정 · 쉬는 날(오늘 칸이 모두 취소돼 카드가 없는 날도 알리려고)
+  private func loadChanges() async {
+    guard session.userID != nil else {
+      changes.reset()
+      return
+    }
+    var sources = today.cards.map {
+      ScheduleChangesStore.Source(activityID: $0.block.activityId, name: $0.block.activityName)
+    }
+    sources += mine.items.filter { $0.status == .participating || $0.status == .waiting }.map {
+      ScheduleChangesStore.Source(activityID: $0.activityId, name: $0.activity.name)
+    }
+    #if DEBUG
+      if DebugFixtures.isOn {
+        sources.append(
+          .init(activityID: DebugFixtures.bootcampActivityID, name: "개발 부트캠프 14기"))
+      }
+    #endif
+    await changes.load(sources, using: session)
+  }
+
   private func loadIfNeeded() async {
     await open.loadIfNeeded(using: session)
   }
@@ -242,6 +271,7 @@ struct HomeView: View {
     async let second = mine.load(using: session)
     async let third: Void = today.load(using: session)
     let (openSucceeded, mineSucceeded, _) = await (first, second, third)
+    await loadChanges()
     if (!openSucceeded && hadOpen) || (!mineSucceeded && hadMine) {
       toast = ToastMessage("새로 고치지 못했어요. 잠시 뒤 다시 시도해 주세요")
     }

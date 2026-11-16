@@ -12,9 +12,17 @@ struct ActivityTimetableDestination: Hashable {
 ///   칸을 누르면 항목 시트에서 담기 · 빼기(담은 항목이 다른 항목과 겹치면 `겹쳐요`)
 /// * `내 일정`(확정된 참가자만): 공통 · 내 구분 · 담은 항목과 고를 것이 남은 시간대(`고를 항목 n개 · 고르기`, 제목 없이). 고르기를 누르면 전체의 그 시간으로
 /// * 여러 날 · 여러 일정이면 위의 칩으로 그날을 고른다
+/// * 반복 일정의 앞으로의 회차 예외(바뀐 일정 · 취소)나 쉬는 날이 있으면 위에 `바뀐 일정 · 쉬는 날 보기` 줄이 있고 누르면 그 목록 시트
+///   (시간표는 묶음에 한 번 적어 모든 회차에 같으므로 회차마다 다른 것은 이 목록으로 알린다)
 struct ActivityTimetableView: View {
   @Environment(SessionStore.self) private var session
   @State private var store: ActivityTimetableStore
+  @State private var changes = ScheduleChangesStore()
+  #if DEBUG
+    @State private var showsChanges = DebugFixtures.value("CHANGES") == "open"
+  #else
+    @State private var showsChanges = false
+  #endif
   @State private var mode: Mode?
   #if DEBUG
     @State private var layout: Layout? = DebugFixtures.value("LAYOUT") == "list" ? .list : nil
@@ -42,7 +50,15 @@ struct ActivityTimetableView: View {
       .dearbyLeadingTitle("시간표")
       .toolbarVisibility(.hidden, for: .tabBar)
       .dearbyToast($toast)
-      .task(id: session.userID) { await store.load(using: session) }
+      .task(id: session.userID) {
+        async let changed: Void = changes.load(
+          [.init(activityID: store.activityID)], using: session)
+        await store.load(using: session)
+        await changed
+      }
+      .sheet(isPresented: $showsChanges) {
+        ScheduleChangesSheet(changes: changes.byActivity[store.activityID], today: .today())
+      }
       .sheet(item: $opened) { item in
         TimetableItemSheet(
           item: currentItem(item), groups: store.activity?.trackGroups ?? [],
@@ -81,6 +97,14 @@ struct ActivityTimetableView: View {
 
   // MARK: 보기
 
+  private static func hasChanges(_ changes: ScheduleChangesStore.Changes?) -> Bool {
+    guard let changes else { return false }
+    let today = CalendarDay.today()
+    let repeats = changes.schedules.contains { $0.repeat != nil }
+    return changes.schedules.contains { !ScheduleChangeLabels.upcoming($0, today: today).isEmpty }
+      || (repeats && !ScheduleChangeLabels.upcoming(changes.holidays, today: today).isEmpty)
+  }
+
   private func loaded(_ timetable: ActivityTimetable) -> some View {
     let mode = currentMode(timetable)
     let pages = Self.pages(timetable)
@@ -94,6 +118,21 @@ struct ActivityTimetableView: View {
           Text(name)
             .dearbyText(.caption)
             .foregroundStyle(Color(.textSecondary))
+        }
+        if Self.hasChanges(changes.byActivity[store.activityID]) {
+          Button {
+            showsChanges = true
+          } label: {
+            HStack(spacing: 6) {
+              Label("바뀐 일정 · 쉬는 날 보기", systemImage: "arrow.triangle.2.circlepath")
+                .dearbyText(.controlLabel)
+                .foregroundStyle(Color.accentColor)
+              DearbyChevron()
+            }
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
         }
         if timetable.participant {
           Picker("보기", selection: Binding(get: { mode }, set: { self.mode = $0 })) {
@@ -398,5 +437,55 @@ struct TimetableEntryRow: View {
         .accessibilityElement(children: .combine)
       }
     }
+  }
+}
+
+/// 한 활동의 앞으로의 바뀐 일정 · 취소된 일정 · 쉬는 날 목록
+private struct ScheduleChangesSheet: View {
+  let changes: ScheduleChangesStore.Changes?
+  let today: CalendarDay
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    NavigationStack {
+      List {
+        Group {
+          if let changes {
+            ForEach(changes.schedules.filter { $0.repeat != nil }) { schedule in
+              let upcoming = ScheduleChangeLabels.upcoming(schedule, today: today)
+              if !upcoming.isEmpty {
+                Section {
+                  ForEach(upcoming, id: \.date) { exception in
+                    ScheduleChangeLine(exception: exception, schedule: schedule, today: today)
+                  }
+                } header: {
+                  DearbyListCaption(schedule.title)
+                }
+              }
+            }
+            let holidays = ScheduleChangeLabels.upcoming(changes.holidays, today: today)
+            if !holidays.isEmpty, changes.schedules.contains(where: { $0.repeat != nil }) {
+              Section {
+                ForEach(holidays) { ScheduleChangeLine(holiday: $0, today: today) }
+              } header: {
+                DearbyListCaption(ScheduleChangeLabels.holiday)
+              }
+            }
+          }
+        }
+        .dearbyRowSurface()
+      }
+      .listStyle(.plain)
+      .scrollContentBackground(.hidden)
+      .background(Color(.screenBackground))
+      .navigationTitle("바뀐 일정")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) {
+          Button("닫기") { dismiss() }
+        }
+      }
+    }
+    .presentationDetents([.medium, .large])
   }
 }

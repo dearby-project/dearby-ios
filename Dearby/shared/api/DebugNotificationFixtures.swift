@@ -4,6 +4,15 @@
   extension DebugFixtures {
     static let notifications = #"""
       {"items": [
+        {"id": "26d5b2c0-d5e9-4fd7-9576-e459ab810007", "type": "OCCURRENCE_CANCELLED", "subject": "개발 부트캠프 14기",
+         "message": "개발 부트캠프 14기 11월 20일 정규 수업 일정이 취소됐어요", "iconUrl": null, "thumbnailUrl": null,
+         "activityId": "ac000000-0000-4000-8000-000000000001",
+         "data": {"scheduleId": "sc-regular", "date": "2026-11-20"},
+         "createdAt": "2026-11-17T10:30:00+09:00", "readAt": null},
+        {"id": "26d5b2c0-d5e9-4fd7-9576-e459ab810008", "type": "OCCURRENCE_SKIPPED", "subject": "개발 부트캠프 14기",
+         "message": "개발 부트캠프 14기 11월 19일부터 쉬는 날이 생겼어요", "iconUrl": null, "thumbnailUrl": null,
+         "activityId": "ac000000-0000-4000-8000-000000000001", "data": {},
+         "createdAt": "2026-11-17T10:00:00+09:00", "readAt": null},
         {"id": "26d5b2c0-d5e9-4fd7-9576-e459ab810001", "type": "CARD_EXCHANGED", "subject": "하린",
          "message": "하린님이 명함을 줬어요", "iconUrl": null, "thumbnailUrl": null, "activityId": null,
          "data": {"kind": "GIVEN", "handle": "harin", "givenCardId": "50a0779a-3154-4eca-99b2-d0e344fde24e",
@@ -32,7 +41,7 @@
          "message": "대학생 연합 IT 창업 동아리에서 겨울 정기 모집: 아주 긴 이름의 회차가 두 줄을 넘어가는 경우를 본다 모집을 열었어요",
          "iconUrl": null, "thumbnailUrl": null, "activityId": "ac000000-0000-4000-8000-000000000006",
          "data": {}, "createdAt": "2026-11-02T09:00:00+09:00", "readAt": "2026-11-02T12:00:00+09:00"}],
-       "totalCount": 6}
+       "totalCount": 8}
       """#
 
     static let notificationSettings = """

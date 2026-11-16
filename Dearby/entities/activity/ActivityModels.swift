@@ -117,6 +117,10 @@ nonisolated struct ActivitySchedule: Decodable, Hashable, Identifiable, Sendable
   let occurrences: [ScheduleOccurrence]?
   let replaces: Int?
   let replacesScheduleId: String?
+  /// 보강으로 표시한 일정(반복이 아닌 일정에만, 서버 activity.md "쉬는 날과 회차 예외")
+  let makeup: Bool
+  /// 반복 일정에서 "이 일정만" 고치거나 취소한 회차(날짜 순). 없으면 빈 목록
+  let exceptions: [ScheduleException]
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -134,11 +138,48 @@ nonisolated struct ActivitySchedule: Decodable, Hashable, Identifiable, Sendable
     occurrences = try container.decodeIfPresent([ScheduleOccurrence].self, forKey: .occurrences)
     replaces = try container.decodeIfPresent(Int.self, forKey: .replaces)
     replacesScheduleId = try container.decodeIfPresent(String.self, forKey: .replacesScheduleId)
+    makeup = try container.decodeIfPresent(Bool.self, forKey: .makeup) ?? false
+    exceptions =
+      try container.decodeIfPresent([ScheduleException].self, forKey: .exceptions) ?? []
   }
 
   private enum CodingKeys: String, CodingKey {
     case id, phase, title, from, to, dateLabel, statusOptions, place, onlineUrl, `repeat`,
-      occurrences, replaces, replacesScheduleId
+      occurrences, replaces, replacesScheduleId, makeup, exceptions
+  }
+}
+
+/// 반복 일정의 회차 하나를 "이 일정만" 고치거나 취소한 것. `date`는 그 회차의 원래 시작 날짜이고, 바꾸지 않은 칸은 nil이라 일정의 값을 쓴다.
+/// 취소한 회차와 쉬는 날의 회차는 `occurrences` · 시간표 · 오늘에서 빠져 오므로 화면은 이것으로 취소를 알린다
+nonisolated struct ScheduleException: Decodable, Hashable, Sendable {
+  let date: CalendarDay
+  let cancelled: Bool
+  let title: String?
+  let fromTime: ClockTime?
+  let toTime: ClockTime?
+  let place: ActivityPlace?
+  let onlineUrl: String?
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    let text = try container.decode(String.self, forKey: .date)
+    guard let date = CalendarDay(isoDate: text) else {
+      throw DecodingError.dataCorruptedError(
+        forKey: .date, in: container, debugDescription: "yyyy-MM-dd 날짜가 아닙니다: \(text)")
+    }
+    self.date = date
+    cancelled = try container.decodeIfPresent(Bool.self, forKey: .cancelled) ?? false
+    title = try container.decodeIfPresent(String.self, forKey: .title)
+    fromTime = try container.decodeIfPresent(String.self, forKey: .fromTime).flatMap(
+      ClockTime.init(text:))
+    toTime = try container.decodeIfPresent(String.self, forKey: .toTime).flatMap(
+      ClockTime.init(text:))
+    place = try container.decodeIfPresent(ActivityPlace.self, forKey: .place)
+    onlineUrl = try container.decodeIfPresent(String.self, forKey: .onlineUrl)
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case date, cancelled, title, fromTime, toTime, place, onlineUrl
   }
 }
 
@@ -224,10 +265,29 @@ nonisolated struct RepeatMonthly: Decodable, Hashable, Sendable {
   let weekday: ScheduleWeekday?
 }
 
-/// 펼친 회차 하나. `to`는 일정에 끝이 있을 때만 있다
+/// 펼친 회차 하나. `to`는 일정에 끝이 있을 때만 있다. "이 일정만" 고친 회차는 `changed`가 true이고 바꾼 시각이 `from` · `to`에,
+/// 바꾼 제목 · 장소 · 접속 링크가 `title` · `place` · `onlineUrl`에 있다(바꾸지 않은 칸은 nil)
 nonisolated struct ScheduleOccurrence: Decodable, Hashable, Sendable {
   let from: ActivityMoment
   let to: ActivityMoment?
+  let changed: Bool
+  let title: String?
+  let place: ActivityPlace?
+  let onlineUrl: String?
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    from = try container.decode(ActivityMoment.self, forKey: .from)
+    to = try container.decodeIfPresent(ActivityMoment.self, forKey: .to)
+    changed = try container.decodeIfPresent(Bool.self, forKey: .changed) ?? false
+    title = try container.decodeIfPresent(String.self, forKey: .title)
+    place = try container.decodeIfPresent(ActivityPlace.self, forKey: .place)
+    onlineUrl = try container.decodeIfPresent(String.self, forKey: .onlineUrl)
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case from, to, changed, title, place, onlineUrl
+  }
 }
 
 /// 참여 방식(서버 activity.md "참여 방식"). 모르는 값은 바깥 신청 링크로 다룬다

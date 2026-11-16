@@ -2,9 +2,14 @@ import SwiftUI
 
 /// 홈 맨 위의 오늘(계약 02 "홈의 오늘과 내 활동", 서버 timetable.md "오늘 카드", 시안 MyApps): 빠른 단추 `오늘 시간표`(진행 중인 칸이 있으면 LIVE 점)와
 /// 오늘 걸친 칸의 카드(둘까지). 카드는 활동 이름 · 시각 · 장소, 진행 중이면 `LIVE`, `지금` · `다음` 줄이다.
-/// 고를 것이 남은 시간대는 제목 없이 `고를 항목 n개 · 고르기`이고 누르면 그 활동의 전체 시간표. 오늘 카드가 없으면 단추도 카드도 없다
+/// 고를 것이 남은 시간대는 제목 없이 `고를 항목 n개 · 고르기`이고 누르면 그 활동의 전체 시간표. 오늘 카드가 없으면 단추도 카드도 없다.
+/// 오늘 칸을 "이 일정만" 고쳤으면 카드에 `바뀐 일정`, 보강이면 `보강`, 오늘 취소된 회차와 쉬는 날은 카드 아래 줄로 알린다
+/// (그 칸은 오늘 응답에 오지 않는다). 카드가 없어도 취소 · 쉬는 날이 있으면 이 묶음이 보인다
 struct TodayTimetableSection: View {
   let cards: [TodayTimetableCard]
+  var changes: ScheduleChangesStore?
+  var cancelled: [ScheduleChangesStore.Cancellation] = []
+  var holidays: [ScheduleChangesStore.HolidayMark] = []
   /// 내 시간표를 연다(목록 줄 안의 `NavigationLink`는 단추 모양을 받지 않아 단추로 두고 홈이 push한다)
   let openMyTimetable: () -> Void
 
@@ -35,9 +40,32 @@ struct TodayTimetableSection: View {
       .listRowInsets(.dearbyRow)
       .listRowSeparator(.hidden)
       ForEach(Array(cards.prefix(2).enumerated()), id: \.offset) { _, card in
-        TodayTimetableCardView(card: card)
-          .listRowInsets(.dearbyRow)
-          .listRowSeparator(.hidden)
+        TodayTimetableCardView(
+          card: card,
+          change: changes?.change(
+            activityID: card.block.activityId, scheduleID: card.block.scheduleId,
+            on: card.block.from?.day),
+          isMakeup: changes?.isMakeup(
+            activityID: card.block.activityId, scheduleID: card.block.scheduleId) ?? false
+        )
+        .listRowInsets(.dearbyRow)
+        .listRowSeparator(.hidden)
+      }
+      ForEach(holidays) { mark in
+        ScheduleChangeLine(
+          holiday: mark.holiday, today: .today(), activityName: mark.activityName
+        )
+        .listRowInsets(.dearbyRow)
+        .listRowSeparator(.hidden)
+      }
+      ForEach(cancelled) { item in
+        NavigationLink(value: ActivityDestination(id: item.activityID)) {
+          ScheduleChangeLine(
+            exception: item.exception, schedule: item.schedule, today: .today(),
+            activityName: item.activityName)
+        }
+        .listRowInsets(.dearbyRow)
+        .listRowSeparator(.hidden)
       }
       if cards.count > 2 {
         Button("오늘 일정 \(cards.count - 2)개 더 보기", action: openMyTimetable)
@@ -52,6 +80,9 @@ struct TodayTimetableSection: View {
 
 private struct TodayTimetableCardView: View {
   let card: TodayTimetableCard
+  /// 오늘 칸을 "이 일정만" 고쳤으면 그 예외
+  var change: ScheduleException?
+  var isMakeup = false
 
   var body: some View {
     let block = card.block
@@ -63,12 +94,21 @@ private struct TodayTimetableCardView: View {
               .dearbyText(.headline)
               .foregroundStyle(Color(.textPrimary))
               .multilineTextAlignment(.leading)
+            // 바꾼 제목 · 장소는 오늘 응답에 없어 회차 예외의 값으로 덮는다(바꾼 시각은 응답에 들어 있다)
             let meta = ActivityTimelineLabels.join([
-              block.title, TimetableLabels.momentRange(block.from, block.to),
-              ActivityLabels.placeLine(block.place),
+              ActivityLabels.nonEmpty(change?.title) ?? block.title,
+              TimetableLabels.momentRange(block.from, block.to),
+              ActivityLabels.placeLine(change?.place ?? block.place),
             ])
             if !meta.isEmpty {
               Text(meta).dearbyText(.caption).foregroundStyle(Color(.textSecondary))
+            }
+            if change != nil {
+              DearbyBadge(
+                ScheduleChangeLabels.changed, kind: .mint,
+                systemImage: "arrow.triangle.2.circlepath")
+            } else if isMakeup {
+              DearbyBadge(ScheduleChangeLabels.makeup, kind: .mint)
             }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
