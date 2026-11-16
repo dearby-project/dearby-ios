@@ -10,6 +10,10 @@ struct PushedOrganization: Hashable {
   let destination: OrganizationDestination
 }
 
+struct PushedActivity: Hashable {
+  let destination: ActivityDestination
+}
+
 extension View {
   /// 한 `NavigationStack`의 루트 콘텐츠에 한 번 붙이는 상세 도착지 셋: 활동 상세 · 프로그램 화면 · 조직 화면.
   /// 화면 사이 이동(활동 ↔ 프로그램 ↔ 조직 ↔ 하위 조직)이 값(`NavigationLink(value:)`)으로 이어진다.

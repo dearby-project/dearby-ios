@@ -41,6 +41,8 @@
 	<string>$(DEARBY_GOOGLE_CLIENT_PREFIX)</string>
 	<key>DearbyWebOrigin</key>
 	<string>$(DEARBY_WEB_ORIGIN)</string>
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>상대의 QR을 찍어 명함을 교환할 때 카메라를 써요.</string>
 	<key>UIApplicationShortcutItems</key>

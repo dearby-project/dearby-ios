@@ -38,8 +38,32 @@ final class LinkInbox {
   }
 }
 
-/// 바로가기를 받으려고 장면 대리자를 끼운다. 그 밖의 앱 생명 주기는 SwiftUI(`DearbyApp`)가 맡는다
+/// 바로가기를 받으려고 장면 대리자를 끼우고 푸시의 기기 토큰을 받는다(`PushCenter`).
+/// 그 밖의 앱 생명 주기는 SwiftUI(`DearbyApp`)가 맡는다
 final class AppDelegate: NSObject, UIApplicationDelegate {
+  func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+  ) -> Bool {
+    // 알림을 눌러 앱이 켜질 때 그 알림을 받으려면 실행이 끝나기 전에 알림 대리자를 걸어야 한다
+    PushCenter.shared.configure()
+    return true
+  }
+
+  func application(
+    _ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    PushCenter.shared.receiveAPNsToken(deviceToken)
+  }
+
+  func application(
+    _ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: any Error
+  ) {
+    #if DEBUG
+      print("[push] APNs 등록 실패: \(error.localizedDescription)")
+    #endif
+  }
+
   func application(
     _ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
     options: UIScene.ConnectionOptions

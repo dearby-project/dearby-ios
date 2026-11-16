@@ -10,6 +10,8 @@ struct RootView: View {
   @Environment(MyProfileStore.self) private var profile
   @Environment(ProjectsStore.self) private var projects
   @Environment(CardsStore.self) private var cards
+  @Environment(NotificationsStore.self) private var notifications
+  @State private var push = PushCenter.shared
   @State private var quickActions = QuickActionInbox.shared
   @State private var links = LinkInbox.shared
   @State private var claims: GuestClaimCoordinator?
@@ -87,8 +89,17 @@ struct RootView: View {
     .onChange(of: session.userID) { previous, current in
       Task { await sessionChanged(from: previous, to: current) }
     }
-    // 저장된 세션으로 시작했으면 프로필을 물어 둔다(만들기 시트는 띄우지 않는다)
-    .task { await profile.load() }
+    // 시스템 알림을 눌렀다: 읽음으로 하고 열 곳으로 간다(앱이 꺼져 있다가 알림으로 켜졌을 때도 여기서 받는다)
+    .onChange(of: push.pendingTap, initial: true) { _, payload in
+      guard let payload else { return }
+      push.pendingTap = nil
+      openNotification(payload)
+    }
+    // 저장된 세션으로 시작했으면 프로필을 물어 둔다(만들기 시트는 띄우지 않는다). 권한이 있으면 푸시 토큰을 올린다
+    .task {
+      await push.attach(session)
+      await profile.load()
+    }
   }
 
   /// 로그인이 필요한 탭(QR · 연락처 · 내 프로필)을 로그아웃 상태에서 누르면 탭을 옮기지 않고 그 자리에서 로그인 시트를 올린다
@@ -148,6 +159,8 @@ struct RootView: View {
     profile.reset()
     projects.reset()
     cards.reset()
+    notifications.reset()
+    await push.attach(session)
     guard current != nil else {
       router.isCreateProfileSheetPresented = false
       loginProfileChecked = false
@@ -186,6 +199,20 @@ struct RootView: View {
     }
   }
 
+  /// 시스템 알림(푸시)을 눌렀을 때 열 곳(서버 notification.md "종류"). 알림 목록의 줄과 같은 규칙이고, 활동은 링크처럼 시트로 연다
+  private func openNotification(_ payload: PushPayload) {
+    if let id = payload.notificationID {
+      Task { await notifications.markRead(id: id, using: session) }
+    }
+    switch payload.target {
+    case .activity(let id): router.presentedDetail = .activity(id)
+    case .receivedCard(let id): router.openReceived(id: id)
+    case .profile(let handle): router.openProfile(handle: handle)
+    case .qr: router.selectedTab = .qr
+    case .none: break
+    }
+  }
+
   /// 로그인 시트를 올릴 때 맡긴 동작을 한 번 한다. 로그인하지 않았으면 버린다
   private func continueAfterLogin() {
     let next = router.afterLogin
@@ -203,6 +230,7 @@ struct RootView: View {
     .environment(ProjectsStore(session: session))
     .environment(CardsStore(session: session))
     .environment(ReceivedCardsStore())
+    .environment(NotificationsStore())
 }
 
 #Preview("다크") {
@@ -214,6 +242,7 @@ struct RootView: View {
     .environment(ProjectsStore(session: session))
     .environment(CardsStore(session: session))
     .environment(ReceivedCardsStore())
+    .environment(NotificationsStore())
     .preferredColorScheme(.dark)
 }
 

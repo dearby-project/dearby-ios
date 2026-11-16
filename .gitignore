@@ -25,3 +25,6 @@ DerivedData/
 
 # 개인 서버 주소 덮어쓰기(README "서버 주소")
 /Config/Local.xcconfig
+
+# Firebase 앱 설정(README "푸시"). secrets/의 파일을 여기로 옮기면 앱 리소스로 들어간다. 커밋하지 않는다
+/Dearby/GoogleService-Info.plist

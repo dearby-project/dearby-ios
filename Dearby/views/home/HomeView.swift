@@ -11,6 +11,9 @@ import SwiftUI
 struct HomeView: View {
   @Environment(SessionStore.self) private var session
   @Environment(\.openLogin) private var openLogin
+  @Environment(\.scenePhase) private var scenePhase
+  @Environment(NotificationsStore.self) private var notifications
+  @State private var push = PushCenter.shared
   /// 지금 모집 중인 줄(프로그램마다 대표 회차 하나). 홈은 처음 다섯 줄만 받고 나머지는 "모두 보기"의 전체 목록이 받는다
   @State private var open = DiscoverFeedStore(recruitmentStatus: .open, pageSize: Self.openPreview)
   @State private var mine = MyActivitiesStore()
@@ -30,12 +33,24 @@ struct HomeView: View {
         .navigationDestination(for: OpenActivitiesDestination.self) { _ in
           OpenActivitiesView()
         }
+        .navigationDestination(for: NotificationsDestination.self) { _ in
+          NotificationsView()
+        }
+        .toolbar { bell }
         .dearbyToast($toast)
         // 로그인 · 로그아웃 · 계정 바뀜에 맞춰, 그리고 상세에서 참여 · 취소하고 돌아올 때마다 다시 받는다
         // (보이던 목록은 받는 동안 그대로 둔다). 스택 안쪽에 붙어 있어야 홈이 다시 보일 때 돈다
         .task(id: session.userID) { await mine.load(using: session) }
         // 계정이 바뀌면 대기열을 처음 상태로 돌린다(열려 있던 커버도 닫힌다)
         .onChange(of: session.userID) { queue = MatchQueueModel() }
+        // 종 배지: 홈이 보일 때, 앱이 앞으로 올 때, 앱이 앞에 있는 동안 알림이 올 때 다시 센다
+        .task(id: session.userID) { await notifications.refreshUnreadCount(using: session) }
+        .onChange(of: push.receivedCount) {
+          Task { await notifications.refreshUnreadCount(using: session) }
+        }
+        .onChange(of: scenePhase) { _, phase in
+          if phase == .active { Task { await notifications.refreshUnreadCount(using: session) } }
+        }
     }
     .task { await loadIfNeeded() }
   }
@@ -45,6 +60,23 @@ struct HomeView: View {
   private static let openPreview = 5
 
   // MARK: 상태
+
+  /// 오른쪽 위 종(로그인했을 때만): 누르면 알림 목록, 안 읽은 알림이 있으면 수 배지
+  @ToolbarContentBuilder
+  private var bell: some ToolbarContent {
+    if session.userID != nil {
+      ToolbarItem(placement: .topBarTrailing) {
+        NavigationLink(value: NotificationsDestination()) {
+          Image(systemName: "bell")
+        }
+        .accessibilityLabel("알림")
+        .accessibilityValue(
+          notifications.unreadCount > 0 ? "안 읽은 알림 \(notifications.unreadCount)개" : ""
+        )
+        .badge(notifications.unreadCount)
+      }
+    }
+  }
 
   /// 맞춤 대기열 카드(시안 ① ②). 로그아웃이면 로그인 안내이고 누르면 로그인 시트가 열린다
   private var queueEntry: some View {
@@ -209,4 +241,5 @@ struct HomeView: View {
   HomeView()
     .environment(session)
     .environment(MyProfileStore(session: session))
+    .environment(NotificationsStore())
 }

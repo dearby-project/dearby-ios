@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// 설정(시안 ㉗-h, 내 프로필 탭 우상단 톱니로 push): 사진 · 이름 카드 → 계정 설정 → 환경설정(권한 · 화면 모드) → 리소스(스토어 리뷰 · 지원팀 문의하기)
+/// 설정(시안 ㉗-h, 내 프로필 탭 우상단 톱니로 push): 사진 · 이름 카드 → 계정 설정 → 환경설정(알림 · 권한 · 화면 모드) → 리소스(스토어 리뷰 · 지원팀 문의하기)
 /// → 로그아웃 → 바닥 줄(버전 · 이용약관 · 개인정보 처리방침 · 오픈소스 라이선스).
-/// 맨 위 사진 · 이름 카드는 프로필 수정으로 간다. 알림은 이슈가 더한다. 프로필이 없어도 열린다
+/// 맨 위 사진 · 이름 카드는 프로필 수정으로 간다. 환경설정의 첫 줄이 알림이다. 프로필이 없어도 열린다
 struct SettingsView: View {
   @Environment(SessionStore.self) private var session
   @Environment(MyProfileStore.self) private var profile
@@ -29,6 +29,11 @@ struct SettingsView: View {
         }
 
         DearbyGroupSection("환경설정") {
+          NavigationLink {
+            NotificationSettingsView()
+          } label: {
+            SettingsRow(title: "알림", systemImage: "bell", showsChevron: true)
+          }
           NavigationLink {
             PermissionsView()
           } label: {
@@ -92,7 +97,13 @@ struct SettingsView: View {
       InquirySheet { toast = ToastMessage("문의를 보냈어요. 이메일로 답변드릴게요") }
     }
     .confirmationDialog("로그아웃", isPresented: $isConfirmingSignOut, titleVisibility: .visible) {
-      Button("로그아웃") { session.signOut() }
+      Button("로그아웃") {
+        // 이 기기로 가던 푸시를 먼저 끊는다(토큰이 있어야 지울 수 있다)
+        Task {
+          await PushCenter.shared.unregister(using: session)
+          session.signOut()
+        }
+      }
     } message: {
       Text("이 기기에서 로그아웃해요")
     }
