@@ -89,6 +89,15 @@ final class OrganizationProgramsStore {
   private func fetch(page: Int, using session: SessionStore) async -> Result<
     ProgramPage, any Error
   > {
+    #if DEBUG
+      // 가짜 상태에서는 조직이 연 프로그램이 없다(조직 화면의 다른 묶음을 보려고)
+      if DebugFixtures.isOn {
+        return .success(
+          DebugFixtures.decode(
+            #"{"items": [], "totalCount": 0, "activityCounts": {"open": 0, "upcoming": 0, "closed": 0}}"#
+          ))
+      }
+    #endif
     let request = APIRequest(
       method: .get, path: "/v1/organizations/\(id)/programs",
       query: [

@@ -6,11 +6,17 @@ struct OrganizationPickerView: View {
   @Environment(SessionStore.self) private var session
   @State private var model: OrganizationPickerModel
   let onPick: (CurrentJobDraft.Organization) -> Void
+  /// 목록에 없는 이름으로 넣기를 둘지(소속 인증처럼 확인된 조직만 고르는 곳은 끈다)
+  private let allowsNamed: Bool
+  private let prompt: String
 
   init(
-    current: CurrentJobDraft.Organization?, onPick: @escaping (CurrentJobDraft.Organization) -> Void
+    current: CurrentJobDraft.Organization?, allowsNamed: Bool = true, prompt: String = "조직 검색",
+    onPick: @escaping (CurrentJobDraft.Organization) -> Void
   ) {
     _model = State(initialValue: OrganizationPickerModel(current: current))
+    self.allowsNamed = allowsNamed
+    self.prompt = prompt
     self.onPick = onPick
   }
 
@@ -38,7 +44,7 @@ struct OrganizationPickerView: View {
               }
           }
         }
-        if model.offersNamedRow {
+        if allowsNamed, model.offersNamedRow {
           DearbyGroup {
             Button {
               model.selectNamed()
@@ -70,7 +76,7 @@ struct OrganizationPickerView: View {
     .scrollDismissesKeyboard(.interactively)
     .background(Color(.screenBackground))
     .searchable(
-      text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "조직 검색"
+      text: $model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt
     )
     .overlay {
       if case .searching = model.status, model.items.isEmpty { ProgressView() }

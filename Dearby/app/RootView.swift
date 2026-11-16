@@ -43,6 +43,12 @@ struct RootView: View {
       CreateProfileSheet()
     }
     .sheet(item: $router.presentedProfile) { PublicProfileSheet(handle: $0.handle) }
+    // 소속 인증 메일의 링크로 앱이 열렸다: 보낸 상태가 이 기기에 있으면 시트가 이어서 인증한다
+    .sheet(isPresented: $router.presentsAffiliationAdd) {
+      if let userID = session.userID {
+        AffiliationAddSheet(userID: userID, store: AffiliationStore())
+      }
+    }
     .environment(\.openLogin, openLogin)
     .environment(\.openCreateProfile, openCreateProfile)
     .environment(\.openQRExchange, openQRExchange)

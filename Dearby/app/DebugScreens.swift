@@ -32,6 +32,10 @@
     /// 챕터와 과제 묶음 · 과제 시트(`DEARBY_FIXTURE_ASSIGNMENT=as-4`처럼 과제 id, 기본은 아직 안 낸 과제)
     case curriculum, assignment
     case givenCards
+    /// 설정 › 소속(`DEARBY_FIXTURE_AFFILIATION=add|club`이면 소속 추가 · 동아리 요청 시트를 연 모습)
+    case affiliations
+    /// 조직 화면의 `이 조직에 등록된 활동`(가짜 조직 요약으로 연다)
+    case organizationRegistered
     /// 참가자 목록(`DEARBY_FIXTURE_SHARE=off|closed|empty`)
     case participants
   }
@@ -167,6 +171,16 @@
       case .myTimetable: NavigationStack { MyTimetableView().dearbyDetailDestinations() }
       case .completion: completionPreview
       case .givenCards: NavigationStack { GivenCardsView() }
+      case .affiliations: NavigationStack { AffiliationsView() }
+      case .organizationRegistered:
+        NavigationStack {
+          OrganizationDetailView(
+            destination: OrganizationDestination(
+              DebugFixtures.decode(DebugFixtures.affiliations, as: MyAffiliations.self)
+                .verified[0].organization)
+          )
+          .dearbyDetailDestinations()
+        }
       case .participants:
         NavigationStack {
           ParticipantListView(

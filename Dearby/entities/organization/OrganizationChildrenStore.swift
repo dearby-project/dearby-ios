@@ -26,6 +26,13 @@ final class OrganizationChildrenStore {
     generation += 1
     let started = generation
     if !hasLoaded { status = .loading }
+    #if DEBUG
+      if DebugFixtures.isOn {
+        items = []
+        status = .loaded
+        return
+      }
+    #endif
     let request = APIRequest(
       method: .get, path: "/v1/organizations/\(id)/children",
       query: [URLQueryItem(name: "size", value: "100")])
