@@ -10,9 +10,11 @@ struct ActivityDetailSections: View {
   let resolved: ResolvedActivity
   let picker: ActivityTrackPicker
   let today: CalendarDay
+  /// 타임라인(선발 과정 · 일정 카드)을 받지 못했을 때만 이 묶음의 일정을 그린다
+  var showsSchedule = true
 
   var body: some View {
-    scheduleSection
+    if showsSchedule { scheduleSection }
     eligibilitySection
     placeSection
     hostSection
