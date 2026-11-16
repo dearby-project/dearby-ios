@@ -155,7 +155,7 @@ struct CardEditView: View {
             Text(detail)
               .dearbyText(.caption)
               .foregroundStyle(Color(.textSecondary))
-              .lineLimit(1)
+              .lineLimit(2)
           }
         }
         Spacer(minLength: 8)

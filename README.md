@@ -175,7 +175,9 @@ Dearby/
 * QR로 들어가는 길: 명함 탭, 홈 맨 위의 `QR 교환` 단추(로그인했고 프로필이 있을 때), 앱 아이콘 길게 누르기의 `QR 교환`. 뒤의 둘은 따로 화면을 띄우지 않고 명함 탭의 첫 화면 · `내 QR`로 보냅니다(`openQRExchange`): 한 사람의 살아 있는 코드는 하나라서 QR 화면을 두 곳에 두지 않았습니다.
 * 프로필 수정의 `기본` 묶음에 실명 칸(`realName`, 본인만 보는 선택 칸)이 있고 `이름`은 `닉네임`으로 적습니다.
 * 아직 없는 것: 받은 명함 찾기(이름 · 소속 · 활동 이름)와 활동별 묶어 보기, 건넨 명함 목록(상대마다 바꾸기 · 거두기. QR이 찍힌 직후의 거두기만 있음), 오늘 진행 중인 활동을 만난 곳으로 먼저 골라 두기, 받은 명함의 활동 기록 줄에서 활동 상세로 가기, 교환 알림(`CARD_EXCHANGED`) 받기, 연락처 앱으로 내보내기(출시 뒤), 홈 빠른 단추의 `오늘 시간표`.
-* 화면은 실제 서버와 기기로 확인하지 못했습니다(빌드와 린트만 통과). 카메라 읽기 · 밝기 · 앱 아이콘 바로가기는 실기기에서 확인해야 합니다.
+* 시안의 문구 끝 마침표(`…교환돼요.`)는 뗐습니다(이 앱의 다른 안내 글에 마침표가 없습니다).
+* **가짜 상태로 화면 보기(Debug 전용)**: 실행할 때 환경 변수 `DEARBY_FIXTURES=1`을 주면 세션이 토큰 없는 가짜 사용자가 되고(로그인한 사용자용 요청이 서버로 나가지 않습니다) 프로필 · 명함 · 받은 명함 저장소가 `shared/api/DebugFixtures.swift`의 JSON을 서버 응답과 같은 해석기로 읽어 씁니다. `DEARBY_FIXTURE_TAB=cards`(처음 탭), `DEARBY_FIXTURE_MODE=scan`(찍기), `DEARBY_FIXTURE_QR=redeemed|failed|preparing`(내 QR 상태), `DEARBY_FIXTURE_RECEIVED=empty`, `DEARBY_FIXTURE_SCREEN=received|receivedBare|receivedLong|myCards|editCard|newCard|profileEdit|cardPicker|activityPicker|memo|confirm|confirmFailed`(안쪽 화면 하나를 바로 띄움, `app/DebugScreens.swift`)을 함께 줄 수 있습니다. 시뮬레이터에서는 `SIMCTL_CHILD_DEARBY_FIXTURES=1 xcrun simctl launch <기기> io.wid.dearby`처럼 줍니다. 이 코드는 모두 `#if DEBUG` 안이라 Release에는 들어가지 않습니다.
+* 화면은 시뮬레이터(iPhone 17)에서 위 가짜 상태로 라이트 · 다크 · 큰 글씨(접근성 아주 크게)를 캡처해 확인했습니다(사용자가 이 작업에 한해 시뮬레이터 확인을 허용). 실제 서버 응답, 코드 발급과 갱신, 카메라 읽기 · 밝기 · 앱 아이콘 바로가기는 확인하지 못했고 실기기에서 확인해야 합니다.
 
 ## 내 활동 참여 이력
 

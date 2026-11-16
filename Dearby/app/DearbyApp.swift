@@ -20,9 +20,22 @@ struct DearbyApp: App {
     _cards = State(initialValue: CardsStore(session: session))
   }
 
+  @ViewBuilder
+  private var root: some View {
+    #if DEBUG
+      if let screen = DebugFixtures.value("SCREEN").flatMap(DebugScreen.init(rawValue:)) {
+        DebugScreenView(screen: screen)
+      } else {
+        RootView()
+      }
+    #else
+      RootView()
+    #endif
+  }
+
   var body: some Scene {
     WindowGroup {
-      RootView()
+      root
         .environment(router)
         .environment(session)
         .environment(profile)

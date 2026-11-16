@@ -153,6 +153,9 @@ final class MyQRModel {
   }
 
   private func run(using session: SessionStore) async {
+    #if DEBUG
+      if DebugFixtures.isOn { return showFixture() }
+    #endif
     while !Task.isCancelled {
       do {
         if card == nil {
@@ -225,6 +228,30 @@ final class MyQRModel {
       if left <= 0 { return }
     }
   }
+
+  #if DEBUG
+    /// 가짜 상태: 코드를 받지 않고 QR · 찍힘 · 받지 못함을 그대로 보인다
+    private func showFixture() {
+      let list = DebugFixtures.decode(DebugFixtures.cards, as: ProfileCardList.self).items
+      if card == nil { card = list.last }
+      switch DebugFixtures.value("QR") {
+      case "failed":
+        phase = .failed("새 코드를 받지 못했어요")
+      case "preparing":
+        phase = .preparing
+      case let state:
+        image = DearbyQRCode.image(
+          for: CardExchangeLink.text(code: "Zq3vN0c0u1w8mJ2m7s7xk0o6V9H0b1iJYt8k3pC5rXA"))
+        phase = .active(deadline: .now.addingTimeInterval(53))
+        if state == "redeemed" {
+          activity = MetActivity(id: "a", name: "1일차", programName: "테크 컨퍼런스 2026")
+          redeemed = Redeemed(
+            person: CardPerson(handle: "harin", name: "하린", imageUrl: nil),
+            receivedCardId: "3d06a2bf-7862-4ed9-9901-0162a95e4559", givenCardId: "g")
+        }
+      }
+    }
+  #endif
 
   private func fail(_ error: Error) {
     image = nil

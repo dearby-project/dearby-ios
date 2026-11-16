@@ -31,6 +31,13 @@ final class ReceivedCardDetailModel {
   }
 
   func load(using session: SessionStore) async {
+    #if DEBUG
+      if DebugFixtures.isOn {
+        let list = DebugFixtures.decode(DebugFixtures.receivedCards, as: ReceivedCardList.self)
+        status = list.items.first { $0.id == id }.map(Status.loaded) ?? .notFound
+        return
+      }
+    #endif
     do {
       let card: ReceivedCard = try await session.send(
         APIRequest(method: .get, path: "/v1/received-cards/\(id)"))

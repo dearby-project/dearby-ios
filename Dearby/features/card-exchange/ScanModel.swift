@@ -32,6 +32,12 @@ final class ScanModel {
 
   func loadCard(using session: SessionStore) async {
     guard card == nil else { return }
+    #if DEBUG
+      if DebugFixtures.isOn {
+        card = DebugFixtures.decode(DebugFixtures.cards, as: ProfileCardList.self).items.first
+        return
+      }
+    #endif
     let suggested: ProfileCard? = try? await session.send(
       APIRequest(method: .get, path: "/v1/cards/suggested"))
     if card == nil { card = suggested }

@@ -27,7 +27,7 @@ nonisolated enum CardItemCatalog {
 
   static func sections(profile: MyProfile, projects: [Project]) -> [CardItemSection] {
     [
-      CardItemSection(title: "기본", options: basics(profile)),
+      CardItemSection(title: "기본 정보", options: basics(profile)),
       CardItemSection(title: "직업", options: jobs(profile)),
       CardItemSection(title: "연락처", options: contacts(profile, group: .contact)),
       CardItemSection(title: "SNS", options: sns(profile)),

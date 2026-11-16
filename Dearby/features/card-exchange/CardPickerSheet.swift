@@ -67,6 +67,10 @@ struct CardPickerSheet: View {
       }
     }
     .presentationDetents([.medium, .large])
+    .task {
+      // 요약 줄의 프로젝트 이름에 쓴다
+      if case .loaded = projects.status {} else { await projects.load() }
+    }
     .task { await cards.load() }
   }
 }
@@ -90,7 +94,7 @@ struct CardSummaryRow<Trailing: View>: View {
         Text(summary)
           .dearbyText(.caption)
           .foregroundStyle(Color(.textSecondary))
-          .lineLimit(1)
+          .lineLimit(2)
       }
       .padding(.vertical, 8)
     } trailing: {

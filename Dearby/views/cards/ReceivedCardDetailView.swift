@@ -49,6 +49,8 @@ struct ReceivedCardDetailView: View {
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
+    // 줄의 글은 따로 정하지 않으면 본문 계층(15)이다(시스템 글꼴이 섞이지 않게)
+    .dearbyText(.body)
     .overlay { stateOverlay }
     .background(Color(.screenBackground))
     .disabled(model.isWorking)
@@ -151,7 +153,7 @@ struct ReceivedCardSections: View {
           Text("활동").foregroundStyle(Color(.textPrimary))
           Spacer(minLength: 8)
           Text(card.activity?.title ?? "붙이기")
-            .foregroundStyle(Color(.textSecondary))
+            .foregroundStyle(card.activity == nil ? Color.accentColor : Color(.textSecondary))
             .lineLimit(2)
             .multilineTextAlignment(.trailing)
           DearbyChevron()
@@ -175,11 +177,8 @@ struct ReceivedCardSections: View {
       }
       .accessibilityHint("메모를 고쳐요")
     } header: {
-      Text("메모")
-    } footer: {
-      Text("본인만 봐요")
-        .dearbyText(.caption)
-        .foregroundStyle(Color(.textSecondary))
+      // 일반 목록에서는 묶음 바닥글이 줄처럼 그려져서 안내를 제목에 붙인다
+      Text("메모 · 본인만 봐요")
     }
 
     identitySection

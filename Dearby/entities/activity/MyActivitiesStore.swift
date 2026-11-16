@@ -49,6 +49,12 @@ final class MyActivitiesStore {
   /// 보이던 목록은 실패해도 그대로 둔다
   @discardableResult
   func load(using session: SessionStore) async -> Bool {
+    #if DEBUG
+      if DebugFixtures.isOn {
+        status = .loaded
+        return true
+      }
+    #endif
     guard let userID = session.userID else {
       reset()
       return true

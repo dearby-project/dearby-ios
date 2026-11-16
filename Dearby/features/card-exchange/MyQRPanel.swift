@@ -21,7 +21,7 @@ struct MyQRPanel: View {
       if let redeemed = model.redeemed {
         redeemedCard(redeemed)
       }
-      Text("상대가 이 QR을 찍으면 서로의 명함이 교환돼요.")
+      Text("상대가 이 QR을 찍으면 서로의 명함이 교환돼요")
         .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))
         .multilineTextAlignment(.center)
@@ -80,7 +80,7 @@ struct MyQRPanel: View {
         .accessibilityHint("만난 곳으로 남길 활동을 골라요")
       }
 
-      Text("이 화면에서는 밝기가 자동으로 올라가요.")
+      Text("이 화면에서는 밝기가 자동으로 올라가요")
         .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))
         .multilineTextAlignment(.center)
@@ -143,7 +143,7 @@ struct MyQRPanel: View {
       .foregroundStyle(Color(.textSecondary))
       // 1초마다 읽지 않게 화면 읽기에는 고정된 글을 준다
       .accessibilityLabel("1분마다 새 코드로 바뀌어요")
-      Text("한 번 찍히면 바로 새 코드로 바뀌어요.")
+      Text("한 번 찍히면 바로 새 코드로 바뀌어요")
         .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))
     case .preparing:
@@ -165,6 +165,19 @@ struct MyQRPanel: View {
     person.map { "\($0.name)님과 명함을 교환했어요" } ?? "명함을 교환했어요"
   }
 
+  @ViewBuilder
+  private func redeemedActions(_ redeemed: MyQRModel.Redeemed) -> some View {
+    if let id = redeemed.receivedCardId {
+      Button("받은 명함 보기") { onOpenReceived(id) }
+        .buttonStyle(.dearby(.mint, size: .small))
+    }
+    if redeemed.givenCardId != nil, !redeemed.isWithdrawn {
+      Button("거두기") { isConfirmingWithdraw = true }
+        .buttonStyle(.dearby(.outline, size: .small))
+        .disabled(model.isWithdrawing)
+    }
+  }
+
   private func redeemedCard(_ redeemed: MyQRModel.Redeemed) -> some View {
     HStack(alignment: .top, spacing: 12) {
       DearbyAvatar(
@@ -174,21 +187,16 @@ struct MyQRPanel: View {
         Text(Self.redeemedTitle(redeemed.person))
           .dearbyText(.innerTitle)
           .foregroundStyle(Color(.textPrimary))
+          .fixedSize(horizontal: false, vertical: true)
         if redeemed.isWithdrawn {
           Text("건넨 명함을 거뒀어요")
             .dearbyText(.caption)
             .foregroundStyle(Color(.textSecondary))
         }
-        WrappingHStack(spacing: 8) {
-          if let id = redeemed.receivedCardId {
-            Button("받은 명함 보기") { onOpenReceived(id) }
-              .buttonStyle(.dearby(.mint, size: .small))
-          }
-          if redeemed.givenCardId != nil, !redeemed.isWithdrawn {
-            Button("거두기") { isConfirmingWithdraw = true }
-              .buttonStyle(.dearby(.outline, size: .small))
-              .disabled(model.isWithdrawing)
-          }
+        // 큰 글씨에서 두 버튼이 한 줄에 들어가지 않으면 위아래로 쌓는다
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 8) { redeemedActions(redeemed) }
+          VStack(alignment: .leading, spacing: 4) { redeemedActions(redeemed) }
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)

@@ -11,7 +11,11 @@ struct ProfileTarget: Identifiable, Equatable {
 /// 앱 전체의 이동 상태: 고른 탭, 루트에 하나씩 있는 시트, 아직 받는 화면이 없는 딥 링크
 @Observable
 final class AppRouter {
-  var selectedTab: AppTab = .home
+  #if DEBUG
+    var selectedTab: AppTab = DebugFixtures.value("TAB") == "cards" ? .cards : .home
+  #else
+    var selectedTab: AppTab = .home
+  #endif
 
   /// 로그인 시트. 아래 화면은 환경 값 `openLogin`으로 연다
   var isLoginSheetPresented = false

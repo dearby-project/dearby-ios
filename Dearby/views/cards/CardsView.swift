@@ -27,7 +27,11 @@ struct CardsView: View {
   @Environment(\.qrExchangeRequest) private var qrExchangeRequest
 
   @State private var path: [CardsRoute] = []
-  @State private var mode = Mode.mine
+  #if DEBUG
+    @State private var mode = DebugFixtures.value("MODE") == "scan" ? Mode.scan : Mode.mine
+  #else
+    @State private var mode = Mode.mine
+  #endif
   @State private var qr = MyQRModel()
   @State private var scan = ScanModel()
   @State private var received = ReceivedCardsStore()
@@ -163,6 +167,7 @@ struct CardsView: View {
           }
           .pickerStyle(.segmented)
         }
+        .listRowInsets(.dearbyRow)
         .listRowSeparator(.hidden)
 
         Section {
@@ -190,6 +195,7 @@ struct CardsView: View {
             .task { await scan.loadCard(using: session) }
           }
         }
+        .listRowInsets(.dearbyRow)
         .listRowSeparator(.hidden)
 
         receivedSections
@@ -220,6 +226,7 @@ struct CardsView: View {
           NavigationLink(value: CardsRoute.received(card.id)) {
             ReceivedCardRow(card: card)
           }
+          .listRowInsets(.dearbyRow)
         }
       case .failed:
         DearbyFailureRow(
@@ -297,7 +304,7 @@ struct ReceivedCardRow: View {
         Text(ReceivedCardLabels.metLine(card))
           .dearbyText(.caption)
           .foregroundStyle(Color(.textSecondary))
-          .lineLimit(1)
+          .lineLimit(2)
       }
     }
     .padding(.vertical, 2)

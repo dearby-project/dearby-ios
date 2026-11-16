@@ -22,6 +22,13 @@ final class SessionStore {
   init(client: APIClient = APIClient(), keychain: SessionKeychain = SessionKeychain()) {
     self.client = client
     self.keychain = keychain
+    #if DEBUG
+      // 가짜 상태: 토큰 없는 가짜 사용자라 로그인한 사용자용 요청은 서버로 나가지 않는다(키체인도 읽지 않는다)
+      if DebugFixtures.isOn {
+        userID = DebugFixtures.userID
+        return
+      }
+    #endif
     tokens = keychain.load()
     userID = tokens?.userID
   }

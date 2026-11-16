@@ -15,7 +15,7 @@ struct ScanPanel: View {
 
   var body: some View {
     VStack(spacing: 16) {
-      Text("상대의 QR을 찍으면 서로의 명함이 교환돼요.")
+      Text("상대의 QR을 찍으면 서로의 명함이 교환돼요")
         .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))
         .multilineTextAlignment(.center)
