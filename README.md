@@ -112,6 +112,7 @@ Dearby/
     edit-profile/   프로필 수정의 항목 시트: 연락처 · SNS(ProfileEntrySheet) · 링크(ProfileLinkSheet) · 연결된 GitHub · 디스코드(ConnectedEntrySheet)
     edit-project/   프로젝트 시트(ProjectSheet)·링크로 앱 추가(AppAddSheet)·GitHub 저장소 추가(RepositoryAddSheet)·GitHub 인가 요청(GitHubAuthorization)
     inquiry/        지원팀 문의 시트(InquirySheet)
+    affiliation/    소속 추가 단계(AffiliationAddModel)·Firebase 이메일 링크 REST(EmailLink)
     calendar-file/  활동의 일정을 캘린더 파일(ics)로 받아 임시 파일로 두기(CalendarFile)
     theme-mode/     화면 모드 값(ThemeMode)
   entities/
@@ -547,6 +548,19 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 * 지원팀 문의는 이메일(프로필 이메일 연락처로 미리 채움)과 내용(2000자)을 보냅니다. 입력이 있으면 아래로 쓸어 닫지 못하고 취소가 한 번 묻습니다. 429는 "지금은 문의를 받지 못해요" 안내입니다.
 * 알림 줄은 [알림과 푸시](#알림과-푸시)의 설정 › 알림입니다. 로그아웃은 푸시 토큰을 먼저 지웁니다.
 * 아직 없는 것: 사용 통계 · 광고 데이터 공유(Q13), 차단한 사람(서버 S17 뒤).
+
+### 소속
+
+계약 02 "조직"의 "소속" · "동아리" · "조직 페이지", 서버 [소속 인증과 활동 등록 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/affiliation.md)(#264, 2026-11-17). 설정 › 계정 설정 아래 `소속`(`views/affiliation/AffiliationsView`).
+
+* 목록(`GET /v1/affiliations/me` · `GET /v1/club-requests/me`): `이메일로 인증한 소속`(조직 · 상위 경로 · `도메인 · 2027년 11월 17일 (수)까지`, 기한이 지났으면 `기한 지남` 배지와 `다시 인증하면 이어져요`, 30일 안이면 `곧 기한`), 줄의 `…` 메뉴에 `다시 인증` · `지우기`(묻고 `DELETE /v1/affiliations/{id}`), `소속 추가`. `동아리`(참가 기록으로 생긴 소속, 본인 기록이면 `본인이 기록함`), `동아리 등록 요청`(요청마다 `확인하고 있어요` · `등록됐어요` · `등록하지 않았어요`와 거절 까닭, `동아리 등록 요청` 시트).
+* 소속 추가(`AffiliationAddSheet` · `AffiliationAddModel`): 조직 검색(직업 화면의 `OrganizationPickerView`, 이름으로 넣기 없이) → 기관 이메일 → 인증 메일 → 메일의 링크로 → `POST /v1/affiliations {organizationId, idToken}`. 메일은 프로필 이메일 인증(웹 docs/flows/contact-verification.md)과 같은 Firebase 이메일 링크인데 앱에 FirebaseAuth SDK를 붙이지 않고 같은 일을 하는 Identity Toolkit REST(`accounts:sendOobCode` · `signInWithEmailLink` · `delete`, `features/affiliation/EmailLink`)를 부릅니다. 키는 푸시와 같은 `GoogleService-Info.plist`의 `API_KEY`이고, 없으면(CI처럼 설정 파일이 없는 빌드) 시작하지 않고 `지금은 소속 인증을 할 수 없어요`(서버 503도 같은 문장).
+  * 링크가 돌아오는 주소는 `{DEARBY_WEB_ORIGIN}/verify-affiliation`이고 유니버설 링크로 앱이 받으면(`DeepLink.affiliationLink`) 코드를 꺼내 열린 시트가 잇거나 루트가 시트를 엽니다. 앱이 열리지 않으면 링크를 길게 눌러 복사해 붙여 넣습니다(붙여넣기 단추). 보낸 주소 · 조직은 이 기기에 1시간(UserDefaults `dearby-affiliation-pending`, 다른 계정이 보낸 것은 쓰지 않음), 다시 보내기는 60초 뒤.
+  * 성공하거나 다시 받아야 하는 오류(도메인이 맞지 않음 · 토큰 만료)면 Firebase 사용자를 지웁니다(웹과 같다). 서버 오류는 문장으로(`ORGANIZATION_NOT_LEAF` 학과처럼 가장 아래 단계를 고르라고, `EMAIL_DOMAIN_MISMATCH`, `ORGANIZATION_HAS_NO_DOMAIN`, `CLUB_USES_PARTICIPATION`, 429 하루 5번).
+* 동아리 등록 요청(`ClubRequestSheet`, `POST /v1/club-requests`): 이름(100자) · 소개(1000자, 선택) · 공식 링크(https, 스킴이 없으면 붙임) · 교내 동아리면 대학(조직 검색).
+* 조직 화면: 프로그램 묶음 뒤에 `이 조직에 등록된 활동`(`GET /v1/organizations/{id}/registered-programs`, `소속 회원이 연 활동이에요. 조직이 공식으로 주최한 것은 아니에요`), 프로그램 행은 조직 화면의 것 그대로.
+* 가짜 상태: `DEARBY_FIXTURE_SCREEN=affiliations`(+ `DEARBY_FIXTURE_AFFILIATION=add|email|sent|club`, 붙여 넣은 링크의 `oobCode`가 `expired`면 만료) · `organizationRegistered`. 가짜 상태에서는 조직 화면의 조직이 연 프로그램 · 하위 조직이 비어 있습니다.
+* 확인 못 한 것과 빈 곳: 실제 Firebase 메일과 링크 모양, `/verify-affiliation`이 앱으로 오는지(웹의 연결 파일 경로 · 웹 페이지가 없음. 앱이 열리지 않으면 붙여 넣기로 잇는다), Firebase 콘솔의 승인된 도메인 · iOS 키 제한, 활동을 조직에 등록하기(호스트 화면은 앱에 없음).
 
 ## 프로필
 

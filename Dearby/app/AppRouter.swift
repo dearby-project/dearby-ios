@@ -51,6 +51,8 @@ final class AppRouter {
 
   /// 다른 사람 프로필 시트(교환 전). 아래 화면은 `openProfile(handle:)`로 연다
   var presentedProfile: ProfileTarget?
+  /// 소속 인증 메일의 링크로 앱이 열렸는데 소속 추가 시트가 없으면 루트가 그 시트를 연다
+  var presentsAffiliationAdd = false
 
   /// QR 교환을 열 때마다 올린다. QR 탭이 이 값이 바뀐 것을 보고 탭의 첫 화면 · 내 QR로 돌아간다
   var qrExchangeRequest = 0
@@ -96,6 +98,11 @@ final class AppRouter {
     case .program(let id): presentedDetail = .program(id)
     case .organization(let id): presentedDetail = .organization(id)
     case .profile(let handle): openProfile(handle: handle)
+    case .affiliationLink(let code):
+      // 소속 추가 시트가 떠 있으면 그 시트가 받아 잇고, 아니면 루트가 시트를 연다
+      AffiliationLinkInbox.shared.code = code
+      selectedTab = .profile
+      if !AffiliationLinkInbox.shared.isSheetOpen { presentsAffiliationAdd = true }
     }
   }
 

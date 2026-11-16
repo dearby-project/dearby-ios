@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 조직 화면(시안 ⑦): `GET /v1/organizations/{id}`로 머리와 조직 경로 줄을, `/programs`로 개수 줄과 프로그램 행(최근 활동 순, 끝에서 이어 받기)을,
-/// `/children`으로 하위 조직 행을 받는다. 개수 줄은 `프로그램 수 · 모집 중 · 지난 활동`(서버 program.md)이다.
+/// `/children`으로 하위 조직 행을, `/registered-programs`로 소속 회원이 이 조직에 등록한 프로그램(`이 조직에 등록된 활동`)을 받는다. 개수 줄은 `프로그램 수 · 모집 중 · 지난 활동`(서버 program.md)이다.
 /// 프로그램이나 하위 조직이 없으면 그 묶음은 안내할 동작이 없어 그리지 않는다(시안의 "하위 조직이 없어요" 줄도 같은 까닭으로 뺐다).
 /// 프로그램 행은 프로그램 화면으로, 하위 조직 행과 경로의 상위 조직은 조직 화면으로 같은 `NavigationStack` 안에서 이어진다
 struct OrganizationDetailView: View {
@@ -10,6 +10,8 @@ struct OrganizationDetailView: View {
   @State private var programs: OrganizationProgramsStore
   @State private var children: OrganizationChildrenStore
   @State private var ancestor: PushedOrganization?
+  /// 이 조직(과 하위 조직)에 등록된 프로그램. 받기 전이거나 못 받았으면 nil
+  @State private var registered: [Program]?
   private let id: String
   private let summary: OrganizationSummary?
 
@@ -86,6 +88,7 @@ struct OrganizationDetailView: View {
             EmptyView()
           }
           programSections(today: today)
+          registeredSections(today: today)
           childSections
         }
       }
@@ -145,6 +148,29 @@ struct OrganizationDetailView: View {
     }
   }
 
+  // MARK: 등록된 활동
+
+  /// 소속 회원이 이 조직에 등록한 프로그램(계약 "소속 회원이 연 활동"). 없으면 그리지 않는다
+  @ViewBuilder
+  private func registeredSections(today: CalendarDay) -> some View {
+    if let registered, !registered.isEmpty {
+      DearbySectionTitleRow(title: "이 조직에 등록된 활동")
+      Section {
+        Text("소속 회원이 연 활동이에요. 조직이 공식으로 주최한 것은 아니에요")
+          .dearbyText(.caption)
+          .foregroundStyle(Color(.textSecondary))
+          .listRowInsets(.dearbyRow)
+          .listRowSeparator(.hidden)
+        ForEach(registered) { program in
+          NavigationLink(value: ProgramDestination(program)) {
+            OrganizationProgramRow(program: program, today: today)
+          }
+          .listRowInsets(.dearbyRow)
+        }
+      }
+    }
+  }
+
   // MARK: 하위 조직
 
   @ViewBuilder
@@ -179,7 +205,14 @@ struct OrganizationDetailView: View {
     async let head: Void = loadDetailIfNeeded()
     async let list: Void = loadProgramsIfNeeded()
     async let sub: Void = loadChildrenIfNeeded()
-    _ = await (head, list, sub)
+    async let members: Void = loadRegisteredIfNeeded()
+    _ = await (head, list, sub, members)
+  }
+
+  private func loadRegisteredIfNeeded() async {
+    if registered == nil {
+      registered = await RegisteredPrograms.load(organizationID: id, using: session)
+    }
   }
 
   private func loadDetailIfNeeded() async {
@@ -199,6 +232,8 @@ struct OrganizationDetailView: View {
     async let head: Void = detail.load(using: session)
     async let list: Void = programs.refresh(using: session)
     async let sub: Void = children.load(using: session)
+    async let members = RegisteredPrograms.load(organizationID: id, using: session)
     _ = await (head, list, sub)
+    registered = await members ?? registered
   }
 }

@@ -9,6 +9,7 @@ import Foundation
 /// | `/claim#<코드>` | 웹에서 받아 둔 명함(게스트)을 로그인한 계정으로 옮기기 |
 /// | `/activities/{id}` · `/programs/{id}` · `/organizations/{id}` | 그 상세 화면 |
 /// | `/users/{handle}` | 그 사람의 프로필 |
+/// | `/verify-affiliation?…oobCode=…` | 소속 인증 메일의 링크(Firebase가 돌려보낸 주소): 소속 추가를 잇는다 |
 /// | `/discover` · `/qr`(옛 `/cards`) · `/contacts` · `/profile` · `/`(`/home`) | 그 탭 |
 /// | 그 밖 | 가장 가까운 탭의 첫 화면(Safari로 넘기지 않는다: 웹이 다시 앱을 열어 왕복하지 않게) |
 ///
@@ -23,6 +24,8 @@ enum DeepLink: Equatable {
   case program(id: String)
   case organization(id: String)
   case profile(handle: String)
+  /// 소속 인증 메일의 1회용 코드
+  case affiliationLink(code: String)
 
   /// 운영 웹의 호스트. Debug 빌드(웹 주소가 localhost)도 이 호스트의 링크를 받는다: Associated Domains가 이 호스트에만 걸려 있어
   /// 기기에서 열리는 유니버설 링크는 늘 이 주소다(Debug의 API가 다른 서버면 그 코드나 id는 그 서버에 없을 수 있다)
@@ -85,6 +88,9 @@ enum DeepLink: Equatable {
         return .profile(handle: handle.lowercased())
       }
       return .tab(.home)
+    case "verify-affiliation":
+      if let code = EmailLink.code(in: url.absoluteString) { return .affiliationLink(code: code) }
+      return .tab(.profile)
     case "discover": return .tab(.discover)
     case "qr", "cards": return .tab(.qr)
     case "contacts": return .tab(.contacts)
