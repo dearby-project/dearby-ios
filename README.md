@@ -314,6 +314,10 @@ Dearby/
   * `명함 주기` 칸은 받은 명함 상세의 `나도 명함 주기`와 같은 부품(`GiveCardPanel`)입니다: 나갈 명함 이름(`GET /v1/cards/suggested?activityId=`, 줄에서 `바꾸기`로 고르면 그 명함) → `명함 주기`(`POST /v1/activities/{id}/card-gifts {handle, cardId?}`, 직접 고르지 않았으면 `cardId` 없이). 건넨 뒤에는 `업무용 명함을 줬어요`와 `바꾸기`(같은 POST에 `cardId`) · `거두기`(`DELETE /v1/given-cards/{id}`, 확인). 목록은 건넨 기록 id만 주므로 명함 이름은 `GET /v1/given-cards`로 찾습니다.
   * 409 `CONTACT_SHARE_OFF` · `CONTACT_LIST_CLOSED` · `CONTACT_SHARE_DISABLED` · `NOT_PARTICIPANT`는 목록 자리의 안내로, 404 `CONTACT_NOT_IN_LIST`는 그 줄을 빼고 토스트로 알립니다.
   * 가짜 상태: `DEARBY_FIXTURE_SCREEN=participants`(+ `DEARBY_FIXTURE_SHARE=off|closed|empty|none`). `activityOpen`에도 `참가자` 묶음이 보입니다.
+* 관련 활동(계약 02 "관련 활동", 서버 activity.md "관련 활동", 2026-11-17): 활동 응답의 `related`가 있으면 머리 바로 아래에 `관련 활동` 한 칸(`RelatedActivitySection`). 활동을 가리키면 그 활동, 시리즈를 가리키면 `○○ 시리즈 · 지금 회차`와 서버가 고른 지금 회차이고 누르면 그 활동 상세로 갑니다(시리즈에 회차가 없으면 `아직 열린 회차가 없어요`와 시리즈 화면). `sameHost`가 false면 `회원이 연 활동` 배지와 `○○ 측이 운영하지 않는 활동이에요`를 답니다. `related`의 모양이 달라도 활동 전체는 읽습니다.
+  * 거꾸로 이 활동(과 이 활동의 시리즈)을 고른 활동은 `이 활동과 관련된 활동`(`GET /v1/activities/{id}/related-activities`), 프로그램 화면에는 활동 묶음 다음에 `이 시리즈와 관련된 활동`(`GET /v1/programs/{id}/related-activities`)으로 보입니다(`RelatingActivitiesSection`). 같은 호스트가 아니면 줄에 `회원이 연 활동` 배지. 비었거나 받지 못하면 묶음이 없습니다.
+  * 자격 제한(`eligibility`)은 서버가 늘 `NONE`이라 그리지 않습니다. 고르기 · 끊기(호스트 동작)는 앱에 넣지 않았습니다.
+  * 가짜 상태: `DEARBY_FIXTURE_SCREEN=related`(두 묶음만) · `activityOpen` · `program`(SW 마에스트로 시리즈 화면, 가짜 프로그램과 활동 줄로 그림).
 * 그리지 않는 것: 소개 글(서버에 칸이 없음), 분야 태그(분야 화면은 서버가 없음), 내 활동에 추가 · 캘린더 연동 · 겹침 확인 · 지도(#19), 선발 결과 선택지(`statusOptions`, 내 활동).
 
 ## 프로그램 화면

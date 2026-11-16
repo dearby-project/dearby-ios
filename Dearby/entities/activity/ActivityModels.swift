@@ -371,6 +371,9 @@ nonisolated struct Activity: Decodable, Hashable, Identifiable, Sendable {
   let minParticipants: Int?
   /// 개설자가 모집을 닫은 시각. 닫았으면 모집 상태는 `CLOSED`다
   let closedAt: Date?
+  /// 이 활동이 고른 관련 활동(활동 하나 또는 시리즈). 없거나 보는 사람에게 열리지 않으면 nil.
+  /// 모양이 달라도 활동 전체는 읽는다(곁가지라)
+  let related: RelatedActivity?
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -398,12 +401,13 @@ nonisolated struct Activity: Decodable, Hashable, Identifiable, Sendable {
     capacity = try container.decodeIfPresent(Int.self, forKey: .capacity)
     minParticipants = try container.decodeIfPresent(Int.self, forKey: .minParticipants)
     closedAt = try container.decodeIfPresent(Date.self, forKey: .closedAt)
+    related = (try? container.decodeIfPresent(RelatedActivity.self, forKey: .related)) ?? nil
   }
 
   private enum CodingKeys: String, CodingKey {
     case id, programId, name, recruitment, period, place, applyUrl, officialUrl, eligibility,
       preferredEligibility, fee, benefits, schedules, trackGroups, recruitmentStatus, program,
-      joinMode, capacity, minParticipants, closedAt
+      joinMode, capacity, minParticipants, closedAt, related
   }
 }
 

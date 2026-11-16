@@ -142,6 +142,12 @@ final class ActivityFeedStore {
       query.append(URLQueryItem(name: "recruitmentStatus", value: recruitmentStatus.rawValue))
     }
     if let programID { query.append(URLQueryItem(name: "programId", value: programID)) }
+    #if DEBUG
+      // 가짜 상태: 가짜 활동 줄의 프로그램이면 그 줄들로 그린다
+      if DebugFixtures.isOn, let programID, programID.hasPrefix("b0000000-") {
+        return .success(DebugFixtures.activities(programID: programID))
+      }
+    #endif
     let request = APIRequest(method: .get, path: "/v1/activities", query: query)
     // 기다리는 화면이 취소돼도 요청은 끝까지 간다
     return await Task {

@@ -32,6 +32,8 @@ struct ActivityDetailView: View {
   @State private var isChangingAlert = false
   /// 내 참가자 목록 상태. 호스트가 켰고 내가 확정된 참가자면 `참가자` 줄을 둔다
   @State private var contactShare: MyContactShare?
+  /// 이 활동(과 이 활동의 시리즈)을 관련 활동으로 고른 활동들
+  @State private var relating: RelatingActivitiesStore
   private let summary: ActivitySummary?
 
   init(destination: ActivityDestination) {
@@ -40,6 +42,7 @@ struct ActivityDetailView: View {
     _timeline = State(initialValue: ActivityTimelineStore(activityID: destination.id))
     _timetable = State(initialValue: ActivityTimetableStore(activityID: destination.id))
     _curriculum = State(initialValue: CurriculumStore(activityID: destination.id))
+    _relating = State(initialValue: .activity(destination.id))
     _pendingAssignmentID = State(initialValue: destination.assignmentID)
     summary = destination.summary
   }
@@ -76,7 +79,11 @@ struct ActivityDetailView: View {
     .background(Color(.screenBackground))
     .dearbyLeadingTitle("활동")
     .toolbarVisibility(.hidden, for: .tabBar)
-    .task { await store.load(using: session) }
+    .task {
+      async let others: Void = relating.load(using: session)
+      await store.load(using: session)
+      await others
+    }
     // 로그인 · 로그아웃 · 계정 바뀜마다 내 기록을 다시 묻는다
     .task(id: session.userID) {
       async let alerted = RecruitmentAlert.isSet(activityID: store.id, using: session)
@@ -148,6 +155,10 @@ struct ActivityDetailView: View {
         }
         switch store.status {
         case .loaded(let activity):
+          // 관련 활동은 이 활동이 무엇에 딸렸는지라 머리 바로 아래에 둔다
+          if let related = activity.related {
+            RelatedActivitySection(related: related)
+          }
           switch timeline.status {
           case .loaded(let progress):
             ActivityTimelineSections(
@@ -201,6 +212,7 @@ struct ActivityDetailView: View {
               Task { await saving.setCompleted(completed, using: session) }
             }
           }
+          RelatingActivitiesSection(title: "이 활동과 관련된 활동", items: relating.items)
           ActivityDetailSections(
             activity: activity, resolved: activity.resolved(chosen), picker: trackPicker,
             today: today, showsSchedule: timeline.status == .unavailable)
