@@ -42,7 +42,8 @@ nonisolated struct ActivityHead: Hashable, Sendable {
       ActivityTrackGroup(
         id: group.id, label: group.label, name: group.name, icon: group.icon,
         tracks: group.tracks.map {
-          ActivityTrackSummary(id: $0.id, name: $0.name, place: $0.overrides.place)
+          ActivityTrackSummary(
+            id: $0.id, name: $0.name, place: $0.overrides.place, full: $0.full)
         }, hideOtherTracks: group.hideOtherTracks)
     }
   }

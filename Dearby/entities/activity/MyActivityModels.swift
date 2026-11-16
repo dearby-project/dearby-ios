@@ -195,6 +195,8 @@ nonisolated struct MyActivity: Decodable, Hashable, Identifiable, Sendable {
 
   /// 수료(서버 participation.md "수료"). 참가자가 아니거나 수료가 아니면 nil
   let completion: MyCompletion?
+  /// 팀으로 지원한 신청이면 그 팀(서버 team.md "팀으로 지원하기"). 개인 신청 · 활동 안에서 든 팀은 nil
+  let teamId: String?
 
   var id: String { activityId }
 
@@ -220,11 +222,12 @@ nonisolated struct MyActivity: Decodable, Hashable, Identifiable, Sendable {
     approvalStatus = try container.decodeIfPresent(MyApprovalStatus.self, forKey: .approvalStatus)
     activity = try container.decode(ActivitySummary.self, forKey: .activity)
     completion = try container.decodeIfPresent(MyCompletion.self, forKey: .completion)
+    teamId = try container.decodeIfPresent(String.self, forKey: .teamId)
   }
 
   private enum CodingKeys: String, CodingKey {
     case activityId, saveType, trackIds, savedAt, status, selectionStatus, endReason
-    case currentStageId, next, date, resolved, approvalStatus, activity, completion
+    case currentStageId, next, date, resolved, approvalStatus, activity, completion, teamId
   }
 }
 

@@ -140,7 +140,10 @@ struct ApplySheet<Extra: View>: View {
   private func trackSection(_ group: ActivityTrackGroup<ActivityTrack>) -> some View {
     Section {
       ForEach(group.tracks) { track in
-        let isFull = model.fullTrackIDs.contains(track.id)
+        // 서버가 찼다고 준 트랙(`full`)과 신청해 보니 찬 트랙(409). 지금 내 트랙은 그대로 둘 수 있다
+        let isFull =
+          model.fullTrackIDs.contains(track.id)
+          || (track.full == true && !chosen.contains(track.id))
         let isSelected = picked[group.id] == track.id
         Button {
           picked[group.id] = track.id

@@ -161,9 +161,11 @@ final class ActivitySaveModel {
         APIRequest(method: .put, path: path, body: body))
       if started == generation { apply(saved) }
       return true
-    } catch let error as APIError where error.code == "TRACK_FULL" {
-      // 정원이 찬 트랙으로 바꾸려 했다(서버 detail 끝에는 트랙 id가 붙어 그대로 보이지 않는다)
-      failure = ToastMessage(ApplicationText.trackFull)
+    } catch let error as APIError
+      where ["TRACK_FULL", "TRACK_CHANGE_CLOSED", "TEAM_APPLICATION"].contains(error.code)
+    {
+      // 머리의 구분 메뉴로 신청의 트랙을 바꿀 때(서버 #277): 정원 · 모집 마감 · 팀 신청. 서버 detail에는 id가 붙어 그대로 보이지 않는다
+      failure = ToastMessage(ApplicationText.failure(error))
       return false
     } catch {
       failure = ToastMessage(ProfileSaveFailure.message(for: error))

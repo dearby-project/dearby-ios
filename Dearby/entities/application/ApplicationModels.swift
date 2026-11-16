@@ -133,6 +133,12 @@ nonisolated enum ApplicationText {
     answer.kind.isChoice ? answer.choices.joined(separator: ", ") : (answer.text ?? "")
   }
 
+  /// 모집이 끝난 뒤 트랙을 바꾸려 했다(409 `TRACK_CHANGE_CLOSED`, 계약 02 "그 뒤에는 호스트만 바꿉니다")
+  static let trackChangeClosed = "모집이 끝나서 트랙을 바꿀 수 없어요. 바꾸려면 호스트에게 요청해 주세요"
+
+  /// 팀으로 낸 신청의 트랙을 혼자 바꾸려 했다(409 `TEAM_APPLICATION`)
+  static let teamApplication = "팀으로 낸 신청은 팀장이 바꿔요"
+
   /// 고른 트랙의 정원이 찼다(409 `TRACK_FULL`)
   static let trackFull = "고른 트랙은 정원이 찼어요. 다른 트랙을 골라 주세요"
 
@@ -148,6 +154,10 @@ nonisolated enum ApplicationText {
       case "TRACK_FULL": return trackFull
       case "RECRUITMENT_NOT_OPEN": return "모집 중이 아니에요"
       case "APPLICATION_REJECTED": return "이 활동에는 다시 참여할 수 없어요"
+      case "TRACK_CHANGE_CLOSED": return trackChangeClosed
+      case "TEAM_APPLICATION": return teamApplication
+      case "TEAM_ONLY": return "이 활동은 팀으로만 지원받아요"
+      case "IN_TEAM": return "팀에 든 사람은 팀으로 지원해요. 팀장이 지원하면 함께 신청돼요"
       default:
         if error.status == 429 { return "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요" }
         if error.status == 400 { return "답의 형식이 맞지 않아요" }

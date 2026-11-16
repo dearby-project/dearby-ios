@@ -45,6 +45,9 @@
     case applySheet
     /// 내 지원서 시트(`DEARBY_FIXTURE_APPLICATION=pending`)
     case myApplication
+    /// 팀: 활동 상세의 `팀` 묶음만(`teamSection`) · 팀 화면(`team`) · 팀 찾기(`teamFind`).
+    /// `DEARBY_FIXTURE_TEAM=leader|member|applied|formation`, `DEARBY_FIXTURE_TEAMINVITE=1`(받은 초대)
+    case teamSection, team, teamFind
   }
 
   nonisolated private struct TimelineFixtureList: Decodable {
@@ -118,6 +121,48 @@
           _ = await join.apply(trackIDs: ["t-seoul", "t-ai"], answers: [], using: session)
         }
         isLoaded = true
+      }
+    }
+  }
+
+  /// 팀 화면들(가짜 활동 첫 줄을 상세 가게에서 읽는다)
+  private struct TeamPreview: View {
+    let screen: DebugScreen
+    @Environment(SessionStore.self) private var session
+    @State private var store = ActivityDetailStore(id: "ac000000-0000-4000-8000-000000000001")
+    @State private var teams = TeamStore(activityID: "ac000000-0000-4000-8000-000000000001")
+    @State private var join = JoinModel(activityID: "ac000000-0000-4000-8000-000000000001")
+    @State private var saving = ActivitySaveModel(
+      activityID: "ac000000-0000-4000-8000-000000000001")
+    @State private var toast: ToastMessage?
+
+    var body: some View {
+      NavigationStack {
+        if case .loaded(let activity) = store.status {
+          switch screen {
+          case .team:
+            TeamView(activity: activity, store: teams, join: join, saving: saving)
+          case .teamFind:
+            TeamFindView(store: teams)
+          default:
+            List {
+              TeamSection(
+                activity: activity, store: teams, join: join, saving: saving,
+                isParticipant: DebugFixtures.value("TEAM") == "formation", toast: $toast
+              )
+              .dearbyRowSurface()
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Color(.screenBackground))
+            .dearbyLeadingTitle("활동")
+          }
+        }
+      }
+      .task {
+        await store.load(using: session)
+        await teams.load(using: session)
+        await saving.load(using: session)
       }
     }
   }
@@ -235,6 +280,7 @@
         }
       case .blockedUsers: NavigationStack { BlockedUsersView() }
       case .applySheet, .myApplication: JoinPreview(showsApplication: screen == .myApplication)
+      case .teamSection, .team, .teamFind: TeamPreview(screen: screen)
       case .curriculum, .assignment: CurriculumPreview(showsSheet: screen == .assignment)
       case .trackSheet:
         if let timeline = fixtureTimeline {
