@@ -12,7 +12,12 @@ struct ProfileTarget: Identifiable, Equatable {
 @Observable
 final class AppRouter {
   #if DEBUG
-    var selectedTab: AppTab = DebugFixtures.value("TAB") == "cards" ? .cards : .home
+    var selectedTab: AppTab =
+      switch DebugFixtures.value("TAB") {
+      case "cards": .cards
+      case "discover": .discover
+      default: .home
+      }
   #else
     var selectedTab: AppTab = .home
   #endif

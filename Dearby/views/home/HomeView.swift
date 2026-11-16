@@ -13,7 +13,8 @@ struct HomeView: View {
   @Environment(\.openLogin) private var openLogin
   @Environment(\.openQRExchange) private var openQRExchange
   @Environment(MyProfileStore.self) private var profile
-  @State private var open = ActivityFeedStore(recruitmentStatus: .open)
+  /// 지금 모집 중인 줄(프로그램마다 대표 회차 하나). 홈은 처음 다섯 줄만 받고 나머지는 "모두 보기"의 전체 목록이 받는다
+  @State private var open = DiscoverFeedStore(recruitmentStatus: .open, pageSize: Self.openPreview)
   @State private var upcoming = ActivityFeedStore(recruitmentStatus: .upcoming)
   @State private var mine = MyActivitiesStore()
   @State private var queue = MatchQueueModel()
@@ -29,6 +30,9 @@ struct HomeView: View {
         .navigationDestination(for: MyActivityHistoryDestination.self) { _ in
           MyActivityHistoryView()
         }
+        .navigationDestination(for: OpenActivitiesDestination.self) { _ in
+          OpenActivitiesView()
+        }
         .dearbyToast($toast)
         // 로그인 · 로그아웃 · 계정 바뀜에 맞춰, 그리고 상세에서 참여 · 취소하고 돌아올 때마다 다시 받는다
         // (보이던 목록은 받는 동안 그대로 둔다). 스택 안쪽에 붙어 있어야 홈이 다시 보일 때 돈다
@@ -40,12 +44,14 @@ struct HomeView: View {
   }
 
   private static let myIcon = "person.crop.rectangle.stack"
+  /// 홈의 "지원할 수 있는 활동"이 보여 주는 줄 수
+  private static let openPreview = 5
 
   // MARK: 상태
 
   /// 모집 예정에서 이미 지원할 수 있는 활동은 뺀다(두 목록을 따로 받는 사이 시작 분이 지나면 양쪽에 들 수 있다)
   private var upcomingItems: [ActivitySummary] {
-    let openIDs = Set(open.items.map(\.id))
+    let openIDs = Set(open.lines.map(\.id))
     return upcoming.items.filter { !openIDs.contains($0.id) }
   }
 
@@ -93,11 +99,12 @@ struct HomeView: View {
     return List {
       Group {
         quickButtons
-        queueEntry
+        // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 내 활동이 하나도 없을 때만 함께 보인다(로그아웃 상태의 로그인 안내 포함)
+        if session.userID == nil || (mine.status == .loaded && mine.items.isEmpty) {
+          queueEntry
+        }
         mySections
-        feedSections(
-          title: "지원할 수 있는 활동", sub: "마감이 가까운 순", empty: "아직 모집 중인 활동이 없어요", icon: "tray",
-          store: open, items: open.items, today: today)
+        openSections(today: today)
         feedSections(
           title: "모집 예정인 활동", sub: "시작이 가까운 순", empty: "아직 모집 예정인 활동이 없어요",
           icon: "calendar.badge.clock",
@@ -158,6 +165,53 @@ struct HomeView: View {
     }
   }
 
+  /// 지원할 수 있는 활동(계약의 "지금 모집 중", `GET /v1/discover/activities?recruitmentStatus=OPEN&size=5`): 프로그램마다 대표 회차 한 줄을
+  /// 마감이 가까운 순으로 다섯 줄까지 보이고, 더 있으면 "모두 보기"가 전체 목록 화면을 연다
+  @ViewBuilder
+  private func openSections(today: CalendarDay) -> some View {
+    let title = "지원할 수 있는 활동"
+    DearbySectionTitleRow(title: title, sub: "마감이 가까운 순")
+    switch open.status {
+    case .loaded where open.lines.isEmpty:
+      Section { DearbyEmptyLine(text: "아직 모집 중인 활동이 없어요", systemImage: "tray") }
+    case .loaded:
+      ForEach(ActivityLabels.groupByDay(open.activities, status: .open)) { group in
+        Section {
+          ForEach(group.items) { activity in
+            row(activity, isLast: false, in: nil)
+          }
+        } header: {
+          if let day = group.day { DearbyDayHeader(day: day, today: today) }
+        }
+      }
+      if open.totalCount > open.lines.count {
+        Section {
+          NavigationLink(value: OpenActivitiesDestination()) {
+            Text("모두 보기")
+          }
+          .navigationLinkIndicatorVisibility(.hidden)
+          .buttonStyle(.dearby(.mint, size: .small))
+          .frame(maxWidth: .infinity)
+          .accessibilityLabel("\(title) 모두 보기")
+          .listRowInsets(.dearbyRow)
+          .listRowSeparator(.hidden)
+        }
+      }
+    case .failed:
+      Section {
+        DearbyFailureRow(message: open.failureMessage ?? "", centered: true) {
+          Task { await open.refresh(using: session) }
+        }
+      }
+    case .idle, .loading:
+      Section {
+        ForEach(0..<3, id: \.self) { index in
+          ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
+        }
+      }
+    }
+  }
+
   /// 내 활동: 로그아웃이면 빈 표시(로그인 안내는 맞춤 대기열 카드가 맡는다), 아니면 받은 상태대로이고 제목을 누르면 참여 이력(⑧-0)으로 간다. 서버가 정한 순서(참여 중 → 대기 중 → 선발 중 → 찜 → 끝남)를 그대로 쓴다
   @ViewBuilder
   private var mySections: some View {
@@ -198,7 +252,7 @@ struct HomeView: View {
     }
   }
 
-  private func row(_ activity: ActivitySummary, isLast: Bool, in store: ActivityFeedStore)
+  private func row(_ activity: ActivitySummary, isLast: Bool, in store: ActivityFeedStore?)
     -> some View
   {
     NavigationLink(value: ActivityDestination(activity, zooms: true)) {
@@ -207,7 +261,7 @@ struct HomeView: View {
     }
     .listRowInsets(.dearbyRow)
     .onAppear {
-      if isLast {
+      if isLast, let store {
         Task { await store.loadMore(using: session) }
       }
     }
@@ -224,7 +278,7 @@ struct HomeView: View {
   /// 세 목록을 병렬로 다시 받는다. 보이는 목록이 있는데 실패했으면 토스트로 알린다
   private func refreshAll() async {
     // 보이던 목록이 있었는데 실패한 쪽만 토스트로 알린다(없던 쪽은 그 자리의 다시 시도 줄이 말한다)
-    let hadOpen = !open.items.isEmpty
+    let hadOpen = !open.lines.isEmpty
     let hadUpcoming = !upcoming.items.isEmpty
     let hadMine = !mine.items.isEmpty
     async let first = open.refresh(using: session)

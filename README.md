@@ -1,6 +1,6 @@
 # dearby-ios
 
-Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 프로필 수정 · 프로젝트 · 설정 · 다른 사람 프로필(교환 전) · 홈 탭(모집 목록)과 활동 상세 · 프로그램 화면 · 조직 화면 · 명함 탭(내 QR · 찍기 · 받은 명함 · 내 명함 관리)이 있고 발견 탭 안의 화면은 아직 없습니다.
+Dearby iOS 앱입니다. SwiftUI로 만들고 Swift 6 언어 모드(엄격한 동시성 검사)로 컴파일합니다. 지금은 앱 뼈대(탭 네 개의 빈 자리, 색 역할, 글자 계층, API 클라이언트, 딥 링크 받는 자리)와 로그인 · 처음 프로필 만들기 · 내 프로필 탭 · 프로필 수정 · 프로젝트 · 설정 · 다른 사람 프로필(교환 전) · 홈 탭(모집 목록)과 활동 상세 · 프로그램 화면 · 조직 화면 · 명함 탭(내 QR · 찍기 · 받은 명함 · 내 명함 관리)· 발견 탭(검색 · 분야로 찾기 · 곧 모집해요 · 조직)이 있습니다.
 
 ## 실행
 
@@ -90,12 +90,13 @@ Config/             서버 주소 · 로그인 · GitHub client id(Debug·Releas
 Dearby.xcodeproj/   프로젝트. Dearby 폴더를 통째로 앱 타깃에 연결한다(폴더 동기화)
 Dearby/
   app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink), 앱 아이콘 바로가기(QuickAction: 장면 대리자와 눌린 바로가기를 맡아 두는 곳)
-  views/            탭 루트 화면 네 개(home·discover·cards·profile). 발견은 빈 자리이고 cards에 명함 탭(CardsView: 내 QR · 찍기 · 받은 명함 목록)·받은 명함 상세(ReceivedCardDetailView)·내 명함 관리(MyCardsView), home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), program에 프로그램 화면(ProgramDetailView · 머리 ProgramHeadView)과 상세 도착지 셋을 한 번에 다는 `dearbyDetailDestinations`(DetailDestinations), organization에 조직 화면(OrganizationDetailView · 머리 OrganizationHeadView · 프로그램 행과 하위 조직 행 OrganizationRows), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), profile-job에 직업 화면(ProfileJobView), settings에 설정 화면들
+  views/            탭 루트 화면 네 개(home·discover·cards·profile). discover에 발견 탭(DiscoverView · 이름 검색 DiscoverSearchModel), home에 지원할 수 있는 활동의 전체 목록(OpenActivitiesView), cards에 명함 탭(CardsView: 내 QR · 찍기 · 받은 명함 목록)·받은 명함 상세(ReceivedCardDetailView)·내 명함 관리(MyCardsView), home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), program에 프로그램 화면(ProgramDetailView · 머리 ProgramHeadView)과 상세 도착지 셋을 한 번에 다는 `dearbyDetailDestinations`(DetailDestinations), organization에 조직 화면(OrganizationDetailView · 머리 OrganizationHeadView · 프로그램 행과 하위 조직 행 OrganizationRows), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), profile-job에 직업 화면(ProfileJobView), settings에 설정 화면들
   widgets/
     activity-list/  활동 목록 행(ActivityRow, 모집 줄을 쓰는 모양과 지난 활동 모양)과 불러오는 중 자리 표시 행(ActivityRowPlaceholder). 홈 · 프로그램 화면이 행을, 조직 화면이 자리 표시 행을 쓴다
     profile-header/ 프로필 머리(ProfileHeaderSection: 이름 · 소개 · 로고 줄)와 이메일 · 전화 묶음(ProfileContactSection). 내 프로필과 다른 사람 프로필이 함께 쓴다
     projects/       프로젝트 묶음(ProjectListSection · 줄 ProjectRow)과 읽기 전용 상세(ProjectDetailView)
   features/
+    recruitment-alert/ "열리면 알림" 걸기 · 풀기와 단추(RecruitmentAlertButton)
     card-exchange/  내 QR의 코드 흐름(MyQRModel)과 패널(MyQRPanel)·찍기(ScanPanel · ScanModel · 확인 시트 ExchangeConfirmSheet)·카메라 QR 읽기(QRScannerView)·건넬 명함 고르기(CardPickerSheet · 줄 CardSummaryRow)·만난 곳 고르기(MetActivityPickerSheet)·QR 교환을 여는 환경 값(QRExchangeAction)
     edit-card/      명함 만들기 · 고치기 · 지우기(CardEditView · CardEditModel)
     received-card/  받은 명함 하나의 상태와 메모 · 만난 활동 고치기 · 빼기(ReceivedCardDetailModel)·메모 시트(ReceivedCardMemoSheet)
@@ -108,6 +109,7 @@ Dearby/
     inquiry/        지원팀 문의 시트(InquirySheet)
     theme-mode/     화면 모드 값(ThemeMode)
   entities/
+    discover/       발견 목록의 줄 · 분야 · 조직 모델(DiscoverModels)·발견 목록 상태와 분야 · 조직 묶음(DiscoverFeedStore · DiscoverBrowseStore)
     card/           내 명함 목록 상태(CardsStore)·명함 모델과 요청 본문(CardModels)·명함에 담을 수 있는 항목 만들기(CardItemCatalog)·받은 명함 모델(ReceivedCardModels)과 목록 상태(ReceivedCardsStore)·미리보기용 가짜 데이터(ReceivedCardSamples)·QR 교환 모델 · QR 주소 · 실패 문구(CardExchangeModels)
     classification/ 직무 · 직급 분류 나무 모델(ClassificationModels)·나무 불러오기(ClassificationTreeStore)·이름 · 별칭 검색(ClassificationSearch)·조직에서 쓸 직급(OrganizationRankStore)
     activity/       공개 활동 목록 상태(ActivityFeedStore: 홈은 모집 상태별, 프로그램 화면은 `programId`로 100개씩)·상세 상태(ActivityDetailStore)·응답 모델(ActivityModels)·행 · 머리 글과 날짜 묶기 · 남은 시간(ActivityLabels)·상세로 가는 값(ActivityDestination)·머리 값(ActivityHead)
@@ -152,6 +154,26 @@ Dearby/
 * 내 활동 행(`MyActivityRow`, 시안 ①): 서버 `GET /v1/my-activities`의 응답 하나(`MyActivity`)로 그립니다. 왼쪽 열 끝에 상태 글리프 줄(원 글리프 + 이름: 찜 빈 원 회색 · 선발 중 반 찬 원 호박색 · 대기 중 고리와 점 청록 · 참여 중 꽉 찬 원 청록 · 끝남 꽉 찬 원 회색)을 둡니다. 선발 중의 이름은 앞서 승인 대기(앱 참여 신청이 `PENDING`), 모집 마감 전이면 `지원`, 아니면 `currentStageId` 일정의 제목, 없으면 `선발 중`입니다. 글 열은 다음 일정 줄(`next`: 굵은 라벨 `모집 시작` · `마감` · 일정 제목 · `활동 시작` · `종료` + 청록 값)과 장소 줄입니다. 값은 24시간이 넘게 남으면 서울 달력의 일수 차 `D-5`, 이하면 `4시간 19분 후`(1시간 미만 `35분 후`), 이미 시작한 일정은 `진행 중`입니다. 시각이 없는 마감 · 끝은 23:59, 시작 · 일정은 00:00으로 봅니다. 장소 줄은 서버 "표시 규칙"의 남은 묶음(장소를 덮어쓰는 묶음 가운데 아직 고르지 않았고 뒤 묶음에서 이미 덮어쓰지 않은 것)이 있으면 `캠퍼스별로 달라요`, 없으면 고른 구분으로 해석한 `resolved.place`입니다. 구분 줄은 아직 고르지 않은 묶음만 남깁니다. 맨 아래에 진행 트랙(`MyActivityTrack`, 시안 `trk`)이 있습니다: 칸 = 첫 칸(`지원`, 이벤트 프로그램은 `등록`) + 해석된 일정의 선발 일정 + 활동 일정(서버 순서)이고, 지난 칸은 청록 채움, 지금 칸은 청록 테두리, 남은 칸은 민트입니다. 선발 중은 모집 마감 전이면 첫 칸이 지금, 아니면 `currentStageId` 칸이 지금이고, 대기 중은 선발 칸까지 지났으며, 참여 중은 시작한 마지막 활동 칸이 지금입니다. 4칸까지 보이고(지금 칸을 끝으로 하는 창) 뒤에 남은 칸 수를 `+N`으로 씁니다. 찜 · 끝남 · 앱 참여 신청에는 없습니다. 모르는 열거 값은 `unknown`으로 받아 목록이 깨지지 않고, 모르는 `status`는 글리프 줄을 그리지 않습니다.
 * 행을 누르면 `NavigationLink(value: ActivityDestination(…, zooms: true))`로 상세에 가고 `matchedTransitionSource` + `.navigationTransition(.zoom)`(배포 대상 iOS 26)을 씁니다. 동작 줄이기는 시스템이 처리합니다. 줌 출발점이 있는 홈 행만 `zooms`를 켜고, 프로그램 · 조직 화면에서 여는 활동은 기본 push입니다.
 * 아직 없는 것: 맞춤 대기열 카드(#17) · 내 활동 행의 시간표 버튼 · LIVE · 넓은 화면 두 칸(#41) · `발견에서 모두 보기`(발견 탭이 아직 비어 있어서). 자리는 `List` 앞쪽 `Section`과 `ActivityRow`의 왼쪽 열입니다.
+
+## 발견 탭
+
+계약 `dearby-contracts/product/02-states-policies.md` "발견", 서버 [발견 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/discover.md), 웹 `docs/flows/discover.md`. 모양은 홈의 활동 행 · 묶음 제목 · 날짜 소제목, 조직 화면의 조직 행, 민트 작은 버튼을 그대로 씁니다. 로그인하지 않아도 열립니다.
+
+| 순서 | 묶음 | 요청 |
+| --- | --- | --- |
+| 맨 위 | 검색(`.searchable`, "활동, 조직 검색") | 활동 `GET /v1/activities?q=` · 시리즈 `GET /v1/programs?q=` · 조직 `GET /v1/organizations?q=`(입력이 0.3초 멈춘 뒤, 묶음마다 20개) |
+| 1 | 맞춤 대기열 카드(로그인한 회원만) | 홈과 같은 카드와 예시 데이터(서버 API 없음) |
+| 2 | 분야로 찾기(칩) | `GET /v1/fields?recruiting=true`. 고르면 아래 두 묶음이 `fieldId`로 바뀌고 다시 누르면 푼다 |
+| 3 | 곧 모집해요(시작이 가까운 순). 분야를 고른 동안은 `{분야} 활동`(모집 중, 모집 예정 순) | `GET /v1/discover/activities?recruitmentStatus=UPCOMING`(분야: `?fieldId=`) |
+| 4 | 조직(`활동 n개`) | `GET /v1/discover/organizations?fieldId=` |
+
+* 한 줄은 프로그램(계약의 시리즈) 하나의 대표 회차이고 홈의 활동 행 그대로입니다(조직 · 시리즈 이름 줄 → 회차 이름 → 모집 줄 → 장소). 날짜는 홈처럼 날짜 소제목(모집 예정은 시작일, 모집 중은 마감일)에 있습니다. 줄을 누르면 대표 회차의 활동 상세로 갑니다.
+* 모집 예정인 줄에는 `열리면 알림` 단추가 붙습니다(걸면 `알림 받는 중`, 다시 누르면 취소). 걸기 `PUT /v1/recruitment-alerts/{id}`, 풀기 `DELETE`. 로그아웃 상태면 로그인 시트를 거쳐 이어서 겁니다. 활동 상세도 모집 예정이면 같은 단추를 담기 줄 아래에 둡니다(`GET /v1/recruitment-alerts/{id}`로 상태를 읽는다).
+* 묶음마다 처음 다섯 줄만 보이고 `모두 보기`로 그 자리에서 폅니다(웹과 같다). 편 뒤에는 목록 끝에서 `cursor`로 이어 받고 겹친 줄은 id로 거릅니다.
+* 보여 줄 것이 없는 묶음은 그리지 않습니다. 분야 · 줄 · 조직이 모두 없으면 `아직 모집 중이거나 모집 예정인 활동이 없어요` 한 줄, 줄을 받지 못하면 `활동을 불러오지 못했어요`와 다시 시도, 검색 결과가 없으면 `‘검색어’에 맞는 활동이나 조직이 없어요`입니다.
+* 지금 모집 중인 활동의 목록은 홈에만 있습니다: 홈의 `지원할 수 있는 활동`은 `GET /v1/discover/activities?recruitmentStatus=OPEN&size=5`의 다섯 줄이고 더 있으면 `모두 보기`가 전체 목록(`OpenActivitiesView`)을 엽니다. 홈의 `모집 예정인 활동` 묶음은 발견의 `곧 모집해요`와 겹쳐 뺐습니다. 맞춤 대기열 카드는 홈에서는 내 활동이 하나도 없을 때(로그아웃 포함)만 보입니다.
+* 가짜 상태(`DEARBY_FIXTURES=1`)에서 `DEARBY_FIXTURE_TAB=discover`, `DEARBY_FIXTURE_FIELD=1`(분야 하나를 고름), `DEARBY_FIXTURE_SEARCH=<검색어>`, `DEARBY_FIXTURE_EXPAND=1`, `DEARBY_FIXTURE_DISCOVER=empty`, `DEARBY_FIXTURE_SCREEN=openActivities`를 줄 수 있습니다.
+* 서버의 발견 API는 아직 운영에 배포되지 않아 실제 응답으로는 확인하지 못했습니다(문서의 응답 모양으로 만든 가짜 데이터로 확인).
 
 ## 명함 탭
 

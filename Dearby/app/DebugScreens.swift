@@ -7,6 +7,7 @@
     case received, receivedBare, receivedLong
     case myCards, editCard, newCard
     case profileEdit
+    case openActivities
     case cardPicker, activityPicker, memo, confirm, confirmFailed
   }
 
@@ -47,6 +48,7 @@
       case .editCard: NavigationStack { CardEditView(original: cardList[1]) }
       case .newCard: NavigationStack { CardEditView(original: nil) }
       case .profileEdit: NavigationStack { ProfileEditView() }
+      case .openActivities: NavigationStack { OpenActivitiesView().dearbyDetailDestinations() }
       case .cardPicker:
         CardPickerSheet(selectedID: cardList[0].id, onPick: { _ in }, onManage: {})
       case .activityPicker:

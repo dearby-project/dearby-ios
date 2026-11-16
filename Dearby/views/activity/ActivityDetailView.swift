@@ -17,6 +17,9 @@ struct ActivityDetailView: View {
   @State private var toast: ToastMessage?
   /// 선발 결과를 남긴 지원함을 빼기 전에 묻는다
   @State private var confirmsRemoval = false
+  /// 모집 예정인 활동에 "열리면 알림"을 걸었는지
+  @State private var isAlerted = false
+  @State private var isChangingAlert = false
   private let summary: ActivitySummary?
 
   init(destination: ActivityDestination) {
@@ -59,7 +62,11 @@ struct ActivityDetailView: View {
     .toolbarVisibility(.hidden, for: .tabBar)
     .task { await store.load(using: session) }
     // 로그인 · 로그아웃 · 계정 바뀜마다 내 기록을 다시 묻는다
-    .task(id: session.userID) { await saving.load(using: session) }
+    .task(id: session.userID) {
+      async let alerted = RecruitmentAlert.isSet(activityID: store.id, using: session)
+      await saving.load(using: session)
+      isAlerted = await alerted
+    }
     .onChange(of: saving.failure) { _, failure in
       if let failure { toast = failure }
     }
@@ -86,6 +93,15 @@ struct ActivityDetailView: View {
             // 참여 방식(지원함을 둘지)은 상세 응답에만 있어 응답이 온 뒤에 그린다
             if case .loaded(let activity) = store.status {
               saveRow(appliesOutside: activity.joinMode == .external)
+              // 모집 예정이면 모집이 시작될 때 알림을 받을 수 있다(계약 "열리면 알림")
+              if activity.recruitmentStatus == .upcoming {
+                RecruitmentAlertButton(
+                  isOn: isAlerted, isBusy: isChangingAlert, action: toggleAlert
+                )
+                .frame(maxWidth: .infinity)
+                .listRowInsets(.dearbyRow)
+                .listRowSeparator(.hidden)
+              }
             }
           }
         }
@@ -129,6 +145,28 @@ struct ActivityDetailView: View {
       async let activity: Void = store.load(using: session)
       async let mine: Void = saving.load(using: session)
       _ = await (activity, mine)
+    }
+  }
+
+  // MARK: 열리면 알림
+
+  /// 걸거나 푼다. 로그아웃 상태면 로그인 시트를 거쳐 이어서 건다
+  private func toggleAlert() {
+    let session = session
+    let id = store.id
+    let next = !isAlerted
+    openLogin {
+      Task { @MainActor in
+        isChangingAlert = true
+        defer { isChangingAlert = false }
+        do {
+          try await RecruitmentAlert.set(next, activityID: id, using: session)
+          isAlerted = next
+        } catch SessionError.signedOut {
+        } catch {
+          toast = ToastMessage(RecruitmentAlert.failureMessage(for: error))
+        }
+      }
     }
   }
 
