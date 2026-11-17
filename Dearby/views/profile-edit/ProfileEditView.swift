@@ -144,14 +144,18 @@ private struct ProfileEditForm: View {
     .navigationBarBackButtonHidden(true)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
-        Button("취소") {
+        Button {
           if model.isDirty { isConfirmingCancel = true } else { dismiss() }
+        } label: {
+          DearbyToolbarLabel("취소")
         }
         .disabled(isBusy)
       }
       ToolbarItem(placement: .confirmationAction) {
-        Button("완료") {
+        Button {
           model.save(using: store) { dismiss() }
+        } label: {
+          DearbyToolbarLabel("완료")
         }
         .disabled(!canSave)
       }

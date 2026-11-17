@@ -176,8 +176,12 @@ struct AssignmentSheet: View {
         }
         if isOpen {
           ToolbarItem(placement: .confirmationAction) {
-            Button(assignment.submission == nil ? "과제 내기" : "다시 내기") { Task { await send() } }
-              .disabled(!canSend)
+            Button {
+              Task { await send() }
+            } label: {
+              DearbyToolbarLabel(assignment.submission == nil ? "과제 내기" : "다시 내기")
+            }
+            .disabled(!canSend)
           }
         }
       }

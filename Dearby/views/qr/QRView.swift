@@ -93,7 +93,7 @@ struct QRView: View {
         if session.userID != nil, profile.status.isLoaded {
           ToolbarItem(placement: .topBarTrailing) {
             NavigationLink(value: CardsRoute.myCards) {
-              Text("내 명함")
+              DearbyToolbarLabel("내 명함")
             }
           }
         }

@@ -58,8 +58,10 @@ struct CurrentJobSheet: View {
       .dearbyLeadingTitle(model.isEditing ? "현직업 수정" : "현직업 추가")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("취소") {
+          Button {
             if model.hasChanges { isConfirmingClose = true } else { dismiss() }
+          } label: {
+            DearbyToolbarLabel("취소")
           }
           .disabled(isBusy)
         }

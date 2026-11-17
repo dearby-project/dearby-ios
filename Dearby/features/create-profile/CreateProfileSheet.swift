@@ -38,7 +38,11 @@ struct CreateProfileSheet: View {
       .dearbyLeadingTitle("프로필 만들기")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("나중에") { dismiss() }.disabled(model.isCreating)
+          Button {
+            dismiss()
+          } label: {
+            DearbyToolbarLabel("나중에")
+          }.disabled(model.isCreating)
         }
       }
       .dearbyBottomCTA("만들기", isEnabled: model.canCreate) {

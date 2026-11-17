@@ -93,7 +93,11 @@ struct ClubRequestSheet: View {
         }
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
-            Button("취소") { isPickingSchool = false }
+            Button {
+              isPickingSchool = false
+            } label: {
+              DearbyToolbarLabel("취소")
+            }
           }
         }
       }

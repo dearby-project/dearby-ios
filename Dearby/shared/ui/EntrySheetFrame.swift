@@ -58,8 +58,10 @@ struct EntrySheetFrame<Content: View>: View {
       .dearbyLeadingTitle(title)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("취소") {
+          Button {
             if hasChanges { isConfirmingClose = true } else { dismiss() }
+          } label: {
+            DearbyToolbarLabel("취소")
           }
           .disabled(isBusy)
         }

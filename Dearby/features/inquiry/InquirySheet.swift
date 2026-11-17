@@ -44,8 +44,10 @@ struct InquirySheet: View {
       .dearbyLeadingTitle("지원팀 문의하기")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("취소") {
+          Button {
             if hasInput { isConfirmingClose = true } else { dismiss() }
+          } label: {
+            DearbyToolbarLabel("취소")
           }
           .disabled(model.isSending)
         }

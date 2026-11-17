@@ -22,8 +22,12 @@ struct DesiredJobsSheet: View {
       }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("취소") { dismiss() }
-            .disabled(model.isSaving)
+          Button {
+            dismiss()
+          } label: {
+            DearbyToolbarLabel("취소")
+          }
+          .disabled(model.isSaving)
         }
       }
     }
