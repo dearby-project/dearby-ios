@@ -52,6 +52,45 @@ struct TodayTimetableSection: View {
   }
 }
 
+/// 오늘 카드의 `잠금 화면에 띄우기` · `그만 띄우기`(계약 02 "잠금 화면의 진행 중 표시"): 누르면 1시간 전 규칙과 상관없이 그 활동의 라이브 액티비티(다이나믹 아일랜드 포함)를
+/// 바로 시작하고, 다시 누르면 끝낸다. 시스템 설정에서 라이브 액티비티가 꺼져 있으면 단추 대신 안내와 `설정 열기`다
+private struct TodayLivePinRow: View {
+  let activityID: String
+  @Environment(\.openURL) private var openURL
+  private let controller = TodayLiveActivityController.shared
+
+  var body: some View {
+    if controller.isEnabled {
+      let isShown = controller.shownIDs.contains(activityID)
+      Button {
+        Task {
+          if isShown {
+            await controller.unpin(activityID)
+          } else {
+            await controller.pin(activityID)
+          }
+        }
+      } label: {
+        Label(
+          isShown ? "그만 띄우기" : "잠금 화면에 띄우기",
+          systemImage: isShown ? "iphone.slash" : "iphone.gen3.radiowaves.left.and.right")
+      }
+      .buttonStyle(.dearby(.mint, size: .small))
+    } else {
+      HStack(spacing: 10) {
+        Text("설정에서 라이브 액티비티를 켜 주세요")
+          .dearbyText(.caption)
+          .foregroundStyle(Color(.textSecondary))
+          .frame(maxWidth: .infinity, alignment: .leading)
+        Button("설정 열기") {
+          if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+        }
+        .buttonStyle(.dearby(.mint, size: .small))
+      }
+    }
+  }
+}
+
 private struct TodayTimetableCardView: View {
   let card: TodayTimetableCard
 
@@ -92,6 +131,7 @@ private struct TodayTimetableCardView: View {
       .accessibilityElement(children: .combine)
       if let current = card.current { line("지금", current) }
       if let next = card.next { line("다음", next) }
+      if card.state != "ENDED" { TodayLivePinRow(activityID: block.activityId) }
     }
     .padding(16)
     .dearbyCardSurface(cornerRadius: DearbyRadius.section)

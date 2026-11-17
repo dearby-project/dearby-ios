@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import Observation
 import os
 
 /// 잠금 화면 · 다이나믹 아일랜드의 진행 중 표시(계약 02 "잠금 화면의 진행 중 표시"): 홈의 오늘 카드와 같은 데이터
@@ -7,22 +8,81 @@ import os
 ///
 /// * 대상: 지금 진행 중인 활동, 없으면 가장 먼저 시작하는 활동 하나(같은 활동의 칸이 여럿이면 항목을 합친다)
 /// * 보이는 때: 첫 일정 시작 1시간 전부터 마지막 일정 끝까지. 앱이 그보다 일찍 열리면 시작을 예약한다(`request(…start:)`, iOS 26)
+/// * 사용자가 홈의 오늘 카드에서 `잠금 화면에 띄우기`를 누르면 1시간 전 규칙과 상관없이 그 활동을 바로 띄우고(`pin`), `그만 띄우기`로 끝낸다(`unpin`).
+///   누른 것은 그날(서울 날짜) 동안 기기에 기억한다: 띄운 활동은 대상이 아니어도 `sync`가 끝내지 않고, 끈 활동은 자동 시작이 그날 다시 띄우지 않는다
 /// * 끝: 마지막 일정이 끝난 것을 앱이 보면 "끝났어요"로 끝내고 10분 뒤 사라지게 한다. 대상이 바뀌거나 오늘 카드에서 빠지면(취소) 바로 끝낸다
 /// * 갱신은 앱이 앞에 있을 때만 한다(앱 시작 · 포그라운드 · 오늘 데이터를 새로 받음, 그리고 앱이 떠 있는 동안 다음 시점마다).
 ///   원격 푸시(APNs)로 고치거나 시작하는 것은 서버에 없어서 하지 않는다. 그 사이의 시점 변화는 위젯이 항목 시각으로 스스로 계산한다
+@Observable
 final class TodayLiveActivityController {
   static let shared = TodayLiveActivityController()
+
+  /// 지금 떠 있는 라이브 액티비티의 활동 id(홈의 단추가 `그만 띄우기`로 바뀐다)
+  private(set) var shownIDs: Set<String> = []
+  /// 시스템 설정에서 이 앱의 라이브 액티비티가 켜져 있는지. 꺼져 있으면 단추 대신 안내와 설정 열기를 보인다
+  private(set) var isEnabled = ActivityAuthorizationInfo().areActivitiesEnabled
 
   /// 첫 일정 시작보다 먼저 띄우는 시간
   static let lead: TimeInterval = 60 * 60
   /// 마지막 일정이 끝난 뒤 "끝났어요"를 보이는 시간
   static let finishedLinger: TimeInterval = 10 * 60
 
-  private var cards: [TodayTimetableCard] = []
-  private var timer: Task<Void, Never>?
-  private let log = Logger(subsystem: "io.wid.dearby", category: "live-activity")
+  @ObservationIgnored private var cards: [TodayTimetableCard] = []
+  @ObservationIgnored private var timer: Task<Void, Never>?
+  @ObservationIgnored private let log = Logger(
+    subsystem: "io.wid.dearby", category: "live-activity")
+  @ObservationIgnored private let defaults = UserDefaults.standard
 
-  private init() {}
+  private init() {
+    // 설정에서 켜고 끄는 것을 따라간다
+    Task { [weak self] in
+      for await enabled in ActivityAuthorizationInfo().activityEnablementUpdates {
+        self?.isEnabled = enabled
+      }
+    }
+  }
+
+  // MARK: 사용자가 누른 것(그날만 기억한다)
+
+  private struct Choices: Codable {
+    /// 서울 날짜. 다른 날이면 비운 것으로 본다
+    var day: String
+    var started: [String] = []
+    var stopped: [String] = []
+  }
+
+  private static let choicesKey = "todayLiveActivity.choices"
+
+  private var choices: Choices {
+    get {
+      let today = CalendarDay.today().isoDate
+      if let data = defaults.data(forKey: Self.choicesKey),
+        let saved = try? JSONDecoder().decode(Choices.self, from: data), saved.day == today
+      {
+        return saved
+      }
+      return Choices(day: today)
+    }
+    set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.choicesKey) }
+  }
+
+  /// 오늘 카드의 활동을 바로 띄운다(1시간 전 규칙과 상관없이). 끈 기록은 지운다
+  func pin(_ activityID: String) async {
+    var current = choices
+    current.stopped.removeAll { $0 == activityID }
+    if !current.started.contains(activityID) { current.started.append(activityID) }
+    choices = current
+    await sync(cards)
+  }
+
+  /// 띄운 것을 끈다. 그날 자동 시작이 다시 띄우지 않는다
+  func unpin(_ activityID: String) async {
+    var current = choices
+    current.started.removeAll { $0 == activityID }
+    if !current.stopped.contains(activityID) { current.stopped.append(activityID) }
+    choices = current
+    await sync(cards)
+  }
 
   /// 한 활동의 오늘
   struct Plan {
@@ -36,6 +96,8 @@ final class TodayLiveActivityController {
     let activityID: String
     let state: TodayActivityAttributes.ContentState
     let staleDate: Date?
+    /// 시작을 예약만 해 둔 것(아직 화면에 없다)
+    let isPending: Bool
   }
 
   private typealias LiveActivity = ActivityKit.Activity<TodayActivityAttributes>
@@ -46,18 +108,34 @@ final class TodayLiveActivityController {
     self.cards = cards
     timer?.cancel()
     timer = nil
+    isEnabled = ActivityAuthorizationInfo().areActivitiesEnabled
     let plans = Self.plans(from: cards)
-    let target = Self.target(in: plans, now: now)
+    let chosen = choices
+    // 자동 대상(끈 활동은 뺀다)과 사용자가 띄운 활동(끝나지 않은 것)
+    let target = Self.target(
+      in: plans.filter { !chosen.stopped.contains($0.attributes.activityID) }, now: now)
+    let pinned = plans.filter {
+      chosen.started.contains($0.attributes.activityID)
+        && $0.state.snapshot(at: now).phase != .ended
+    }
+    var wanted = pinned
+    if let target,
+      !wanted.contains(where: { $0.attributes.activityID == target.attributes.activityID })
+    {
+      wanted.insert(target, at: 0)
+    }
+    let wantedIDs = Set(wanted.map(\.attributes.activityID))
     let running = LiveActivity.activities.compactMap { activity -> Running? in
       switch activity.activityState {
       case .active, .stale, .pending:
         Running(
           id: activity.id, activityID: activity.attributes.activityID,
-          state: activity.content.state, staleDate: activity.content.staleDate)
+          state: activity.content.state, staleDate: activity.content.staleDate,
+          isPending: activity.activityState == .pending)
       default: nil
       }
     }
-    for activity in running where activity.activityID != target?.attributes.activityID {
+    for activity in running where !wantedIDs.contains(activity.activityID) {
       let plan = plans.first { $0.attributes.activityID == activity.activityID }
       if let plan, plan.state.snapshot(at: now).phase == .ended {
         // 끝났다: "끝났어요"로 끝내고 마지막 일정 끝에서 10분 뒤 사라지게 한다(이미 지났으면 바로)
@@ -72,22 +150,45 @@ final class TodayLiveActivityController {
         await Self.end(activity.id, content: nil, policy: .immediate)
       }
     }
-    guard let target else { return }
-    let staleDate = target.state.snapshot(at: now).nextChange
-    let content = Content(state: target.state, staleDate: staleDate)
-    let same = running.filter { $0.activityID == target.attributes.activityID }
-    if let existing = same.first {
-      // 같은 활동이 둘 떠 있으면(앞선 실행이 겹쳤을 때) 하나만 남긴다
-      for extra in same.dropFirst() {
-        await Self.end(extra.id, content: nil, policy: .immediate)
+    var nextChanges: [Date] = []
+    for plan in wanted {
+      let staleDate = plan.state.snapshot(at: now).nextChange
+      let content = Content(state: plan.state, staleDate: staleDate)
+      let isPinned = chosen.started.contains(plan.attributes.activityID)
+      var same = running.filter { $0.activityID == plan.attributes.activityID }
+      if isPinned, same.contains(where: \.isPending) {
+        // 1시간 전으로 예약해 둔 것은 지우고 지금 바로 띄운다
+        for pending in same where pending.isPending {
+          await Self.end(pending.id, content: nil, policy: .immediate)
+        }
+        same.removeAll(where: \.isPending)
       }
-      if existing.state != content.state || existing.staleDate != staleDate {
-        await Self.update(existing.id, content: content)
+      if let existing = same.first {
+        // 같은 활동이 둘 떠 있으면(앞선 실행이 겹쳤을 때) 하나만 남긴다
+        for extra in same.dropFirst() {
+          await Self.end(extra.id, content: nil, policy: .immediate)
+        }
+        if existing.state != content.state || existing.staleDate != staleDate {
+          await Self.update(existing.id, content: content)
+        }
+      } else {
+        start(plan, content: content, now: now, immediately: isPinned)
       }
-    } else {
-      start(target, content: content, now: now)
+      nextChanges += [staleDate, plan.state.end].compactMap { $0 }
     }
-    scheduleNextSync(after: [staleDate, target.state.end].compactMap { $0 }.min(), now: now)
+    refreshShown()
+    scheduleNextSync(after: nextChanges.min(), now: now)
+  }
+
+  /// 떠 있는 활동 id를 다시 읽는다(잠금 화면에서 사용자가 지운 것도 따라간다)
+  private func refreshShown() {
+    shownIDs = Set(
+      LiveActivity.activities.compactMap { activity in
+        switch activity.activityState {
+        case .active, .stale: activity.attributes.activityID
+        default: nil
+        }
+      })
   }
 
   private nonisolated static func end(
@@ -100,10 +201,11 @@ final class TodayLiveActivityController {
     await LiveActivity.activities.first { $0.id == id }?.update(content)
   }
 
-  private func start(_ plan: Plan, content: Content, now: Date) {
+  /// `immediately`: 사용자가 눌러 띄우는 것이라 1시간 전 규칙과 상관없이 바로 띄운다
+  private func start(_ plan: Plan, content: Content, now: Date, immediately: Bool = false) {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
     do {
-      if let first = plan.state.start, first.addingTimeInterval(-Self.lead) > now {
+      if !immediately, let first = plan.state.start, first.addingTimeInterval(-Self.lead) > now {
         // 1시간 전보다 일찍 열렸다: 그때 뜨도록 예약한다. 예약한 시작은 알림으로 한 번 알린다
         let next = plan.state.items.first
         _ = try LiveActivity.request(
