@@ -185,6 +185,7 @@ struct MatchQueueView: View {
       ForEach(item.reasons, id: \.self) { reason in
         Label(reason, systemImage: reason.hasSuffix(" 마감") ? "flag" : "sparkles")
           .dearbyText(.controlLabel)
+          .lineLimit(1)
           .foregroundStyle(Color(.mintForeground))
           .padding(.horizontal, 10)
           .padding(.vertical, 6)

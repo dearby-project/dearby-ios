@@ -802,3 +802,9 @@ LINE · WhatsApp이 요구하는 MIT 고지는 `Dearby/shared/assets/BootstrapIc
 * **찜 아이콘**: 활동 상세의 `찜`은 하트가 아니라 북마크(`bookmark`)입니다(대기열의 하트 = 관심 있어요와 뜻이 겹치지 않게). **QR 문구**: "이 QR을 찍은 사람이 내 명함을 받아요."
 * **라이브 액티비티**(`TodayLiveActivityController`): 자동 시작은 첫 일정 30분 전부터이고(예약 알림 `30분 뒤 시작해요`), 한 번에 8시간을 넘지 않게 8시간을 넘는 날은 뒤에 30분 이상 빈 시간이 오는 항목 끝에서 끊어 조각마다 띄웁니다(앞 조각이 끝난 빈 시간에는 내려 두고 다음 조각을 30분 전에 다시 띄움). 사용자가 내린 활동은 그날 다시 띄우지 않는 것은 그대로입니다.
 * **대기열 끝 화면**: 이번 묶음의 `liked` 항목을 "이번 묶음에서 관심 표시한 활동" 목록으로 보여 주고, 누르면 그 활동의 상세를 시트로 엽니다.
+
+## 관심 표시한 활동
+
+내 프로필 탭의 `내 명함` 줄 아래 `관심 표시한 활동` 줄(하트 아이콘)이 여는 화면입니다(`views/profile/LikedActivitiesView.swift`, 계약 02 "맞춤 대기열의 추천": 하트는 "관심 있어요" 한 뜻이고 다시 볼 곳을 둔다). 서버 `GET /v1/me/liked-activities?size=20&cursor=`(최근 관심 순, `nextCursor`를 그대로 돌려보내 이어 받음, 겹친 줄은 id로 거름)를 `LikedActivitiesStore`(`entities/queue`)가 받습니다. 한 줄은 발견 목록의 줄(`ActivityRow`, 모집이 끝난 활동도 남아 줄이 상태를 말함)이고 누르면 활동 상세, 줄을 왼쪽으로 밀면(또는 화면 읽기 동작 `관심 취소`) `DELETE /v1/me/recommendation-signals?activityId=&kind=LIKE`로 취소하며 실패하면 제자리에 되돌리고 토스트를 띄웁니다. 비었으면 "아직 관심 표시한 활동이 없어요"와 안내 한 줄, 받지 못하면 다시 시도 줄입니다. 가짜 상태: `DEARBY_FIXTURE_SCREEN=likedActivities`(+ `DEARBY_FIXTURE_LIKED=empty|fail`, 둘째 쪽까지 열 개).
+
+* 대기열의 이유 칩은 서버 이유가 근거형으로 길어져(최대 약 22자, 예: `관심 표시한 'Spring 백엔드 스터디'와 비슷해요`) 한 줄로 그리고(`lineLimit(1)`) 카드 폭을 넘는 칩은 가립니다. 가짜 데이터에 긴 이유를 넣어 확인했습니다.
