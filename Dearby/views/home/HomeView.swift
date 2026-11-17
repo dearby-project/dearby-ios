@@ -249,6 +249,7 @@ struct HomeView: View {
     -> some View
   {
     NavigationLink(value: ActivityDestination(item.activity)) { card() }
+      .buttonStyle(.dearbyPress)
       .navigationLinkIndicatorVisibility(.hidden)
       .listRowInsets(.dearbyRow)
       .listRowSeparator(.hidden)

@@ -118,10 +118,9 @@ struct MyProfileView: View {
             }
           }
           Section {
-            Picker("보기", selection: $tab) {
-              ForEach(ProfileTab.allCases, id: \.self) { Text($0.rawValue) }
+            DearbySegmentedControl(values: ProfileTab.allCases, selection: $tab) {
+              Text($0.rawValue)
             }
-            .pickerStyle(.segmented)
           }
           .listRowSeparator(.hidden)
           switch tab {

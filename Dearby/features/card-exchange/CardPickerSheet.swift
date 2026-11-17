@@ -56,7 +56,7 @@ struct CardPickerSheet: View {
             ProgressView().padding(.top, 40)
           }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dearbyPress)
         .padding(.horizontal, DearbyMetrics.screenHorizontal)
         .padding(.bottom, 24)
       }

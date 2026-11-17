@@ -155,7 +155,7 @@ struct AffiliationsView: View {
       } label: {
         DearbyAddRow(title: "소속 추가")
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.dearbyPress)
     }
   }
 
@@ -220,7 +220,7 @@ struct AffiliationsView: View {
       } label: {
         DearbyAddRow(title: "동아리 등록 요청")
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.dearbyPress)
     }
   }
 }

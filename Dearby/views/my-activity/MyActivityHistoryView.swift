@@ -155,7 +155,7 @@ private struct MyActivityTopDate: View {
             .accessibilityHidden(true)
         }
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.dearbyPress)
       .accessibilityLabel("날짜 고르기, \(day.text(.dated, today: today))")
       .popover(isPresented: $showsPicker) {
         DatePicker(

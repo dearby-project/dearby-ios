@@ -75,7 +75,7 @@ struct ClubRequestSheet: View {
           }
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dearbyPress)
         if school != nil {
           Button("대학 빼기", role: .destructive) { school = nil }
         }

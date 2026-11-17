@@ -64,6 +64,12 @@ struct MyActivityCardLayout<Trailing: View, Info: View>: View {
               Spacer(minLength: 0)
             }
             trailing
+            // 다른 화면(활동 상세 · 시간표)으로 가는 카드라는 신호
+            Image(systemName: "chevron.right")
+              .font(.system(size: 12, weight: .semibold))
+              .foregroundStyle(Color(.textSecondary))
+              .frame(height: 20)
+              .accessibilityHidden(true)
           }
           Text(title)
             .dearbyText(.innerTitle)

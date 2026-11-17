@@ -59,7 +59,7 @@ struct MyCardsView: View {
         }
       }
       // 줄의 누름 표시는 묶음의 다른 화면과 같게 `NavigationLink`의 기본 흐림이다
-      .buttonStyle(.plain)
+      .buttonStyle(.dearbyPress)
       .padding(.horizontal, DearbyMetrics.screenHorizontal)
       .padding(.bottom, 24)
     }

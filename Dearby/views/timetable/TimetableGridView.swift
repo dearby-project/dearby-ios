@@ -146,7 +146,7 @@ struct TimetableGridView: View {
         } label: {
           TimetableGridCell(item: item, isWide: placement.span > 1)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dearbyPress)
         .frame(
           width: CGFloat(placement.span) * columnWidth - gap,
           height: max(CGFloat(item.end.minutes - item.start.minutes) * perMinute - gap, 28)

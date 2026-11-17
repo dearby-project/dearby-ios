@@ -76,6 +76,9 @@ struct QueueActivityCard: View {
               .foregroundStyle(.white)
               .frame(width: 36, height: 36)
               .scrimChip(in: .circle)
+              // 눈에 보이는 원은 36이고 누르는 자리는 44까지 넓힌다
+              .frame(minWidth: 44, minHeight: 44)
+              .contentShape(.rect)
           }
           .accessibilityLabel("자세히")
         }

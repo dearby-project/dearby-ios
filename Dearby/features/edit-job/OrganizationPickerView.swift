@@ -31,7 +31,7 @@ struct OrganizationPickerView: View {
               } label: {
                 OrganizationResultRow(item: item, isSelected: model.isSelected(item))
               }
-              .buttonStyle(.plain)
+              .buttonStyle(.dearbyPress)
               .accessibilityAddTraits(model.isSelected(item) ? .isSelected : [])
             }
           }
@@ -58,7 +58,7 @@ struct OrganizationPickerView: View {
                 DearbyRadio(isSelected: model.isNamedSelected)
               }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.dearbyPress)
             .accessibilityAddTraits(model.isNamedSelected ? .isSelected : [])
           }
         }

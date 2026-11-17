@@ -20,7 +20,7 @@ struct ThemeModeView: View {
               DearbyRadio(isSelected: themeMode == mode)
             }
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.dearbyPress)
           .accessibilityAddTraits(themeMode == mode ? .isSelected : [])
         }
       }

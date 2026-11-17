@@ -145,26 +145,26 @@ struct ActivityTimetableView: View {
             .frame(minHeight: 44)
             .contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.dearbyPress)
         }
         if timetable.participant {
-          Picker("보기", selection: Binding(get: { mode }, set: { self.mode = $0 })) {
-            Text("내 일정").tag(Mode.mine)
-            Text("전체").tag(Mode.all)
-          }
-          .pickerStyle(.segmented)
+          DearbySegmentedControl(
+            values: [Mode.mine, Mode.all],
+            selection: Binding(get: { mode }, set: { self.mode = $0 })
+          ) { Text($0 == .mine ? "내 일정" : "전체") }
         }
         if mode == .all {
           HStack(spacing: 8) {
             if pages.count > 1 { pageChips(pages) }
             Spacer(minLength: 0)
             if gridGroup != nil {
-              Picker("모양", selection: Binding(get: { layout }, set: { self.layout = $0 })) {
-                Image(systemName: "square.grid.3x3").accessibilityLabel("격자").tag(Layout.grid)
-                Image(systemName: "list.bullet").accessibilityLabel("목록").tag(Layout.list)
+              DearbySegmentedControl(
+                values: [Layout.grid, Layout.list],
+                selection: Binding(get: { layout }, set: { self.layout = $0 }), fillsWidth: false
+              ) {
+                Image(systemName: $0 == .grid ? "square.grid.3x3" : "list.bullet")
+                  .accessibilityLabel($0 == .grid ? "격자" : "목록")
               }
-              .pickerStyle(.segmented)
-              .fixedSize()
             }
           }
         } else {
@@ -345,7 +345,7 @@ struct TimetableAllList: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.dearbyPress)
       if canPick, item.pickable {
         Button(item.picked ? "담음" : "담기") { setPicked(item, !item.picked) }
           .buttonStyle(.dearby(item.picked ? .primary : .mint, size: .small))
@@ -429,7 +429,7 @@ struct TimetableEntryRow: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dearbyPress)
         .accessibilityHint("전체 시간표의 그 시간으로 가요")
       } else if let item = entry.item {
         VStack(alignment: .leading, spacing: 3) {

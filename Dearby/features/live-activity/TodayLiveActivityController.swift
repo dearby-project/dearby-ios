@@ -7,8 +7,8 @@ import os
 /// (`GET /v1/timetables/me/today`)로 오늘 대상 활동 하나의 라이브 액티비티를 띄우고 고치고 끝낸다.
 ///
 /// * 대상: 지금 진행 중인 활동, 없으면 가장 먼저 시작하는 활동 하나(같은 활동의 칸이 여럿이면 항목을 합친다)
-/// * 보이는 때: 첫 일정 시작 1시간 전부터 마지막 일정 끝까지. 앱이 그보다 일찍 열리면 시작을 예약한다(`request(…start:)`, iOS 26)
-/// * 사용자가 홈의 오늘 카드에서 `잠금 화면에 띄우기`를 누르면 1시간 전 규칙과 상관없이 그 활동을 바로 띄우고(`pin`), `그만 띄우기`로 끝낸다(`unpin`).
+/// * 보이는 때: 첫 일정 시작 30분 전부터 마지막 일정 끝까지(2026-11-17 평가 반영: 8시간을 넘으면 30분 이상 빈 시간에서 끊어 다음 일정 30분 전에 다시 띄운다). 앱이 그보다 일찍 열리면 시작을 예약한다(`request(…start:)`, iOS 26)
+/// * 사용자가 홈의 오늘 카드에서 `잠금 화면에 띄우기`를 누르면 30분 전 규칙과 상관없이 그 활동을 바로 띄우고(`pin`), `그만 띄우기`로 끝낸다(`unpin`).
 ///   누른 것은 그날(서울 날짜) 동안 기기에 기억한다: 띄운 활동은 대상이 아니어도 `sync`가 끝내지 않고, 끈 활동은 자동 시작이 그날 다시 띄우지 않는다
 /// * 끝: 마지막 일정이 끝난 것을 앱이 보면 "끝났어요"로 끝내고 10분 뒤 사라지게 한다. 대상이 바뀌거나 오늘 카드에서 빠지면(취소) 바로 끝낸다
 /// * 갱신은 앱이 앞에 있을 때만 한다(앱 시작 · 포그라운드 · 오늘 데이터를 새로 받음, 그리고 앱이 떠 있는 동안 다음 시점마다).
@@ -23,7 +23,11 @@ final class TodayLiveActivityController {
   private(set) var isEnabled = ActivityAuthorizationInfo().areActivitiesEnabled
 
   /// 첫 일정 시작보다 먼저 띄우는 시간
-  static let lead: TimeInterval = 60 * 60
+  static let lead: TimeInterval = 30 * 60
+  /// 라이브 액티비티 하나가 보이는 길이의 한도(Apple HIG: 8시간을 넘지 않는 일에 맞다). 넘으면 30분 이상 빈 시간에서 끊어 다음 일정 30분 전에 다시 띄운다
+  static let maxSpan: TimeInterval = 8 * 60 * 60
+  /// 일정 사이가 이만큼 이상 비어야 끊을 수 있다
+  static let minGap: TimeInterval = 30 * 60
   /// 마지막 일정이 끝난 뒤 "끝났어요"를 보이는 시간
   static let finishedLinger: TimeInterval = 10 * 60
 
@@ -66,7 +70,7 @@ final class TodayLiveActivityController {
     set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.choicesKey) }
   }
 
-  /// 오늘 카드의 활동을 바로 띄운다(1시간 전 규칙과 상관없이). 끈 기록은 지운다
+  /// 오늘 카드의 활동을 바로 띄운다(30분 전 규칙과 상관없이). 끈 기록은 지운다
   func pin(_ activityID: String) async {
     var current = choices
     current.stopped.removeAll { $0 == activityID }
@@ -124,6 +128,9 @@ final class TodayLiveActivityController {
     {
       wanted.insert(target, at: 0)
     }
+    // 한 활동은 한 번에 조각 하나만(앞선 조각)
+    var seenIDs = Set<String>()
+    wanted = wanted.filter { seenIDs.insert($0.attributes.activityID).inserted }
     let wantedIDs = Set(wanted.map(\.attributes.activityID))
     let running = LiveActivity.activities.compactMap { activity -> Running? in
       switch activity.activityState {
@@ -157,11 +164,16 @@ final class TodayLiveActivityController {
       let isPinned = chosen.started.contains(plan.attributes.activityID)
       var same = running.filter { $0.activityID == plan.attributes.activityID }
       if isPinned, same.contains(where: \.isPending) {
-        // 1시간 전으로 예약해 둔 것은 지우고 지금 바로 띄운다
+        // 30분 전으로 예약해 둔 것은 지우고 지금 바로 띄운다
         for pending in same where pending.isPending {
           await Self.end(pending.id, content: nil, policy: .immediate)
         }
         same.removeAll(where: \.isPending)
+      }
+      if let existing = same.first, existing.state.start != plan.state.start {
+        // 앞 조각이 떠 있다(그 조각은 끝났고 이 조각은 아직): 빈 시간에는 내려 두고 이 조각을 30분 전에 다시 띄운다
+        for old in same { await Self.end(old.id, content: nil, policy: .immediate) }
+        same = []
       }
       if let existing = same.first {
         // 같은 활동이 둘 떠 있으면(앞선 실행이 겹쳤을 때) 하나만 남긴다
@@ -201,19 +213,19 @@ final class TodayLiveActivityController {
     await LiveActivity.activities.first { $0.id == id }?.update(content)
   }
 
-  /// `immediately`: 사용자가 눌러 띄우는 것이라 1시간 전 규칙과 상관없이 바로 띄운다
+  /// `immediately`: 사용자가 눌러 띄우는 것이라 30분 전 규칙과 상관없이 바로 띄운다
   private func start(_ plan: Plan, content: Content, now: Date, immediately: Bool = false) {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
     do {
       if !immediately, let first = plan.state.start, first.addingTimeInterval(-Self.lead) > now {
-        // 1시간 전보다 일찍 열렸다: 그때 뜨도록 예약한다. 예약한 시작은 알림으로 한 번 알린다
+        // 30분 전보다 일찍 열렸다: 그때 뜨도록 예약한다. 예약한 시작은 알림으로 한 번 알린다
         let next = plan.state.items.first
         _ = try LiveActivity.request(
           attributes: plan.attributes, content: content, pushType: nil, style: .standard,
           alertConfiguration: AlertConfiguration(
             title: LocalizedStringResource(stringLiteral: plan.attributes.activityName),
             body: LocalizedStringResource(
-              stringLiteral: ["1시간 뒤 시작해요", next?.displayTitle].compactMap { $0 }.joined(
+              stringLiteral: ["30분 뒤 시작해요", next?.displayTitle].compactMap { $0 }.joined(
                 separator: " · ")),
             sound: .default),
           start: first.addingTimeInterval(-Self.lead))
@@ -251,12 +263,38 @@ final class TodayLiveActivityController {
       }
       items[id, default: []] += Self.items(of: card.block)
     }
-    return order.compactMap { id in
-      guard let list = items[id], !list.isEmpty, let name = names[id] else { return nil }
-      return Plan(
-        attributes: TodayActivityAttributes(activityID: id, activityName: name),
-        state: .init(items: list))
+    return order.flatMap { id -> [Plan] in
+      guard let list = items[id], !list.isEmpty, let name = names[id] else { return [] }
+      // 8시간을 넘는 날은 30분 이상 빈 시간에서 끊어 조각마다 따로 띄운다
+      return Self.segments(of: list).map { segment in
+        Plan(
+          attributes: TodayActivityAttributes(activityID: id, activityName: name),
+          state: .init(items: segment))
+      }
     }
+  }
+
+  /// 한 활동의 하루를 8시간 이하 조각으로 나눈다: 8시간을 넘으면 그 안에서 뒤에 30분 이상 빈 시간이 오는 마지막 항목 끝에서 끊는다(빈 시간이 없으면 8시간 선에서)
+  static func segments(of items: [TodayActivityItem]) -> [[TodayActivityItem]] {
+    var result: [[TodayActivityItem]] = []
+    var rest = items.sorted { $0.start < $1.start }
+    while let first = rest.first {
+      var cut = rest.count
+      if let last = rest.last, last.end.timeIntervalSince(first.start) > maxSpan {
+        var best: Int?
+        for index in 0..<(rest.count - 1)
+        where rest[index].end.timeIntervalSince(first.start) <= maxSpan {
+          if rest[index + 1].start.timeIntervalSince(rest[index].end) >= minGap { best = index + 1 }
+        }
+        cut =
+          best
+          ?? max(
+            1, rest.firstIndex { $0.end.timeIntervalSince(first.start) > maxSpan } ?? rest.count)
+      }
+      result.append(Array(rest[..<cut]))
+      rest = Array(rest[cut...])
+    }
+    return result
   }
 
   /// 지금 진행 중인 활동, 없으면 가장 먼저 시작하는 활동. 모두 끝났으면 nil

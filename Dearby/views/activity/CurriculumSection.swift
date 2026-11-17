@@ -98,7 +98,7 @@ struct CurriculumSection: View {
       .frame(minHeight: 44)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.dearbyPress)
     .accessibilityValue(isOpen ? "펼침" : "접힘")
     if isOpen {
       let chapterSchedules = schedules.filter { scheduleIDs.contains($0.id) }
@@ -194,7 +194,7 @@ struct CurriculumSection: View {
       .padding(.leading, 24)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.dearbyPress)
     .accessibilityHint("과제를 열어요")
   }
 

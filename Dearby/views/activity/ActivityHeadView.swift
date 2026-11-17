@@ -92,8 +92,10 @@ struct ActivityHeadView: View {
           if let countdown = ActivityLabels.headCountdown(
             status: head.status, recruitment: head.recruitment, now: context.date)
           {
-            DearbyBadge(countdown.text)
-              .accessibilityLabel(countdown.spoken)
+            DearbyBadge(
+              DayCount.badge(countdown.text, what: head.status == .upcoming ? "시작" : "마감")
+            )
+            .accessibilityLabel(countdown.spoken)
           }
         }
         DearbyBadge(badge, kind: .muted)

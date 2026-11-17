@@ -70,7 +70,7 @@ struct ActivityRow: View {
         if let line {
           DearbyMetaLine(
             systemImage: "calendar", label: line.label, value: line.value ?? "",
-            accent: line.remaining)
+            accent: line.remaining.map { DayCount.limited($0) })
         }
         if ActivityLabels.showsPlace(with: line) {
           if let place = ActivityLabels.rowPlace(activity) {
