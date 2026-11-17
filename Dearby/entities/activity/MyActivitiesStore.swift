@@ -52,7 +52,7 @@ final class MyActivitiesStore {
     #if DEBUG
       if DebugFixtures.isOn {
         // `DEARBY_FIXTURE_MINE=home`: 홈의 지원 중 · 참가 중 카드를 보는 가짜 내 활동(`DebugHomeFixtures`)
-        if query == .home, DebugFixtures.value("MINE") == "home" {
+        if query == .home || query == .history, DebugFixtures.value("MINE") == "home" {
           items =
             DebugFixtures.decode(DebugFixtures.homeMyActivities, as: MyActivityPage.self).items
         }

@@ -165,6 +165,8 @@ private struct MyActivityTopDate: View {
         .labelsHidden()
         .environment(\.calendar, CalendarDay.seoul)
         .environment(\.timeZone, CalendarDay.seoul.timeZone)
+        // 말풍선은 내용이 폭을 정하는데 그래픽 달력은 스스로 폭을 주지 않아 한 열로 쪼그라든다(2026-11-17 시뮬레이터에서 재현). 폭을 직접 준다
+        .frame(width: 320)
         .padding(12)
         .presentationCompactAdaptation(.popover)
       }
