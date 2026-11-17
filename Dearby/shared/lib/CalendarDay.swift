@@ -93,7 +93,7 @@ nonisolated struct CalendarDay: Hashable, Sendable {
   }
 
   /// 일요일 0 ~ 토요일 6
-  private var weekdayIndex: Int {
+  var weekdayIndex: Int {
     let date = Self.seoul.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
     return (date.map { Self.seoul.component(.weekday, from: $0) } ?? 1) - 1
   }

@@ -12,6 +12,8 @@ struct ActivityTimelineSections: View {
   let timeline: ActivityTimeline
   /// 활동의 쉬는 날(따로 받는다. 받기 전이거나 못 받았으면 빈 목록)
   var holidays: [ActivityHoliday] = []
+  /// 과제 마감을 달력에 올린다(없으면 일정만)
+  var assignments: [ActivityAssignment] = []
   let today: CalendarDay
   let now: Date
   /// 캘린더 파일을 받지 못했을 때(상세가 토스트로 알린다)
@@ -58,6 +60,17 @@ struct ActivityTimelineSections: View {
     }
     if !rows.isEmpty {
       DearbyListCard(title: "일정") {
+        NavigationLink {
+          ActivityMonthCalendarView(
+            activityName: activity.name, schedules: timeline.schedules, assignments: assignments,
+            holidays: holidays)
+        } label: {
+          Label("달력으로 보기", systemImage: "calendar")
+            .dearbyText(.controlLabel)
+            .foregroundStyle(Color.accentColor)
+            .frame(minHeight: 44, alignment: .leading)
+        }
+        .navigationLinkIndicatorVisibility(.hidden)
         DearbyBadge("활동", kind: .mint)
         let firstRepeat = timeline.schedules.first { $0.repeat != nil }?.id
         ForEach(rows) { row in

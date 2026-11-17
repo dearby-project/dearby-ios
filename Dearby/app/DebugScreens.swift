@@ -10,6 +10,8 @@
     case bookmarkedActivities
     case profileEdit, settings
     case openActivities
+    /// 일정 달력(월 보기). 개발 부트캠프 일정 + 과제 마감 + 쉬는 날. `DEARBY_FIXTURE_TIMELINE=confirmed`가 바뀐 일정 · 보강을 포함한다
+    case scheduleCalendar
     /// 내 활동 참여 이력(`DEARBY_FIXTURE_MINE=home`이면 여러 상태의 행)
     case myActivityHistory
     /// 프로그램(시리즈) 화면: SW 마에스트로(이 시리즈와 관련된 활동이 있다)
@@ -240,6 +242,17 @@
       case .profileEdit: NavigationStack { ProfileEditView() }
       case .settings: NavigationStack { SettingsView() }
       case .activityTimeline: timelineSections
+      case .scheduleCalendar:
+        if let timeline = fixtureTimeline {
+          NavigationStack {
+            ActivityMonthCalendarView(
+              activityName: "개발 부트캠프 14기", schedules: timeline.schedules,
+              assignments: DebugFixtures.decode(
+                DebugFixtures.assignments, as: ActivityAssignmentList.self
+              ).items,
+              holidays: DebugFixtures.holidays(activityID: DebugFixtures.bootcampActivityID))
+          }
+        }
       case .calendarFeed: NavigationStack { CalendarSubscriptionView() }
       case .calendarFile:
         NavigationStack {
