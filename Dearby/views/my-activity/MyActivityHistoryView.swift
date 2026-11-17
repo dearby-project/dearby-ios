@@ -89,7 +89,6 @@ struct MyActivityHistoryView: View {
         }
         .accessibilityLabel("캘린더 구독")
       }
-      .sharedBackgroundVisibility(.hidden)
     }
     // 로그인 · 로그아웃 · 계정 바뀜에 맞춰 받는다. 상세에서 담기 · 빼기를 하고 돌아와도 다시 받는다
     .task(id: session.userID) { await store.load(using: session) }

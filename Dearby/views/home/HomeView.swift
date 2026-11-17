@@ -30,7 +30,6 @@ struct HomeView: View {
       content
         .background(Color(.screenBackground))
         .dearbyLeadingTitle("홈")
-        .dearbyTabBarInset()
         .dearbyDetailDestinations(zoomSource: zoomSource)
         .navigationDestination(for: MyActivityHistoryDestination.self) { _ in
           MyActivityHistoryView()
@@ -84,7 +83,6 @@ struct HomeView: View {
         )
         .badge(notifications.unreadCount)
       }
-      .sharedBackgroundVisibility(.hidden)
     }
   }
 
@@ -212,7 +210,7 @@ struct HomeView: View {
         Section {
           HomeSectionHeader(title: "지원 중", sub: "발표가 가까운 순")
           ForEach(applying) { item in
-            activityLink(item) { ApplyingActivityCard(item: item) }
+            activityLink(item) { MyActivityRow(item: item) }
           }
         }
       }
@@ -221,7 +219,7 @@ struct HomeView: View {
           HomeSectionHeader(title: "참가 중")
           ForEach(participating) { item in
             activityLink(item) {
-              ParticipatingActivityCard(item: item, tasks: tasks.tasks[item.activityId])
+              MyActivityRow(item: item, tasks: tasks.tasks[item.activityId])
             }
           }
         }
@@ -244,15 +242,12 @@ struct HomeView: View {
     }
   }
 
-  /// 카드를 누르면 활동 상세로(기본 push). 카드 면이 눌림 표시를 대신하므로 줄의 기본 강조는 두고 목록 줄 안의 화살표만 숨긴다
-  private func activityLink<Card: View>(_ item: MyActivity, @ViewBuilder card: () -> Card)
+  /// 행을 누르면 활동 상세로(기본 push). 줄의 기본 강조와 오른쪽 꺾쇠(누를 수 있음 신호, 계약 02)를 그대로 쓴다
+  private func activityLink<Row: View>(_ item: MyActivity, @ViewBuilder row: () -> Row)
     -> some View
   {
-    NavigationLink(value: ActivityDestination(item.activity)) { card() }
-      .buttonStyle(.dearbyPress)
-      .navigationLinkIndicatorVisibility(.hidden)
+    NavigationLink(value: ActivityDestination(item.activity)) { row() }
       .listRowInsets(.dearbyRow)
-      .listRowSeparator(.hidden)
   }
 
   /// 참가 중 카드(다섯 장까지)의 과제 줄을 받는다. 실패해도 카드는 다음 일정 줄로 그려진다

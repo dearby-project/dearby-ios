@@ -90,40 +90,60 @@ private struct TodayTimetableCardView: View {
 
   var body: some View {
     let block = card.block
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: 10) {
       NavigationLink(value: ActivityTimetableDestination(activityID: block.activityId)) {
-        MyActivityCardLayout(
-          program: mine?.activity.program, title: block.activityName, kindLabel: mine?.kindLabel,
-          isLive: card.isLive
-        ) {
-          if block.changed || block.makeup {
-            HStack(spacing: 6) { TimetableBlockBadges(block: block) }
-          } else if card.state == "ENDED" {
-            DearbyBadge("끝났어요", kind: .muted)
+        // 간결 행(시안 `row.cz`): 종류 → 썸네일 → 상태 → LIVE, 글 열은 조직 줄 → 활동 이름 → 오늘 시각 · 장소
+        if let program = mine?.activity.program {
+          ActivityRowFrame(
+            program: program, name: block.activityName,
+            glyph: mine.flatMap(MyActivityLabels.glyph).map {
+              DearbyStateGlyph(symbol: $0.kind.symbol, tint: $0.kind.tint, title: $0.title)
+            },
+            isLive: card.isLive
+          ) { info }
+        } else {
+          VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+              Text(block.activityName)
+                .dearbyText(.headline)
+                .foregroundStyle(Color(.textPrimary))
+              if card.isLive { DearbyLivePill() }
+            }
+            info
           }
-        } info: {
-          if let time = TimetableLabels.momentRange(block.from, block.to) {
-            CardInfoLine(systemImage: "clock", label: "오늘", value: time)
-          }
-          if let place = ActivityLabels.placeLine(block.place) {
-            CardInfoLine(systemImage: "mappin", label: "장소", value: place)
-          }
+          .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .contentShape(.rect)
       }
-      .buttonStyle(.dearbyPress)
       .navigationLinkIndicatorVisibility(.hidden)
       .accessibilityElement(children: .combine)
+      // 지금 · 다음 줄과 잠금 화면 단추는 글 열(왼쪽 76)에 맞춘다
       if card.current != nil || card.next != nil {
-        Rectangle().fill(Color(.divider)).frame(height: 0.5)
         VStack(alignment: .leading, spacing: 10) {
           if let current = card.current { line("지금", current) }
           if let next = card.next { line("다음", next) }
         }
+        .padding(.leading, 76)
       }
-      if card.state != "ENDED" { TodayLivePinRow(activityID: block.activityId) }
+      if card.state != "ENDED" {
+        TodayLivePinRow(activityID: block.activityId).padding(.leading, 76)
+      }
     }
-    .homeActivityCard()
+  }
+
+  @ViewBuilder
+  private var info: some View {
+    let block = card.block
+    if let time = TimetableLabels.momentRange(block.from, block.to) {
+      DearbyMetaLine(systemImage: "clock", label: "오늘", value: time)
+    }
+    if let place = ActivityLabels.placeLine(block.place) {
+      DearbyMetaLine(systemImage: "mappin", label: "장소", value: place)
+    }
+    if block.changed || block.makeup {
+      HStack(spacing: 6) { TimetableBlockBadges(block: block) }.padding(.top, 2)
+    } else if card.state == "ENDED" {
+      DearbyBadge("끝났어요", kind: .muted).padding(.top, 2)
+    }
   }
 
   @ViewBuilder

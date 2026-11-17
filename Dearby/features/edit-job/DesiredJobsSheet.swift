@@ -29,7 +29,6 @@ struct DesiredJobsSheet: View {
           }
           .disabled(model.isSaving)
         }
-        .sharedBackgroundVisibility(.hidden)
       }
     }
     // 시트가 떠 있는 동안에는 아래 화면의 알림이 뜨지 못하므로 시트에서 직접 알린다

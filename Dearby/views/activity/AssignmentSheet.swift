@@ -174,7 +174,6 @@ struct AssignmentSheet: View {
         ToolbarItem(placement: .cancellationAction) {
           Button(role: .close) { dismiss() }
         }
-        .sharedBackgroundVisibility(.hidden)
         if isOpen {
           ToolbarItem(placement: .confirmationAction) {
             Button {
@@ -184,7 +183,6 @@ struct AssignmentSheet: View {
             }
             .disabled(!canSend)
           }
-          .sharedBackgroundVisibility(.hidden)
         }
       }
       .confirmationDialog("낸 것을 거둘까요?", isPresented: $confirmsWithdraw, titleVisibility: .visible) {

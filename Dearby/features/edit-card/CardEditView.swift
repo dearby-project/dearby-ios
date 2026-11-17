@@ -98,7 +98,6 @@ struct CardEditView: View {
         }
         .disabled(isBusy)
       }
-      .sharedBackgroundVisibility(.hidden)
       ToolbarItem(placement: .confirmationAction) {
         Button {
           model.save(sections: sections, using: cards) { dismiss() }
@@ -107,7 +106,6 @@ struct CardEditView: View {
         }
         .disabled(!model.canSave || isBusy)
       }
-      .sharedBackgroundVisibility(.hidden)
     }
     .confirmationDialog(
       "수정한 내용을 저장하지 않고 닫을까요?", isPresented: $isConfirmingCancel, titleVisibility: .visible

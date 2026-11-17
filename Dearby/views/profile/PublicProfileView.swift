@@ -75,7 +75,6 @@ struct PublicProfileView: View {
           }
           .disabled(blocks.busyHandle != nil)
         }
-        .sharedBackgroundVisibility(.hidden)
       }
     }
     .blockConfirmation($blocking, reporting: $reporting, toast: $toast)
@@ -111,7 +110,6 @@ struct PublicProfileSheet: View {
             ToolbarItem(placement: .cancellationAction) {
               Button(role: .close) { dismiss() }
             }
-            .sharedBackgroundVisibility(.hidden)
           }
         }
     }

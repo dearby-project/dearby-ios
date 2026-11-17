@@ -151,7 +151,6 @@ private struct ProfileEditForm: View {
         }
         .disabled(isBusy)
       }
-      .sharedBackgroundVisibility(.hidden)
       ToolbarItem(placement: .confirmationAction) {
         Button {
           model.save(using: store) { dismiss() }
@@ -160,7 +159,6 @@ private struct ProfileEditForm: View {
         }
         .disabled(!canSave)
       }
-      .sharedBackgroundVisibility(.hidden)
     }
     .confirmationDialog(
       "수정한 내용을 저장하지 않고 닫을까요?", isPresented: $isConfirmingCancel, titleVisibility: .visible

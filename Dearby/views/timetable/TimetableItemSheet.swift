@@ -83,7 +83,6 @@ struct TimetableItemSheet: View {
         ToolbarItem(placement: .topBarTrailing) {
           Button(role: .close) { dismiss() }
         }
-        .sharedBackgroundVisibility(.hidden)
       }
       .safeAreaInset(edge: .bottom) {
         if item.pickable, canPick {

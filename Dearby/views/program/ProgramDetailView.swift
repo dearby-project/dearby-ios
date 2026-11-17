@@ -62,7 +62,6 @@ struct ProgramDetailView: View {
           Label("공유", systemImage: "square.and.arrow.up")
         }
       }
-      .sharedBackgroundVisibility(.hidden)
     }
     .dearbyToast($toast)
     .task { await loadIfNeeded() }

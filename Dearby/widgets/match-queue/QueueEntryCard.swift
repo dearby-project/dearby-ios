@@ -6,6 +6,7 @@ import SwiftUI
 struct QueueEntryCard: View {
   @Environment(MatchQueueModel.self) private var queue
   @Environment(SessionStore.self) private var session
+  @Environment(\.colorScheme) private var colorScheme
   @Environment(\.openLogin) private var openLogin
   /// 끝 화면의 닫기 단추 글: 홈에서 열면 "홈으로", 발견에서 열면 "닫기"
   var closeTitle = "홈으로"
@@ -77,11 +78,28 @@ struct QueueEntryCard: View {
     }
   }
 
-  /// 카드 면: 옅은 면(`Card`, 라이트 `#F4F6F6`)에 테두리 없음, 다크는 가는 테두리(`CardBorder`)
-  private var surface: some View {
+  /// 카드 면(웹 QueueCard · 시안 `.qc`): 라이트는 민트 그러데이션 #E3F3F2 → #F4F8F8, 다크는 카드 면 하나(가는 테두리로 경계)
+  @ViewBuilder private var surface: some View {
     let shape = RoundedRectangle(cornerRadius: DearbyRadius.card, style: .continuous)
-    return shape.fill(Color(.card)).overlay { shape.strokeBorder(Color(.cardBorder), lineWidth: 1) }
+    if colorScheme == .dark {
+      shape.fill(Color(.card))
+        .shadow(color: Color(.cardShadow), radius: 7, y: 2)
+        .overlay { shape.strokeBorder(Color(.cardBorder), lineWidth: 0.5) }
+    } else {
+      shape
+        .fill(
+          LinearGradient(
+            colors: [
+              Color(red: 0xE3 / 255, green: 0xF3 / 255, blue: 0xF2 / 255), Self.gradientEnd,
+            ],
+            startPoint: .topLeading, endPoint: .bottomTrailing)
+        )
+        .shadow(color: Color(.cardShadow), radius: 7, y: 2)
+        .overlay { shape.strokeBorder(Color(.cardBorder), lineWidth: 0.5) }
+    }
   }
+
+  private static let gradientEnd = Color(red: 0xF4 / 255, green: 0xF8 / 255, blue: 0xF8 / 255)
 
   /// 커버 더미: 34×44 세 장이 12씩 겹친다
   private var coverStack: some View {
