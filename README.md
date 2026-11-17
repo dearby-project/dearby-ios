@@ -161,7 +161,7 @@ Dearby/
 | QR 주소 만들기 · 읽기 | `exchangeUrl` · `exchangeCodeFromUrl` | `CardExchangeLink` |
 | 핸들 형식 검사와 안내 | `isHandleFormat` · `handleHint` | `HandleRule` |
 
-화면은 코어가 준 `label` · `value` · `remaining` · `spoken`(VoiceOver)을 받은 그대로 놓고 글자를 다시 만들지 않습니다. 남은 시간은 `ActivityRow`가 1분마다 다시 계산합니다. 맞춤 대기열 카드의 `마감 D-12` 같은 글은 예시 데이터에 적힌 글이라 코어를 거치지 않습니다.
+화면은 코어가 준 `label` · `value` · `remaining` · `spoken`(VoiceOver)을 받은 그대로 놓고 글자를 다시 만들지 않습니다. 남은 시간은 `ActivityRow`가 1분마다 다시 계산합니다. 맞춤 대기열 카드의 `마감 D-12`도 활동 머리 캡슐과 같은 `headCountdown`(코어 `discoverLine`)이 정합니다.
 
 ## 탭과 내비게이션
 
@@ -189,7 +189,7 @@ Dearby/
 * 행(`ActivityRow`): 왼쪽 열은 종류 라벨 → 64 썸네일이고 **썸네일의 세로 가운데를 글 열의 세로 가운데에 맞춥니다**(사용자 지시 2026-11-17. 정렬 기준 `VerticalAlignment.dearbyRowThumbnail`, 종류 라벨은 썸네일 위에 붙어 갑니다. 자리 표시 행 · 조직 화면의 프로그램 행도 같습니다). 글 열은 `조직 · 프로그램` → 활동 이름 → 모집 줄 → 장소 줄 → 구분 줄. 모집 줄은 날짜가 소제목에 있어 시각만 씁니다: `모집 17:00 마감`, 모집 예정은 `모집 10:00 시작`. 서버는 모르는 시각을 채우지 않지만 화면은 시각 없는 마감을 23:59로, 시각 없는 시작을 00:00으로 채워 보입니다(시안 ③ 표시 규칙, 웹과 같음). 장소 줄은 `place.short`(없으면 이름, 주소)이고, 장소를 덮어쓰는 구분 항목이 있으면 `캠퍼스별로 달라요`(묶음이 여럿이면 `캠퍼스·트랙별로 달라요`)입니다. 구분 줄은 묶음마다 하나(`이름 서울 · 광주`)입니다. 썸네일은 프로그램 로고 → 조직의 보여 줄 로고 → 브랜드 색(프로그램 → 조직 → 청록) 바탕에 조직 첫 글자 순입니다.
 * 내 활동 행(`MyActivityRow`, 시안 ①): 서버 `GET /v1/my-activities`의 응답 하나(`MyActivity`)로 그립니다. 왼쪽 열 끝에 상태 글리프 줄(원 글리프 + 이름: 찜 빈 원 회색 · 선발 중 반 찬 원 호박색 · 대기 중 고리와 점 청록 · 참여 중 꽉 찬 원 청록 · 끝남 꽉 찬 원 회색)을 둡니다. 선발 중의 이름은 앞서 승인 대기(앱 참여 신청이 `PENDING`), 모집 마감 전이면 `지원`, 아니면 `currentStageId` 일정의 제목, 없으면 `선발 중`입니다. 글 열은 다음 일정 줄(`next`: 굵은 라벨 `모집 시작` · `마감` · 일정 제목 · `활동 시작` · `종료` + 청록 값)과 장소 줄입니다. 값은 24시간이 넘게 남으면 서울 달력의 일수 차 `D-5`, 이하면 `4시간 19분 후`(1시간 미만 `35분 후`), 이미 시작한 일정은 `진행 중`입니다. 시각이 없는 마감 · 끝은 23:59, 시작 · 일정은 00:00으로 봅니다. 장소 줄은 서버 "표시 규칙"의 남은 묶음(장소를 덮어쓰는 묶음 가운데 아직 고르지 않았고 뒤 묶음에서 이미 덮어쓰지 않은 것)이 있으면 `캠퍼스별로 달라요`, 없으면 고른 구분으로 해석한 `resolved.place`입니다. 구분 줄은 아직 고르지 않은 묶음만 남깁니다. 맨 아래에 진행 트랙(`MyActivityTrack`, 시안 `trk`)이 있습니다: 칸 = 첫 칸(`지원`, 이벤트 프로그램은 `등록`) + 해석된 일정의 선발 일정 + 활동 일정(서버 순서)이고, 지난 칸은 청록 채움, 지금 칸은 청록 테두리, 남은 칸은 민트입니다. 선발 중은 모집 마감 전이면 첫 칸이 지금, 아니면 `currentStageId` 칸이 지금이고, 대기 중은 선발 칸까지 지났으며, 참여 중은 시작한 마지막 활동 칸이 지금입니다. 4칸까지 보이고(지금 칸을 끝으로 하는 창) 뒤에 남은 칸 수를 `+N`으로 씁니다. 찜 · 끝남 · 앱 참여 신청에는 없습니다. 모르는 열거 값은 `unknown`으로 받아 목록이 깨지지 않고, 모르는 `status`는 글리프 줄을 그리지 않습니다.
 * 행을 누르면 `NavigationLink(value: ActivityDestination(…, zooms: true))`로 상세에 가고 `matchedTransitionSource` + `.navigationTransition(.zoom)`(배포 대상 iOS 26)을 씁니다. 동작 줄이기는 시스템이 처리합니다. 줌 출발점이 있는 홈 행만 `zooms`를 켜고, 프로그램 · 조직 화면에서 여는 활동은 기본 push입니다.
-* 아직 없는 것: 맞춤 대기열 카드(#17) · 내 활동 행의 시간표 버튼 · LIVE · 넓은 화면 두 칸(#41) · `발견에서 모두 보기`(발견 탭이 아직 비어 있어서). 자리는 `List` 앞쪽 `Section`과 `ActivityRow`의 왼쪽 열입니다.
+* 아직 없는 것: 내 활동 행의 시간표 버튼 · LIVE · 넓은 화면 두 칸(#41) · `발견에서 모두 보기`(발견 탭이 아직 비어 있어서). 자리는 `List` 앞쪽 `Section`과 `ActivityRow`의 왼쪽 열입니다.
 
 ## 발견 탭
 
@@ -198,7 +198,7 @@ Dearby/
 | 순서 | 묶음 | 요청 |
 | --- | --- | --- |
 | 맨 위 | 검색(`.searchable`, "활동, 조직 검색") | 활동 `GET /v1/activities?q=` · 시리즈 `GET /v1/programs?q=` · 조직 `GET /v1/organizations?q=`(입력이 0.3초 멈춘 뒤, 묶음마다 20개) |
-| 1 | 맞춤 대기열 카드(로그인한 회원만) | 홈과 같은 카드와 예시 데이터(서버 API 없음) |
+| 1 | 맞춤 대기열 카드(로그인한 회원만, 비로그인은 카드 없음) | 홈과 같은 카드와 같은 서버 대기열([맞춤 대기열](#맞춤-대기열)) |
 | 2 | 분야로 찾기(칩) | `GET /v1/fields?recruiting=true`. 고르면 아래 두 묶음이 `fieldId`로 바뀌고 다시 누르면 푼다 |
 | 3 | 곧 모집해요(시작이 가까운 순). 분야를 고른 동안은 `{분야} 활동`(모집 중, 모집 예정 순) | `GET /v1/discover/activities?recruitmentStatus=UPCOMING`(분야: `?fieldId=`) |
 | 4 | 조직(`활동 n개`) | `GET /v1/discover/organizations?fieldId=` |
@@ -208,7 +208,7 @@ Dearby/
 * 모집 예정인 줄에는 `열리면 알림` 단추가 붙습니다(걸면 `알림 받는 중`, 다시 누르면 취소). 걸기 `PUT /v1/recruitment-alerts/{id}`, 풀기 `DELETE`. 로그아웃 상태면 로그인 시트를 거쳐 이어서 겁니다. 활동 상세는 모집 예정이면 행동 줄에서 담기 칸 뒤에 `열리면 알림` 칸을 나란히 둡니다(같은 부품 `DearbyActionTile`, 모서리 16, 폭을 똑같이 나눈다. 걸면 담긴 칸과 같은 민트 면에 채운 종과 `알림 받는 중`. 상태는 `GET /v1/recruitment-alerts/{id}`로 읽는다). 가짜 상태에서는 `DEARBY_FIXTURE_SCREEN=activityUpcoming`(+ `DEARBY_FIXTURE_ALERT=on`) · `activityOpen`으로 상세를 띄웁니다.
 * 묶음마다 처음 다섯 줄만 보이고 `모두 보기`로 그 자리에서 폅니다(웹과 같다). 편 뒤에는 목록 끝에서 `cursor`로 이어 받고 겹친 줄은 id로 거릅니다.
 * 보여 줄 것이 없는 묶음은 그리지 않습니다. 분야 · 줄 · 조직이 모두 없으면 `아직 모집 중이거나 모집 예정인 활동이 없어요` 한 줄, 줄을 받지 못하면 `활동을 불러오지 못했어요`와 다시 시도, 검색 결과가 없으면 `‘검색어’에 맞는 활동이나 조직이 없어요`입니다.
-* 지금 모집 중인 활동의 목록은 홈에만 있습니다: 홈의 `지원할 수 있는 활동`은 `GET /v1/discover/activities?recruitmentStatus=OPEN&size=5`의 다섯 줄이고 더 있으면 `모두 보기`가 전체 목록(`OpenActivitiesView`)을 엽니다. 홈의 `모집 예정인 활동` 묶음은 발견의 `곧 모집해요`와 겹쳐 뺐습니다. 맞춤 대기열 카드는 홈에서는 내 활동이 하나도 없을 때(로그아웃 포함)만 보입니다.
+* 지금 모집 중인 활동의 목록은 홈에만 있습니다: 홈의 `지원할 수 있는 활동`은 `GET /v1/discover/activities?recruitmentStatus=OPEN&size=5`의 다섯 줄이고 더 있으면 `모두 보기`가 전체 목록(`OpenActivitiesView`)을 엽니다. 홈의 `모집 예정인 활동` 묶음은 발견의 `곧 모집해요`와 겹쳐 뺐습니다. 맞춤 대기열 카드는 홈에서는 로그인했고 내 활동이 하나도 없을 때만 보입니다.
 * 가짜 상태(`DEARBY_FIXTURES=1`)에서 `DEARBY_FIXTURE_TAB=discover`, `DEARBY_FIXTURE_FIELD=1`(분야 하나를 고름), `DEARBY_FIXTURE_SEARCH=<검색어>`, `DEARBY_FIXTURE_EXPAND=1`, `DEARBY_FIXTURE_DISCOVER=empty`, `DEARBY_FIXTURE_SCREEN=openActivities`를 줄 수 있습니다.
 * 운영 서버의 실제 응답(발견 목록 OPEN · UPCOMING, 분야, 조직)을 Release 빌드가 그대로 읽어 그리는 것을 시뮬레이터에서 비로그인으로 확인했습니다(2026-11-16). 검색 세 주소는 응답의 칸을 모델과 견줘 보았고 화면으로는 가짜 데이터로만 확인했습니다.
 
@@ -756,3 +756,15 @@ LINE · WhatsApp이 요구하는 MIT 고지는 `Dearby/shared/assets/BootstrapIc
 * `response_type=code`도 함께 보내는데(`OAuthAuthorization` 공통 모양) GitHub가 모르는 칸을 무시한다고 보고 확인 전입니다. 돌아온 주소의 `iss`는 있을 때만 `https://github.com`과 견줍니다.
 * 서버 코드가 문서보다 넓은 곳: 저장소 목록의 `createdAt`은 코드에서 null일 수 있어(문서는 늘 있다고 적음) 앱은 선택 칸으로 읽습니다(지금은 쓰지 않음). 서버 `origin/main`에는 관련 앱 `iconUploadId`(아이콘 바꾸기, #130)가 더 있지만 이 작업 폴더가 읽은 서버 체크아웃에는 없고, 앱은 쓰지 않습니다.
 * 아직 없는 것: 작업 기간 제안(웹은 가져온 저장소의 만든 날 · App Store 첫 출시일로 제안하지만 시안에 없고 웹에서도 사용자 확정 전), App Store Connect · Play Console에서 앱 불러오기(웹 전용), 아이콘 직접 올리기, 프로젝트 순서 바꾸기(서버 API 없음), 다른 사람 프로필에 프로젝트 보이기(서버가 명함 도메인 뒤로 미룸), GitHub 연결 끊기.
+
+## 맞춤 대기열
+
+서버 `GET /v1/discover/queue`(서버 recommendation.md)를 받아 그립니다. 예시 데이터(`QueueSamples`)와 `Queue/` 에셋은 없앴고 Debug 가짜 데이터(`shared/api/DebugQueueFixtures.swift`)만 남았습니다.
+
+* 상태는 앱에 하나인 `MatchQueueModel`(`entities/queue`)이고 `DearbyApp`이 환경으로 줍니다. 진입 카드(`QueueEntryCard`, 홈 · 발견)가 받고(5분 안이면 다시 받지 않음), 전체 화면 커버는 `RootView`에 하나 있습니다. 로그인한 회원에게만 카드가 보이고 계정이 바뀌면 비웁니다. 홈의 카드는 내 활동이 하나도 없을 때만, 발견은 늘 맨 위입니다.
+* 카드 하나가 활동 하나입니다(`QueueItem`: `activity` · `program` · `fields` · `reasons` · `liked` · `seen`). 이유 칩은 `reasons`를 받은 그대로(`… 마감`은 깃발, 나머지는 반짝이)이고 카드의 칩은 활동 기간 · 장소 · 이유에 없는 분야입니다.
+* 이어 보기는 `seen == false`인 첫 카드부터이고, 모두 봤으면 끝 화면, 오늘 아직 아무 반응도 없고 이번에 처음이면 진입 화면입니다. 위쪽 `3 / 7`은 지금 카드의 자리 / 전체입니다(서버의 `seen + 1`과 같은 곳에서 시작하지만 위로 되돌아가면 그 카드의 자리를 보입니다).
+* 카드는 세로 9:16이고 한 장씩 위아래로 넘깁니다: 세로 페이징 `ScrollView`(`scrollTargetBehavior(.paging)` + `scrollPosition(id:)`)이고 마지막 카드 아래 한 쪽이 끝 화면입니다. 쓸기와 `건너뛰기`가 같은 스크롤이고 자동으로 넘기지 않습니다. 동작 줄이기면 움직임 없이 바꿉니다. 넘김이 멈춘 뒤(`onScrollPhaseChange` `.idle`) 앞으로 넘어갔으면 떠난 카드에 3초 안이면 `SKIP_EARLY`, 아니면 `COMPLETE`를 남깁니다. 뒤 카드가 살짝 비치던 그림은 페이징과 맞지 않아 뺐습니다.
+* 신호: `POST /v1/me/recommendation-signals`를 순서대로 보냅니다(앞 요청이 끝나면 다음). 관심 없어요 · 지원 자격이 안 돼요 · 이 프로그램 숨기기(같은 시리즈 카드도 함께 빠짐)는 다음 카드로 넘긴 뒤 묶음에서 빼고 전체 · 본 수가 줄어듭니다. 분야 덜 보기는 ⋯ 메뉴에 그 카드의 분야마다 한 줄(`tagId`를 보냄)이고 카드는 남습니다. 단추 이름은 `관심 있어요`(하트, 채워져 있으면 눌러 취소하는 `DELETE …?kind=LIKE`, 넘기지 않음)로 바꿨습니다(계약: 하트는 팔로우와 별개). 두 번 누르기는 관심 남기기만입니다. 카드나 ⓘ는 `OPEN_DETAIL` 뒤 프로그램 화면(`ProgramDetailView`)을 시트로 엽니다(모집 중 행은 시트 안에서 활동 상세로 이어집니다). 실패하면 관심은 하트를 되돌리고 토스트, 카드 빼기는 서버 묶음을 다시 받습니다.
+* 끝 화면의 `더 받기`는 `POST /v1/discover/queue/refill`이고 늘 누를 수 있습니다. 응답에 `seen < totalCount`면 본 것으로 세지 않은 첫 카드로 가고, 아니면 `오늘 더 고를 활동이 없어요`입니다. 받지 못하면 `다시 받기`. 닫기 단추는 홈에서 열면 `홈으로`, 발견에서 열면 `닫기`입니다.
+* 가짜 상태: `DEARBY_FIXTURES=1`에 `DEARBY_FIXTURE_QUEUE=seen3`(앞 세 장을 본 모습) · `empty` · `fail` · `none`(다음 묶음이 늘 그대로), `DEARBY_FIXTURE_QUEUEFAIL=1`(신호 실패). 신호는 서버로 나가지 않고 `[queue-signal]` 줄을 로그에 남깁니다. 다음 묶음은 처음엔 새 카드 셋, 그다음엔 앞 카드 셋을 `seen: false`로 뒤에 다시 넣습니다.

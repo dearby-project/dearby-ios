@@ -16,6 +16,8 @@ struct DearbyApp: App {
   @State private var blocks = BlocksStore()
   /// 오늘 걸친 내 시간표 칸(홈의 오늘 카드와 잠금 화면의 진행 중 표시가 함께 쓴다)
   @State private var today = TodayTimetableStore()
+  /// 오늘의 맞춤 대기열(홈 · 발견의 진입 카드와 전체 화면 커버가 함께 쓴다)
+  @State private var queue = MatchQueueModel()
   @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
   init() {
@@ -63,6 +65,7 @@ struct DearbyApp: App {
         .environment(notifications)
         .environment(blocks)
         .environment(today)
+        .environment(queue)
         .onOpenURL { url in
           // Google SDK가 돌려받는 주소는 SDK가 처리하고 나머지만 라우터로 보낸다
           if !GIDSignIn.sharedInstance.handle(url) { router.open(url) }

@@ -1,10 +1,12 @@
 import SwiftUI
 
 /// 맞춤 대기열 진입 화면(시안 ㉒-0): 오늘의 카드가 아래에서 올라와 겹쳐 쌓인다. 아래 카드부터 차례로 올라오고,
-/// 위로 갈수록 14씩 올라가고 4.5%씩 작아지며 번갈아 기운다. `programs`는 위에 놓일 카드부터(지금 볼 카드가 맨 위)다.
+/// 위로 갈수록 14씩 올라가고 4.5%씩 작아지며 번갈아 기운다. `items`는 위에 놓일 카드부터(지금 볼 카드가 맨 위)다.
 /// 쌓이는 움직임은 `isStacked`가 켜질 때 일어난다(동작 줄이기면 움직임 없이 처음부터 쌓인 모습이다)
 struct QueueIntroView: View {
-  let programs: [QueueProgram]
+  let items: [QueueItem]
+  /// 서버가 프로필과 기록을 썼는지(아니면 마감이 가까운 순)
+  let isPersonalized: Bool
   let isStacked: Bool
   let onStart: () -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -17,17 +19,17 @@ struct QueueIntroView: View {
     VStack(spacing: 34) {
       Spacer(minLength: 0)
       ZStack(alignment: .bottom) {
-        ForEach(Array(programs.enumerated().reversed()), id: \.element.id) { n, program in
-          card(program, n: n)
+        ForEach(Array(stack.enumerated().reversed()), id: \.element.id) { n, item in
+          card(item, n: n)
         }
       }
       .frame(width: 220, height: 300)
       .accessibilityHidden(true)
       VStack(spacing: 6) {
-        Text("오늘 프로그램 \(programs.count)개를 골랐어요")
+        Text("오늘 활동 \(items.count)개를 골랐어요")
           .dearbyText(.section)
           .foregroundStyle(Color(.textPrimary))
-        Text("관심사와 팔로우를 바탕으로")
+        Text(isPersonalized ? "프로필과 활동 기록을 바탕으로" : "마감이 가까운 순으로")
           .dearbyText(.caption)
           .foregroundStyle(Color(.textSecondary))
       }
@@ -38,12 +40,15 @@ struct QueueIntroView: View {
     .frame(maxWidth: .infinity)
   }
 
+  /// 쌓이는 카드는 일곱 장까지
+  private var stack: [QueueItem] { Array(items.prefix(7)) }
+
   private var shown: Bool { isStacked || reduceMotion }
 
-  private func card(_ program: QueueProgram, n: Int) -> some View {
+  private func card(_ item: QueueItem, n: Int) -> some View {
     let delay =
-      Double(programs.count - 1 - n) * Self.staggerTotal / Double(max(programs.count - 1, 1))
-    return QueueCoverTile(program: program, logoSize: 64)
+      Double(stack.count - 1 - n) * Self.staggerTotal / Double(max(stack.count - 1, 1))
+    return QueueCoverTile(program: item.program, logoSize: 64)
       .frame(width: 220, height: 260)
       .clipShape(RoundedRectangle(cornerRadius: DearbyRadius.card, style: .continuous))
       .shadow(color: .black.opacity(0.16), radius: 14, y: 10)
