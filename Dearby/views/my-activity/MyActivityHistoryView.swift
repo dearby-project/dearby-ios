@@ -54,6 +54,8 @@ struct MyActivityHistoryView: View {
       }
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
+      // 떠 있는 `캘린더 연동`이 마지막 행을 가리지 않게 끝에 여백을 둔다
+      .contentMargins(.bottom, 80, for: .scrollContent)
       .safeAreaInset(edge: .top, spacing: 0) {
         if let day = topDay(in: groups) {
           MyActivityTopDate(
@@ -79,16 +81,23 @@ struct MyActivityHistoryView: View {
     .background(Color(.screenBackground))
     .dearbyLeadingTitle("내 활동")
     .toolbarVisibility(.hidden, for: .tabBar)
-    // 캘린더 구독(계약 "캘린더로 내보내기"): 담은 활동이 캘린더 앱에 들어가는 주소
-    .toolbar {
-      ToolbarItem(placement: .topBarTrailing) {
-        NavigationLink {
-          CalendarSubscriptionView()
-        } label: {
-          Image(systemName: "calendar.badge.plus")
-        }
-        .accessibilityLabel("캘린더 구독")
+    // 캘린더 구독(계약 "캘린더로 내보내기"): 담은 활동이 캘린더 앱에 들어가는 주소. 시안 `fab`처럼 오른쪽 아래에 떠 있는 청록 알약이다
+    .overlay(alignment: .bottomTrailing) {
+      NavigationLink {
+        CalendarSubscriptionView()
+      } label: {
+        Label("캘린더 연동", systemImage: "calendar.badge.plus")
+          .font(.dearby(.controlLabel))
+          .foregroundStyle(.white)
+          .padding(.leading, 16)
+          .padding(.trailing, 20)
+          .frame(height: 52)
+          .background(Color(.tealFill), in: .capsule)
+          .shadow(color: Color(.tealFill).opacity(0.32), radius: 12, y: 8)
       }
+      .buttonStyle(.dearbyPress(cornerRadius: 26))
+      .padding(.trailing, 20)
+      .padding(.bottom, 16)
     }
     // 로그인 · 로그아웃 · 계정 바뀜에 맞춰 받는다. 상세에서 담기 · 빼기를 하고 돌아와도 다시 받는다
     .task(id: session.userID) { await store.load(using: session) }

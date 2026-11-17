@@ -235,14 +235,19 @@ private struct TimetableGridCell: View {
         }
         .padding(8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(item.picked ? .mintSolid : .card), in: shape)
+        // 넘치는 글은 칸에서 자르고, 면의 그림자(시안 세션 카드 `0 2 14`)는 자르지 않는다
+        .clipShape(shape)
+        .background {
+          shape
+            .fill(Color(item.picked ? .mintSolid : .card))
+            .shadow(color: Color(.cardShadow), radius: 7, y: 2)
+        }
         .overlay {
           shape.strokeBorder(
-            item.picked ? Color(.tealFill) : Color(.divider), lineWidth: item.picked ? 1.5 : 1)
+            item.picked ? Color(.tealFill) : Color(.cardBorder), lineWidth: item.picked ? 1.5 : 0.5)
         }
       }
     }
-    .clipShape(shape)
     .contentShape(shape)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(spoken)
