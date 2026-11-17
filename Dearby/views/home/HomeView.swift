@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// 홈 탭의 루트(시안 ① ②, 계약 02 "홈의 오늘과 내 활동"): 큰 제목 `홈` 아래 "내 활동"(로그인 필요, 서버 상태 순),
-/// "지원할 수 있는 활동"(계약의 "지금 모집 중": 마감이 가까운 순 다섯 줄과 모두 보기) 묶음을 이 순서로 늘 제목과 함께 보인다.
+/// 홈 탭의 루트(시안 14 "홈의 내 활동", 계약 02 "홈의 오늘과 내 활동"): 큰 제목 `홈` 아래 오늘(빠른 단추 `오늘 시간표` · 오늘 카드) · `내 활동 ›`(참여 이력으로) ·
+/// 지원 중(선발 중, 발표가 가까운 순) · 참가 중 카드(활동마다 그림자 카드), 이어서 "지원할 수 있는 활동"(계약의 "지금 모집 중": 마감이 가까운 순 다섯 줄과 모두 보기) 묶음이다.
+/// 맞춤 대기열 카드는 로그아웃 상태(로그인 안내)이거나 오늘 · 지원 중 · 참가 중이 모두 비었을 때만 보인다.
 /// 모집 예정인 활동은 발견 탭의 "곧 모집해요"에 있다. 지원할 수 있는 활동은 웹 홈처럼 마감 날짜 소제목(서울 날짜)으로 묶고 줄에는 마감 시각을 쓴다(`모집 17:00 마감`). 아래로 당겨 둘을 다시 받는다.
 /// 공개 목록의 행을 누르면 활동 상세로 줌 전환으로 간다(내 활동 행은 같은 활동이 공개 목록에도 있을 수 있어 기본 push).
 ///
@@ -10,13 +11,14 @@ import SwiftUI
 /// 맞춤 대기열 카드(시안 ① ②)는 내 활동이 하나도 없을 때만 이 목록 위쪽에 보인다(제자리는 발견 맨 위)
 struct HomeView: View {
   @Environment(SessionStore.self) private var session
-  @Environment(\.openLogin) private var openLogin
   @Environment(\.scenePhase) private var scenePhase
   @Environment(NotificationsStore.self) private var notifications
   @State private var push = PushCenter.shared
   /// 지금 모집 중인 줄(프로그램마다 대표 회차 하나). 홈은 처음 다섯 줄만 받고 나머지는 "모두 보기"의 전체 목록이 받는다
   @State private var open = DiscoverFeedStore(recruitmentStatus: .open, pageSize: Self.openPreview)
   @State private var mine = MyActivitiesStore()
+  /// 참가 중 카드의 과제 줄("3주차 과제 4개 중 1개를 냈어요")
+  @State private var tasks = MyActivityTasksStore()
   /// 오늘 걸친 내 시간표 칸(없으면 오늘 카드와 "오늘 시간표" 단추가 없다). 앱에 하나이고 잠금 화면의 진행 중 표시와 함께 쓴다
   @Environment(TodayTimetableStore.self) private var today
   @State private var showsMyTimetable = false
@@ -47,6 +49,7 @@ struct HomeView: View {
           async let todayCards: Void = today.load(using: session)
           await mine.load(using: session)
           await todayCards
+          await loadTasks()
         }
         // 종 배지: 홈이 보일 때, 앱이 앞으로 올 때, 앱이 앞에 있는 동안 알림이 올 때 다시 센다
         .task(id: session.userID) { await notifications.refreshUnreadCount(using: session) }
@@ -83,7 +86,7 @@ struct HomeView: View {
     }
   }
 
-  /// 맞춤 대기열 카드(시안 ① ②). 로그인한 회원에게만 보인다
+  /// 맞춤 대기열 카드(시안 ① ②). 로그아웃이면 로그인 안내이고 누르면 로그인 시트가 열린다
   private var queueEntry: some View {
     Section {
       QueueEntryCard()
@@ -95,15 +98,13 @@ struct HomeView: View {
   private var content: some View {
     List {
       Group {
-        // 오늘(계약 02 "홈의 오늘과 내 활동"): 오늘 걸친 시간표 칸이 있을 때만 빠른 단추 `오늘 시간표`와 카드. QR 교환은 QR 탭이 맡는다
-        if !today.cards.isEmpty {
-          TodayTimetableSection(cards: today.cards) { showsMyTimetable = true }
-        }
-        // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 로그인했고 내 활동이 하나도 없을 때만 함께 보인다
-        if session.userID != nil && mine.status == .loaded && mine.items.isEmpty {
+        if session.userID == nil {
+          // 로그인 안내는 대기열 카드가 맡는다(시안 ②)
           queueEntry
+          mySignedOut
+        } else {
+          signedInSections
         }
-        mySections
         openSections(today: CalendarDay.today())
       }
       // 줄의 면도 화면 바탕색이다(시스템 기본은 다크에서 순검정이라 바탕과 어긋난다)
@@ -163,44 +164,98 @@ struct HomeView: View {
     }
   }
 
-  /// 내 활동: 로그아웃이면 빈 표시(로그인 안내는 맞춤 대기열 카드가 맡는다), 아니면 받은 상태대로이고 제목을 누르면 참여 이력(⑧-0)으로 간다. 서버가 정한 순서(참여 중 → 대기 중 → 선발 중 → 찜 → 끝남)를 그대로 쓴다
+  // MARK: 내 활동(시안 14)
+
+  /// 참가 중 카드 목록(오늘 카드에 나오는 활동은 뺀다). 지원 중 · 참가 중은 다섯 장까지 보인다
+  private var applying: [MyActivity] { Array(MyActivityCardLabels.applying(mine.items).prefix(5)) }
+  private var participating: [MyActivity] {
+    Array(
+      MyActivityCardLabels.participating(
+        mine.items, todayIDs: Set(today.cards.map(\.block.activityId))
+      ).prefix(5))
+  }
+
+  /// 로그아웃: 빈 표시(로그인 안내는 맞춤 대기열 카드가 맡는다)
   @ViewBuilder
-  private var mySections: some View {
+  private var mySignedOut: some View {
+    DearbySectionTitleRow(title: "내 활동")
+    Section { DearbyEmptyLine(text: "아직 참여 중인 활동이 없어요", systemImage: Self.myIcon) }
+  }
+
+  /// 로그인: 오늘 → 대기열 카드(모두 비었을 때만) → `내 활동 ›` → 지원 중 → 참가 중. 서버가 준 순서(상태 순)가 아니라 카드마다 다음 일정 순으로 다시 정렬한다
+  @ViewBuilder
+  private var signedInSections: some View {
     let title = "내 활동"
-    if session.userID == nil {
-      DearbySectionTitleRow(title: title)
-      Section { DearbyEmptyLine(text: "아직 참여 중인 활동이 없어요", systemImage: Self.myIcon) }
-    } else {
-      switch mine.status {
-      case .loaded where mine.items.isEmpty:
-        DearbySectionLinkRow(title: title, value: MyActivityHistoryDestination())
+    let applying = applying
+    let participating = participating
+    let hasCards = !today.cards.isEmpty || !applying.isEmpty || !participating.isEmpty
+    // 오늘 카드가 하나도 없을 때(받는 중 포함)는 빠른 단추도 오늘 카드도 없다
+    if !today.cards.isEmpty {
+      TodayTimetableSection(
+        cards: today.cards,
+        kindLine: { id in mine.items.first { $0.activityId == id }?.kindHostLine },
+        openMyTimetable: { showsMyTimetable = true })
+    }
+    // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 오늘 · 지원 중 · 참가 중이 모두 비었을 때만 함께 보인다
+    if mine.status == .loaded && today.isLoaded(for: session.userID) && !hasCards {
+      queueEntry
+    }
+    DearbySectionLinkRow(title: title, value: MyActivityHistoryDestination())
+    switch mine.status {
+    case .loaded:
+      if !hasCards {
         Section { DearbyEmptyLine(text: "아직 참여 중인 활동이 없어요", systemImage: Self.myIcon) }
-      case .loaded:
-        DearbySectionLinkRow(title: title, value: MyActivityHistoryDestination())
+      }
+      if !applying.isEmpty {
         Section {
-          ForEach(mine.items) { item in
-            NavigationLink(value: ActivityDestination(item.activity)) {
-              MyActivityRow(item: item)
-            }
-            .listRowInsets(.dearbyRow)
-          }
-        }
-      case .failed:
-        DearbySectionLinkRow(title: title, value: MyActivityHistoryDestination())
-        Section {
-          DearbyFailureRow(message: mine.failureMessage ?? "", centered: true) {
-            Task { await mine.load(using: session) }
-          }
-        }
-      case .idle, .loading:
-        DearbySectionLinkRow(title: title, value: MyActivityHistoryDestination())
-        Section {
-          ForEach(0..<3, id: \.self) { index in
-            ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
+          HomeSectionHeader(title: "지원 중", sub: "발표가 가까운 순")
+          ForEach(applying) { item in
+            activityLink(item) { ApplyingActivityCard(item: item) }
           }
         }
       }
+      if !participating.isEmpty {
+        Section {
+          HomeSectionHeader(title: "참가 중")
+          ForEach(participating) { item in
+            activityLink(item) {
+              ParticipatingActivityCard(item: item, tasks: tasks.tasks[item.activityId])
+            }
+          }
+        }
+      }
+    case .failed:
+      Section {
+        DearbyFailureRow(message: mine.failureMessage ?? "", centered: true) {
+          Task {
+            await mine.load(using: session)
+            await loadTasks()
+          }
+        }
+      }
+    case .idle, .loading:
+      Section {
+        ForEach(0..<3, id: \.self) { index in
+          ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
+        }
+      }
     }
+  }
+
+  /// 카드를 누르면 활동 상세로(기본 push). 카드 면이 눌림 표시를 대신하므로 줄의 기본 강조는 두고 목록 줄 안의 화살표만 숨긴다
+  private func activityLink<Card: View>(_ item: MyActivity, @ViewBuilder card: () -> Card)
+    -> some View
+  {
+    NavigationLink(value: ActivityDestination(item.activity)) { card() }
+      .navigationLinkIndicatorVisibility(.hidden)
+      .listRowInsets(.dearbyRow)
+      .listRowSeparator(.hidden)
+  }
+
+  /// 참가 중 카드(다섯 장까지)의 과제 줄을 받는다. 실패해도 카드는 다음 일정 줄로 그려진다
+  private func loadTasks() async {
+    guard session.userID != nil else { return tasks.reset() }
+    await tasks.load(activityIDs: participating.map(\.activityId), using: session)
   }
 
   private func row(_ activity: ActivitySummary) -> some View {
@@ -226,6 +281,7 @@ struct HomeView: View {
     async let second = mine.load(using: session)
     async let third: Void = today.load(using: session)
     let (openSucceeded, mineSucceeded, _) = await (first, second, third)
+    await loadTasks()
     if (!openSucceeded && hadOpen) || (!mineSucceeded && hadMine) {
       toast = ToastMessage("새로 고치지 못했어요. 잠시 뒤 다시 시도해 주세요")
     }
