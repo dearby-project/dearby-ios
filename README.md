@@ -168,7 +168,8 @@ Dearby/
 * 루트는 `TabView`(홈 · 발견 · QR · 연락처 · 내 프로필, 계약 02 "QR 교환" 2026-11-17)이고 `tabBarMinimizeBehavior(.onScrollDown)`로 루트에서 아래로 스크롤하면 탭 막대가 줄어듭니다(시안 ①-s). 탭마다 자기 `NavigationStack`을 가집니다.
 * 탭 막대는 탭 루트에서만 보입니다. 상세·안쪽 화면은 그 화면에서 `.toolbarVisibility(.hidden, for: .tabBar)`로 숨기고, 맞춤 대기열처럼 전체 화면 모달은 `fullScreenCover`로 띄웁니다.
 * 전환 애니메이션은 모두 0.3초 안으로 합니다(사용자 지시 2026-11-10. 시스템 기본 전환은 그대로 둡니다).
-* 글꼴은 Pretendard입니다(사용자 지시 2026-11-16). 루트(`RootView`)에 기본 글꼴 `bodyLarge`를 걸어 글꼴을 따로 주지 않은 글(툴바 버튼, 목록 줄, 시트 안)도 Pretendard로 그리고, SwiftUI 글꼴이 닿지 않는 분할 전환과 탭 막대 라벨은 `DearbySystemFonts`가 UIKit appearance로 바꿉니다(크기는 시스템 값 그대로). `List`의 `Section("제목")`은 시스템 글꼴이라 새 화면은 `DearbyListCaption`을 머리글로 씁니다. 시스템 알림창 · 확인 대화상자 · 길게 눌러 나오는 메뉴 · 상태 표시줄 · Apple 로그인 버튼은 시스템이 그려 바꿀 수 없습니다. 글꼴 파일은 400 · 600 · 700 세 굵기만 넣었습니다(500 없음).
+* 글꼴은 Pretendard입니다(사용자 지시 2026-11-16). 루트(`RootView`)에 기본 글꼴 `bodyLarge`를 걸어 글꼴을 따로 주지 않은 글(툴바 버튼, 목록 줄, 시트 안)도 Pretendard로 그리고, SwiftUI 글꼴이 닿지 않는 분할 전환과 탭 막대 라벨은 `DearbySystemFonts`가 UIKit appearance로 바꿉니다(크기는 시스템 값 그대로). `List`의 `Section("제목")`은 시스템 글꼴이라 새 화면은 `DearbyListCaption`을 머리글로 씁니다. 시스템 알림창 · 확인 대화상자 · 길게 눌러 나오는 메뉴 · 상태 표시줄 · 앱 아이콘 배지 · Apple 로그인 버튼은 시스템이 그려 바꿀 수 없습니다.
+  * 글꼴 점검(2026-11-17, 글꼴을 눈에 띄는 다른 글꼴로 바꿔 모든 화면을 캡처하고 안 바뀐 글자를 찾음): 툴바의 글자 버튼(`취소` · `완료` · `나중에` · `내 명함`)은 `.font`를 받지 않고 시스템 글꼴로 그려져 `DearbyToolbarLabel`(글자 둘레에 여백이 있는 뷰)로 그립니다. `ContentUnavailableView`(비었을 때 · 실패 안내)는 환경 글꼴을 받지 않아 앱 모듈 안의 같은 이름 · 같은 사용법의 `shared/ui/DearbyContentUnavailable.swift`가 대신합니다(모듈 안의 타입이 SwiftUI의 것보다 먼저 잡힘). 가운데 제목(`navigationTitle`)과 검색 막대는 `DearbySystemFonts`가 UIKit 모양(`UINavigationBar` · `UISearchTextField`)으로 바꿉니다. 분할 전환(`Picker(.segmented)`)과 탭 막대 라벨은 이미 바뀌어 있었습니다. 위젯 · 라이브 액티비티는 `WidgetStyle`이 Pretendard로 그립니다. 글꼴 파일은 400 · 600 · 700 세 굵기만 넣었습니다(500 없음).
 
 ## 홈
 

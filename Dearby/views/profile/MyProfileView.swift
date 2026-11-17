@@ -46,7 +46,7 @@ struct MyProfileView: View {
               NavigationLink {
                 ProfileEditView()
               } label: {
-                Text("수정")
+                DearbyToolbarLabel("수정")
               }
             }
             ToolbarSpacer(.fixed, placement: .topBarTrailing)

@@ -51,7 +51,11 @@ struct RootView: View {
         AffiliationsView()
           .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-              Button("닫기") { router.presentsAffiliations = false }
+              Button {
+                router.presentsAffiliations = false
+              } label: {
+                DearbyToolbarLabel("닫기")
+              }
             }
           }
       }

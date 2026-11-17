@@ -44,8 +44,12 @@ struct AffiliationAddSheet: View {
       }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button(model.step == .done ? "닫기" : "취소") { finish() }
-            .disabled(model.isBusy)
+          Button {
+            finish()
+          } label: {
+            DearbyToolbarLabel(model.step == .done ? "닫기" : "취소")
+          }
+          .disabled(model.isBusy)
         }
       }
     }

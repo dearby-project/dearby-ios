@@ -27,12 +27,14 @@ struct NotificationsView: View {
       .toolbar {
         if notifications.unreadCount > 0 {
           ToolbarItem(placement: .topBarTrailing) {
-            Button("모두 읽음") {
+            Button {
               Task {
                 if await !notifications.markAllRead(using: session) {
                   toast = ToastMessage("읽음으로 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요")
                 }
               }
+            } label: {
+              DearbyToolbarLabel("모두 읽음")
             }
           }
         }

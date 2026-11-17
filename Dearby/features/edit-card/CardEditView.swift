@@ -91,14 +91,18 @@ struct CardEditView: View {
     .navigationBarBackButtonHidden(true)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
-        Button("취소") {
+        Button {
           if model.isDirty { isConfirmingCancel = true } else { dismiss() }
+        } label: {
+          DearbyToolbarLabel("취소")
         }
         .disabled(isBusy)
       }
       ToolbarItem(placement: .confirmationAction) {
-        Button("완료") {
+        Button {
           model.save(sections: sections, using: cards) { dismiss() }
+        } label: {
+          DearbyToolbarLabel("완료")
         }
         .disabled(!model.canSave || isBusy)
       }
