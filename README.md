@@ -789,7 +789,8 @@ LINE · WhatsApp이 요구하는 MIT 고지는 `Dearby/shared/assets/BootstrapIc
 * **유리**: 탭 막대는 시스템 `TabView`의 iOS 26 Liquid Glass 그대로이고(`tabBarMinimizeBehavior(.onScrollDown)`로 스크롤하면 줄어듦, 시안 ①-s), 내비게이션 막대 항목(종 · 닫기 · 더보기)도 시스템 유리 바탕을 그대로 씁니다. 직접 그리던 `DearbyTabBar`와 `.sharedBackgroundVisibility(.hidden)`는 걷어냈습니다. 맞춤 대기열의 닫기 · 위치 · 더보기 · ⓘ는 `glassEffect`, 하단 고정 막대의 스크롤 가장자리는 `.soft`입니다. 화면 제목은 시안처럼 내비게이션 막대 가운데의 시스템 제목(17/600)이고 `dearbyLeadingTitle`이 이를 맡습니다(이름은 이전 왼쪽 제목의 것).
 * **그림자**: 카드 · 조작 면 · 보조 버튼 · 대기열 진입 카드 · QR 면은 부드러운 그림자(`0 2 14 rgba(20,32,31,.08)` → `CardShadow`, `.shadow(radius: 7, y: 2)`)와 0.5pt `CardBorder`(라이트 검정 3%, 다크 흰색 6%)이고 다크는 그림자가 투명이라 테두리만 남고 조작 면 · 보조 버튼 위쪽에 안쪽 흰색 선(`ControlHighlight`)이 얹힙니다. 청록 채움 버튼은 라이트에서만 청록 그림자(`PrimaryShadow`)입니다.
 * **바탕**: 라이트 바탕 `ScreenBackground`는 흰색, 카드(`Card`) · 조작 면(`Control`)도 흰색이고 구분은 구분선 목록과 그림자입니다(다크: 바탕 `#0F1112` → 카드 `#171A1B` → 조작 면 `#1F2325`). 줄 묶음 · 입력 칸은 흰 면에 1pt 선입니다.
-* **간결 행**: 위 "홈의 내 활동"의 행 모양을 활동 목록(홈 · 발견 · 프로그램 · 찜 · 참여 이력 · 내 프로필)이 모두 `ActivityRowFrame`으로 같게 씁니다.
+* **간결 행**: 위 "홈의 내 활동"의 행 모양을 활동 목록(홈 · 발견 · 프로그램 · 찜 · 참여 이력 · 내 프로필)이 모두 `ActivityRowFrame`으로 같게 쓰고, 조직 · 프로그램 행도 위아래 여백과 줄 사이 선 시작(왼쪽 76)을 같이 맞춥니다(`dearbyCompactRow()`).
+* **발견**(시안 ⑬ · ⑬-s): 검색은 시스템 검색(`searchable` + `searchToolbarBehavior(.minimize)`)이라 내비게이션 막대 오른쪽 위 유리 돋보기로 줄어 있고 누르면 펼쳐집니다. 시안의 탭 막대 위 하단 검색 캡슐은 탭이 다섯 개인 `TabView`에서 시스템이 그 자리에 놓지 못해(검색 전용 탭이 있어야 함) 쓰지 않았습니다. 시안의 프로그램 | 이벤트 전환 · 필터 버튼과 필터 시트(⑭)는 계약 02 "발견"(맞춤 대기열 · 분야로 찾기 · 곧 모집해요 · 조직)과 서버 발견 API(`recruitmentStatus` · `fieldId`만 받음)에 없어 그리지 않았습니다. 분야로 거르기는 칩이 맡습니다.
 * 전환은 `NavigationStack` push · pop, `.sheet` · `.presentationDetents`, `List` · `ForEach` 넣고 빼기의 기본 애니메이션, `.navigationTransition(.zoom)`을 그대로 씁니다. 직접 만든 애니메이션은 모두 0.3초 안입니다. 동작 줄이기면 대기열은 움직임 없이 바꿉니다.
 
 ## 사용성 보완(2026-11-17 평가 반영)

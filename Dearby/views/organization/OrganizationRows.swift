@@ -39,6 +39,7 @@ struct OrganizationProgramRow: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
+    .dearbyCompactRow()
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(ProgramLabels.programRowSpoken(program, today: today))
   }
@@ -57,6 +58,7 @@ struct ChildOrganizationRow: View {
         .lineLimit(2)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+    .dearbyCompactRow()
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(organization.name)
   }
