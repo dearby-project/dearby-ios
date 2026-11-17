@@ -21,6 +21,16 @@
       Set((value("TRACKFULL") ?? "").split(separator: ",").map(String.init))
     }
 
+    /// 서버의 409 `TRACK_FULL` 본문(트랙 id와 이름이 실린다)
+    static func trackFullError(_ trackID: String) -> APIError {
+      let names = ["t-seoul": "서울", "t-daejeon": "대전", "t-ai": "AI 과정", "t-web": "웹 과정"]
+      return .http(
+        status: 409,
+        problem: ProblemDetail(
+          type: nil, title: "Conflict", status: 409, detail: "트랙 정원이 찼어요: \(trackID)",
+          instance: nil, code: "TRACK_FULL", trackId: trackID, trackName: names[trackID]))
+    }
+
     static func myApplication(activityID: String) -> String? {
       guard let state = applicationState else { return nil }
       return """
