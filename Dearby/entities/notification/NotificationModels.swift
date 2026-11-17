@@ -84,7 +84,7 @@ nonisolated struct NotificationSettingsPatch: Encodable, Sendable {
 /// 알림을 누르면 열 곳(서버 notification.md "종류", card-exchange.md "알림").
 /// 목록의 줄과 시스템 알림이 같은 규칙을 쓴다
 nonisolated enum NotificationTarget: Equatable, Sendable {
-  /// 활동 상세(`RECRUITMENT_OPENED`, 회차 취소 `OCCURRENCE_CANCELLED` · 쉬는 날 `OCCURRENCE_SKIPPED`(일정 카드에 바뀐 일정과 쉬는 날이
+  /// 활동 상세(`RECRUITMENT_OPENED`, 팔로우한 조직 · 시리즈의 새 모집 `NEW_RECRUITMENT`(`activityId`가 새 모집의 활동이다, 서버 follow.md), 회차 취소 `OCCURRENCE_CANCELLED` · 쉬는 날 `OCCURRENCE_SKIPPED`(일정 카드에 바뀐 일정과 쉬는 날이
   /// 보인다), 모르는 종류도 `activityId`가 있으면)
   case activity(String)
   /// 활동 상세에서 그 과제를 띄운다(`ASSIGNMENT_POSTED` · `ASSIGNMENT_DUE`)

@@ -4,13 +4,15 @@ import SwiftUI
 /// `GET /v1/activities?programId=`로 활동을 받아 모집 중 · 모집 예정 · 지난 활동 세 묶음으로 나눠 그린다(항목의 `recruitmentStatus`).
 /// 지난 활동은 서버가 모집이 끝난 활동을 모두(진행 중인 기수 포함) 주는 묶음이라 그 규칙을 앱이 바꾸지 않고, 서버 순서 그대로
 /// 기준일 소제목으로 묶는다. 모르는 모집 상태도 지난 활동에 둬서 개수 줄과 어긋나 사라지는 활동이 없게 한다.
-/// 빈 묶음은 안내할 동작이 없어 그리지 않는다. 팔로우(서버 #107)는 머리에 붙을 자리만 있다.
+/// 빈 묶음은 안내할 동작이 없어 그리지 않는다. 머리에 팔로우 줄(`팔로워 n명` · 팔로우 단추)이 있다.
 /// 활동 행은 활동 상세로, 조직 줄은 조직 화면으로 같은 `NavigationStack` 안에서 이어진다
 struct ProgramDetailView: View {
   @Environment(SessionStore.self) private var session
   @State private var detail: PublicDetailStore<Program>
   @State private var activities: ActivityFeedStore
   @State private var organization: PushedOrganization?
+  @State private var follow: FollowStore
+  @State private var toast: ToastMessage?
   /// 이 시리즈를 관련 활동으로 고른 활동들
   @State private var relating: RelatingActivitiesStore
   private let id: String
@@ -25,6 +27,7 @@ struct ProgramDetailView: View {
     _activities = State(
       initialValue: ActivityFeedStore(programID: destination.id, pageSize: 100))
     _relating = State(initialValue: .program(destination.id))
+    _follow = State(initialValue: FollowStore(target: .program(destination.id)))
   }
 
   private var program: Program? { detail.value ?? summary }
@@ -60,7 +63,14 @@ struct ProgramDetailView: View {
         }
       }
     }
+    .dearbyToast($toast)
     .task { await loadIfNeeded() }
+    // 응답이 오면 팔로우 상태를 채운다
+    .onChange(of: detail.value) { _, program in
+      follow.adopt(followerCount: program?.followerCount, following: program?.following)
+    }
+    // 로그인 · 로그아웃하면 내 팔로우 상태가 달라져 페이지를 다시 받는다
+    .onChange(of: session.userID) { Task { await detail.load(using: session) } }
   }
 
   private var list: some View {
@@ -69,7 +79,7 @@ struct ProgramDetailView: View {
       Group {
         if let program {
           Section {
-            ProgramHeadView(program: program) {
+            ProgramHeadView(program: program, follow: follow, toast: $toast) {
               organization = PushedOrganization(destination: OrganizationDestination($0))
             }
             .listRowInsets(.dearbyRow)

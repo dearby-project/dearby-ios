@@ -414,6 +414,18 @@ Dearby/
 * 프로그램이나 하위 조직이 없으면 그 묶음을 그리지 않습니다. 시안 ⑦의 `하위 조직이 없어요` 줄은 누를 곳이 없는 설명이라 뺐습니다.
 * 상태와 공유는 프로그램 화면과 같습니다(`찾을 수 없는 조직이에요`, 공유 주소 `/organizations/{id}`). 이동은 값 기반이라 활동 상세 ↔ 프로그램 ↔ 조직 ↔ 하위 조직이 한 `NavigationStack`에서 이어지고, 도착지 셋은 스택 루트에 `dearbyDetailDestinations(zoomSource:)`로 한 번에 답니다.
 
+
+## 팔로우
+
+계약 `dearby-contracts/product/02-states-policies.md` "팔로우", 서버 [팔로우 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/follow.md)(계약의 "시리즈"는 서버의 프로그램). 웹은 아직 팔로우 문구를 정하지 않아(`docs/flows`에 자리만 있음) 이 앱의 문구가 먼저입니다. 웹이 정하면 맞춥니다.
+
+* 조직 화면 · 프로그램(시리즈) 화면 머리에 팔로우 줄(`FollowRow`): 왼쪽 `팔로워 1,284명`, 오른쪽 `+ 팔로우`(청록 채움) · `✓ 팔로잉`(조작 면). 서버 문서는 "로고 줄 오른쪽"이라 했지만 로고 줄 오른쪽은 배너 아래 38pt뿐이라 큰 글씨에서 겹쳐서, 이름 · 경로 줄 아래 한 줄로 두었습니다(큰 글씨에서는 단추가 글자 아래로 내려옵니다). 페이지 응답이 오기 전에는 그리지 않습니다.
+* 누르면 먼저 바꿔 보입니다(`following` 뒤집기 · 수 ±1, `FollowStore`). `PUT`의 응답 `followerCount`로 수를 맞추고 `DELETE`는 본문이 없어 ±1 그대로 둡니다. 실패하면 되돌리고 토스트(`팔로우하지 못했어요. 잠시 뒤 다시 시도해 주세요` · `팔로우를 취소하지 못했어요. …`)입니다. 가는 중에 다시 눌러도 무시합니다.
+* 비로그인이면 누를 때 로그인 시트를 올립니다. 로그인 · 로그아웃하면 페이지를 다시 받아 `following`을 채웁니다.
+* `following`은 토큰이 있어야 채워져서 `PublicDetailStore`가 로그인했으면 토큰을 붙여 부릅니다(로그아웃 상태이거나 401이면 토큰 없이 다시 불러 화면은 그대로 열립니다). 다른 공개 조회는 그대로 토큰을 붙이지 않습니다.
+* 설정 › `팔로우한 곳`(`FollowedPlacesView`, `GET /v1/follows/me`): `조직` · `시리즈` 두 묶음, 최근 순. 줄을 누르면 그 화면, 왼쪽으로 밀면 `팔로우 취소`(확인 없이 `DELETE`, 실패하면 줄을 되돌리고 토스트). 비면 `팔로우한 곳이 없어요`.
+* 새 모집 알림(`NEW_RECRUITMENT`, `data.followed` · `programId` · `organizationId`): 누르면 `activityId`의 활동 상세입니다. 알림 목록과 푸시가 같은 `NotificationTarget` 규칙을 쓰고 새로 더한 분기는 없습니다(`activityId`가 있으면 활동). 끄는 곳은 설정 › 알림의 `새 모집 알림` 하나입니다.
+* 가짜 데이터: `DEARBY_FIXTURE_SCREEN=organization|program|followedPlaces`, `DEARBY_FIXTURE_FOLLOW=on|anon`, `DEARBY_FIXTURE_FOLLOWS=empty`.
 ## 색 역할
 
 > 다크 면의 단계(2026-11-16, 디자인 시스템 확정 값): 바탕 `ScreenBackground` `#0F1112` → 카드 면 `Card` `#171A1B`(바깥 0.5pt 흰색 6% 선) → 조작 면 `Control` `#1F2325`(누르는 흰 면: 보조 버튼 · 행동 줄의 칸 · 아이콘 버튼. 바깥 0.5pt 흰색 6% 선 + 위쪽 안쪽 1pt 흰색 8% 선 `ControlHighlight`). 토스트도 `#1F2325`에 흰색 15% 선입니다. 민트 채움 버튼과 켜진 칸에는 위쪽 밝은 선만 더합니다. 묶음(`DearbyGroup`) · 입력 칸 · 칩 · 테두리 배지는 면을 올리지 않고 흰색 8% 선만 쓰고 테두리 배지의 바탕은 투명입니다. 라이트 값은 그대로입니다(조작 면 = 카드 면 = 흰색, 위쪽 선은 투명). 카드는 `dearbyCardSurface()`, 조작 면은 `dearbyControlSurface()`, 위쪽 선은 `dearbyTopHighlight(in:)`입니다. 시스템이 그리는 것(탭 막대 · 내비게이션 막대의 유리, 시트 · 메뉴 · 대화상자의 면, 분할 전환)은 그대로 두었습니다.

@@ -1,10 +1,12 @@
 import SwiftUI
 
 /// 프로그램 화면의 머리(시안 ⑤⑥): 배너(커버, 없으면 브랜드 색) → 배너에 걸친 로고 → 이름 → 조직 줄(상위 조직이 있으면 메뉴) →
-/// 종류 줄 → 태그 칩 → 개수 줄. 팔로우 버튼(서버 #107)은 로고 줄 오른쪽에 붙는다.
+/// 종류 줄 → 팔로우 줄(`팔로워 n명` · 팔로우 단추) → 태그 칩 → 개수 줄.
 /// 프로그램 응답이 오기 전에는 활동 응답에 실려 온 프로그램으로 먼저 그린다
 struct ProgramHeadView: View {
   let program: Program
+  let follow: FollowStore
+  @Binding var toast: ToastMessage?
   let openOrganization: (OrganizationSummary) -> Void
 
   var body: some View {
@@ -27,6 +29,10 @@ struct ProgramHeadView: View {
           .dearbyText(.body)
           .foregroundStyle(Color(.textSecondary))
           .padding(.top, 6)
+      }
+      if follow.isLoaded {
+        FollowRow(store: follow, toast: $toast)
+          .padding(.top, 12)
       }
       if !program.tags.isEmpty {
         DearbyTagChips(names: program.tags.map(\.name))
