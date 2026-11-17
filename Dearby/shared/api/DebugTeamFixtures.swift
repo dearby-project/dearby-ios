@@ -2,13 +2,28 @@
   import Foundation
 
   /// 팀의 가짜 응답(서버 team.md의 예시 모양). `DEARBY_FIXTURE_TEAM`:
-  /// `leader`(지원 전 팀의 팀장, 초대 하나를 기다림) · `member`(팀원) · `applied`(팀으로 지원함) · `formation`(활동 안 팀 꾸리기 기간, 팀 없음) ·
+  /// `leader`(지원 전 팀의 팀장, 초대 하나를 기다림) · `member`(팀원) · `external` · `externalMember` · `externalNone`(수집한 활동의 팀장 · 팀원 · 팀 없음, 활동은 바깥 신청) · `applied`(팀으로 지원함) · `formation`(활동 안 팀 꾸리기 기간, 팀 없음) ·
   /// 주지 않으면 팀을 받는 활동이고 팀이 없다. 팀원 하린은 연락처와 받은 명함이 있고 민지는 둘 다 없다(명함 주고받기를 권한다). `DEARBY_FIXTURE_TEAMINVITE=1`이면 받은 초대가 하나 있다
   extension DebugFixtures {
     private static var teamMode: String? { value("TEAM") }
 
+    /// 팀 기록 결과: 팀장 자신의 지원함 기록과, 민지를 건너뛴 모습
+    static func teamRecordResult(activityID: String) -> TeamRecordOutcome {
+      guard let json = myActivity(activityID: activityID, approval: "SELF", trackIDs: []) else {
+        return .failed("가짜 내 활동이 없어요")
+      }
+      return .recorded(
+        TeamRecordResult(
+          myActivity: decode(json, as: MyActivity.self), appliedUserIds: [userID, "u-harin"],
+          skippedUserIds: ["u-minji"]))
+    }
+
     static var teamSettings: String {
       let formation = teamMode == "formation"
+      if teamMode?.hasPrefix("external") == true {
+        return
+          #"{"applyMode": "INDIVIDUAL", "minMembers": null, "maxMembers": null, "inActivity": false, "formationPeriod": null, "formationOpen": false}"#
+      }
       return """
         {"applyMode": "\(formation ? "INDIVIDUAL" : "EITHER")", "minMembers": 2, "maxMembers": 4, "inActivity": \(formation),
          "formationPeriod": {"from": {"date": "2026-11-10", "time": null}, "to": {"date": "2026-11-30", "time": null}},
@@ -28,8 +43,9 @@
       """
 
     static var myTeam: String? {
-      guard let mode = teamMode, mode != "formation" else { return nil }
-      let leader = mode != "member"
+      guard let mode = teamMode, mode != "formation", mode != "externalNone" else { return nil }
+      let leader = mode != "member" && mode != "externalMember"
+      let external = mode.hasPrefix("external")
       let list = members.replacingOccurrences(of: "LEADER_ME", with: "\(leader)")
         .replacingOccurrences(of: "LEADER_OTHER", with: "\(!leader)")
       let invitations =
@@ -46,7 +62,8 @@
          "intro": "온디바이스 AI로 접근성 앱을 만들어요.", "origin": "PRE_APPLY",
          "status": "\(mode == "applied" ? "APPLIED" : "FORMING")",
          "leaderId": "\(leader ? userID : "u-harin")", "members": \(list), "invitations": \(invitations),
-         "minMembers": 2, "maxMembers": 4, "editable": true, "appliedAt": null, "createdAt": "2026-11-16T18:36:39Z"}
+         "minMembers": \(external ? "null" : "2"), "maxMembers": \(external ? "null" : "4"), "editable": true,
+         "selfRecorded": \(external), "appliedAt": null, "createdAt": "2026-11-16T18:36:39Z"}
         """
     }
 

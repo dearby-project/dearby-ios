@@ -21,11 +21,10 @@ struct ReportSheet: View {
   }
 
   private var intro: String {
-    guard let message = target.message else {
+    guard target.message != nil else {
       return "@\(target.handle) 님을 신고하는 까닭을 골라 주세요. 운영팀이 살펴봐요"
     }
-    let kind = message.isJoinRequest ? "합류 요청" : "팀 초대"
-    return "\(target.name)님이 보낸 \(kind) 메시지를 신고하는 까닭을 골라 주세요. 운영팀이 살펴봐요"
+    return "\(target.name)님이 보낸 메시지를 신고하는 까닭을 골라 주세요. 운영팀이 메시지를 함께 살펴봐요"
   }
 
   var body: some View {
@@ -88,7 +87,7 @@ struct ReportSheet: View {
       .scrollContentBackground(.hidden)
       .scrollDismissesKeyboard(.interactively)
       .background(Color(.screenBackground))
-      .dearbyLeadingTitle("신고하기")
+      .dearbyLeadingTitle(target.message == nil ? "신고하기" : "메시지 신고하기")
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
           Button(role: .close) { dismiss() }

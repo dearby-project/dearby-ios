@@ -93,7 +93,7 @@ nonisolated enum ReportText {
     } catch let error as APIError {
       switch error.code {
       case "REPORT_ALREADY_PENDING": return "이미 신고한 메시지예요. 운영팀이 살펴보고 있어요"
-      case "INVITATION_NOT_FOUND": return "초대를 찾을 수 없어요. 팀이 해체됐을 수 있어요"
+      case "INVITATION_NOT_FOUND": return "메시지를 찾을 수 없어요. 팀이 해체됐거나 초대가 사라졌어요"
       default: return "신고하지 못했어요. 다시 시도해 주세요"
       }
     } catch {

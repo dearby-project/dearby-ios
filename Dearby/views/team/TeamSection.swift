@@ -4,7 +4,8 @@ import SwiftUI
 /// * 머리 아래 한 줄: `팀으로 지원할 수 있어요 · 2~4명` · `팀으로만 지원해요 · 2~4명` · `활동 안에서 팀을 꾸려요 · 11월 30일 (월)까지`
 /// * 받은 초대 · 내 팀에 온 합류 요청: `○○님이 알파 팀에 초대했어요`와 메시지, `답하기`(수락 · 거절과 답 메시지).
 ///   메시지가 있으면 ⋯의 `메시지 신고하기`(신고 시트를 같이 쓰고, 보낸 뒤 아직 차단하지 않은 사람이면 차단도 묻는다)
-/// * 내 팀이 있으면 그 팀 줄(누르면 팀 화면), 없으면 `팀 만들기`(지원 전에는 아직 지원하지 않았을 때, 활동 안에서는 확정된 참가자),
+/// * 내 팀이 있으면 그 팀 줄(누르면 팀 화면), 없으면 `팀 만들기`(지원 전에는 아직 지원하지 않았을 때, 활동 안에서는 확정된 참가자,
+///   수집한 활동은 모집 마감 전이면 누구나),
 ///   활동 안 팀 꾸리기 기간의 확정된 참가자에게는 `팀 찾기`와 `초대 받지 않기` 스위치
 struct TeamSection: View {
   let activity: Activity
@@ -23,18 +24,22 @@ struct TeamSection: View {
   @State private var blocking: BlockTarget?
 
   private var settings: TeamSettings? { store.settings }
+  /// 수집한 활동(바깥 신청): 팀 설정 없이 지원 전 팀을 꾸리고, 지원 · 결과는 팀장이 팀의 기록으로 남긴다
+  private var selfRecorded: Bool { activity.joinMode == .external }
   private var formationOpen: Bool { settings?.formationOpen ?? false }
 
   /// 팀을 만들 수 있다: 지원 전 팀(팀을 받고 아직 지원하지 않음) 또는 활동 안 팀 꾸리기 기간의 확정된 참가자
   private var canCreate: Bool {
     guard store.myTeam == nil else { return false }
+    // 모집 마감 뒤에는 서버가 지원 전 팀을 만들지 않는다(409 `TEAM_LOCKED`)
+    if selfRecorded { return activity.recruitmentStatus != .closed }
     if formationOpen { return isParticipant }
     return (settings?.applyMode.acceptsTeams ?? false) && saving.record?.approvalStatus == nil
       && activity.recruitmentStatus != .closed
   }
 
   var body: some View {
-    if store.isVisible {
+    if store.isVisible || canCreate {
       Section {
         if let line = modeLine {
           Text(line)
@@ -147,6 +152,7 @@ struct TeamSection: View {
   }
 
   private var modeLine: String? {
+    if selfRecorded { return "지원은 바깥 사이트에서 하고, 지원함 · 합격 · 불합격은 팀장이 팀의 기록으로 남겨요" }
     guard let settings else { return nil }
     let size = settings.sizeText.map { " · \($0)" } ?? ""
     if settings.formationOpen, let to = settings.formationPeriod?.to {
@@ -171,8 +177,10 @@ struct TeamSection: View {
           .dearbyText(.innerTitle)
           .foregroundStyle(Color(.textPrimary))
         Text(
-          ["팀원 \(team.members.count)명", team.status.label].filter { !$0.isEmpty }
-            .joined(separator: " · ")
+          ["팀원 \(team.members.count)명", team.selfRecorded ? "" : team.status.label].filter {
+            !$0.isEmpty
+          }
+          .joined(separator: " · ")
         )
         .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))

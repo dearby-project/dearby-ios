@@ -228,6 +228,63 @@ final class TeamStore {
     }
   }
 
+  // MARK: 수집한 활동의 팀 기록
+
+  /// 팀의 지원함(팀장): 팀장과 지금 팀원 모두의 기록을 지원함과 그 구분으로 담는다
+  func recordApplied(trackIDs: [String], using session: SessionStore) async -> TeamRecordOutcome {
+    guard let team = myTeam else { return .failed("팀을 찾을 수 없어요") }
+    return await record(using: session) {
+      try await session.send(
+        APIRequest(
+          method: .put, path: "/v1/teams/\(team.id)/record",
+          body: TeamRecordBody(trackIds: trackIDs.isEmpty ? nil : trackIDs)))
+    }
+  }
+
+  /// 팀의 단계 결과(팀장): 선택지를 남기거나(nil이면 지워 대기로 되돌린다) 팀원 모두에게 같게 남긴다
+  func recordStage(scheduleID: String, optionID: String?, using session: SessionStore) async
+    -> TeamRecordOutcome
+  {
+    guard let team = myTeam else { return .failed("팀을 찾을 수 없어요") }
+    return await record(using: session) {
+      if let optionID {
+        return try await session.send(
+          APIRequest(
+            method: .put, path: "/v1/teams/\(team.id)/stage-records",
+            body: TeamStageRecordBody(scheduleId: scheduleID, statusOptionId: optionID)))
+      }
+      return try await session.send(
+        APIRequest(
+          method: .delete, path: "/v1/teams/\(team.id)/stage-records",
+          query: [URLQueryItem(name: "scheduleId", value: scheduleID)]))
+    }
+  }
+
+  /// 건너뛴 팀원의 이름(지금 팀원 목록에서 찾는다)
+  func names(of userIDs: [String]) -> [String] {
+    userIDs.compactMap { id in myTeam?.members.first { $0.userId == id }?.displayName }
+  }
+
+  private func record(
+    using session: SessionStore, _ work: () async throws -> TeamRecordResult
+  ) async -> TeamRecordOutcome {
+    guard !isWorking else { return .busy }
+    isWorking = true
+    defer { isWorking = false }
+    #if DEBUG
+      if DebugFixtures.isOn { return DebugFixtures.teamRecordResult(activityID: activityID) }
+    #endif
+    do {
+      return .recorded(try await work())
+    } catch SessionError.signedOut {
+      return .busy
+    } catch is CancellationError {
+      return .busy
+    } catch {
+      return .failed(TeamText.failure(error))
+    }
+  }
+
   /// 바꾸는 요청 하나. 실패하면 문구
   private func change(using session: SessionStore, _ work: () async throws -> Void) async
     -> String?
@@ -259,6 +316,14 @@ final class TeamStore {
       optedOut = settings?.formationOpen == true ? false : nil
     }
   #endif
+}
+
+/// 팀 기록 요청의 결과
+enum TeamRecordOutcome {
+  case recorded(TeamRecordResult)
+  case failed(String)
+  /// 다른 요청이 도는 중이거나 로그아웃 · 취소로 아무것도 하지 않았다
+  case busy
 }
 
 /// 팀 요청이 실패했을 때의 글(서버 team.md, 웹 entities/team/lib/messages.ts와 같은 글)
@@ -301,6 +366,11 @@ nonisolated enum TeamText {
       case "APPLICATION_DECIDED": return "확정된 팀의 지원서는 고칠 수 없어요"
       case "ANSWER_REQUIRED": return "꼭 답해야 하는 질문이 있어요"
       case "PROFILE_NOT_FOUND": return "그 핸들의 프로필이 없어요"
+      case "NOT_APP_JOIN": return "바깥 사이트에서 지원하는 활동이에요. 팀장이 팀의 기록을 남겨요"
+      case "APP_JOIN_ACTIVITY": return "앱으로 지원하는 활동의 팀은 팀 기록을 남기지 않아요"
+      case "NOT_APPLIED", "MY_ACTIVITY_NOT_FOUND": return "지원함을 먼저 남겨 주세요"
+      case "STAGE_NOT_IN_MY_SCHEDULES": return "팀장이 고른 트랙에 없는 단계예요"
+      case "TEAM_NOT_FOUND": return "팀을 찾을 수 없어요"
       default:
         if error.status == 400 { return error.detail ?? "입력한 내용을 확인해 주세요" }
         if error.status == 429 { return "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요" }

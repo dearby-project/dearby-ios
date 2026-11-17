@@ -4,6 +4,8 @@ import SwiftUI
 /// 기다리는 초대(팀장은 `거두기`) → 팀장의 일(초대하기 · 팀 고치기 · 팀으로 지원 · 팀 지원 취소 · 해체) → 나가기.
 /// * 팀원 줄의 ⋯(팀장, 고칠 수 있을 때): `팀장 넘기기` · `내보내기`
 /// * 팀장이 나갈 때는 팀장을 넘길 사람을 고른다(혼자면 팀이 해체된다)
+/// * 수집한 활동의 팀(`selfRecorded`)은 앱으로 지원하지 않는다. 팀장은 `팀 기록 남기기`로 팀의 지원함과 단계 결과(합격 · 불합격, 다시 누르면 되돌리기)를
+///   팀원 모두의 기록에 남기고, 남기지 못한 팀원(`skippedUserIds`)은 이름으로 알린다. 팀원은 자기 기록을 활동 화면에서 따로 고친다
 /// * 지원 전 팀은 서로 연락처를 나눈 사이라 팀원 줄 아래에 그 팀원의 연락처(공개한 것과 내게 건넨 명함에 담은 것, 서버 team.md "팀원의 연락처")를 두고,
 ///   받은 명함이 없으면 QR로 명함을 주고받기를 권한다. 활동 안 · 호스트가 나눈 팀은 연락처가 자동으로 공개되지 않는다고 알린다
 struct TeamView: View {
@@ -24,6 +26,8 @@ struct TeamView: View {
   @State private var asTeam = true
   @State private var confirm: Confirm?
   @State private var isChoosingSuccessor = false
+  /// 마지막 팀 기록에서 건너뛴 팀원의 이름
+  @State private var skippedNames: [String] = []
 
   private enum Confirm: Identifiable {
     case remove(TeamMember)
@@ -50,6 +54,7 @@ struct TeamView: View {
         if let team {
           headSection(team)
           membersSection(team)
+          if team.selfRecorded { recordSection(team) }
           if isLeader, !team.invitations.isEmpty { invitationsSection(team) }
           actionsSection(team)
         }
@@ -66,6 +71,10 @@ struct TeamView: View {
     .disabled(store.isWorking)
     .refreshable { await store.loadMine(using: session) }
     .onChange(of: store.myTeam == nil) { _, gone in if gone { dismiss() } }
+    #if DEBUG
+      // 팀 기록에서 건너뛴 팀원 안내(`DEARBY_FIXTURE_TEAMRECORD=skipped`)
+      .task { if DebugFixtures.value("TEAMRECORD") == "skipped" { skippedNames = ["민지"] } }
+    #endif
     .sheet(isPresented: $isEditing) {
       TeamEditSheet(
         title: "팀 고치기", saveTitle: "저장", initialName: team?.name ?? "",
@@ -127,7 +136,10 @@ struct TeamView: View {
           Text(intro).dearbyText(.body).foregroundStyle(Color(.textPrimary))
         }
         HStack(spacing: 6) {
-          if !team.status.label.isEmpty { DearbyBadge(team.status.label, kind: .mint) }
+          // 수집한 활동의 팀은 늘 꾸리는 중이라 상태 배지를 두지 않는다(웹과 같다)
+          if !team.selfRecorded, !team.status.label.isEmpty {
+            DearbyBadge(team.status.label, kind: .mint)
+          }
           if let origin = originLabel(team.origin) { DearbyBadge(origin, kind: .muted) }
         }
         Text(sizeLine(team))
@@ -227,16 +239,19 @@ struct TeamView: View {
         .padding(.bottom, 4)
         .listRowSeparator(.hidden)
     }
-    if member.receivedCardId == nil {
-      VStack(alignment: .leading, spacing: 8) {
-        Text(
-          contacts.isEmpty
-            ? "\(member.displayName)님에게 받은 명함이 없어요. 명함을 주고받으면 연락처가 여기 보여요"
-            : "\(member.displayName)님에게 받은 명함이 없어요. 명함을 주고받으면 담긴 연락처도 보여요"
-        )
+    if contacts.isEmpty {
+      Text("공개한 연락처가 없어요")
         .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))
-        Button("QR로 명함 주고받기", systemImage: "qrcode") { openQRExchange() }
+        .padding(.leading, indent)
+        .listRowSeparator(.hidden)
+    }
+    if member.receivedCardId == nil {
+      VStack(alignment: .leading, spacing: 8) {
+        Text("\(member.displayName)님에게는 아직 명함을 받지 않았어요. 명함을 주고받으면 명함에 담은 연락처도 여기에 보여요")
+          .dearbyText(.caption)
+          .foregroundStyle(Color(.textSecondary))
+        Button("명함 주고받기", systemImage: "qrcode") { openQRExchange() }
           .buttonStyle(.dearby(.mint, size: .small))
       }
       .padding(.leading, indent)
@@ -287,7 +302,7 @@ struct TeamView: View {
           Button("이름 · 소개 고치기") { isEditing = true }
             .buttonStyle(.dearby(.outline, size: .large, fillsWidth: true))
         }
-        if isLeader, team.origin == .preApply, team.status == .forming,
+        if isLeader, !team.selfRecorded, team.origin == .preApply, team.status == .forming,
           activity.recruitmentStatus == .open
         {
           Button("팀으로 지원") { openApply() }
@@ -313,6 +328,96 @@ struct TeamView: View {
       }
       .padding(.vertical, 8)
       .listRowSeparator(.hidden)
+    }
+  }
+
+  // MARK: 팀 기록(수집한 활동)
+
+  /// 팀장: 안내와 지원함 → 지원함이면 단계마다 합격 · 불합격(다시 누르면 되돌리기). 팀원: 팀장이 남기면 내 활동에도 남는다는 안내.
+  /// 글은 웹 docs/flows/team.md "수집한 활동의 팀"과 같다
+  @ViewBuilder
+  private func recordSection(_ team: Team) -> some View {
+    let mine = saving.record
+    let applied = mine?.saveType == .applied
+    let stages = mine.map(StageRecords.recordable) ?? []
+    Section {
+      VStack(alignment: .leading, spacing: 10) {
+        Text(
+          isLeader
+            ? "지원은 바깥 사이트에서 해요. 팀장이 남긴 기록은 팀원 모두의 내 활동에 똑같이 남고, 팀원은 자기 기록을 따로 고칠 수 있어요"
+            : "지원은 바깥 사이트에서 해요. 팀장이 지원함 · 합격 · 불합격을 남기면 내 활동에도 똑같이 남고, 내 기록은 활동 화면에서 따로 고칠 수 있어요"
+        )
+        .dearbyText(.caption)
+        .foregroundStyle(Color(.textSecondary))
+        if isLeader {
+          Text("지원함").dearbyText(.innerTitle).foregroundStyle(Color(.textPrimary))
+          Text(applied ? "남겼어요. 새 팀원이 들어오면 다시 남겨 주세요" : "바깥 사이트에서 팀으로 지원했으면 남겨요")
+            .dearbyText(.caption)
+            .foregroundStyle(Color(.textSecondary))
+          Button(applied ? "다시 남기기" : "남기기") {
+            record {
+              "팀원 \($0.appliedUserIds.count)명의 기록에 지원함을 남겼어요"
+            } work: {
+              await store.recordApplied(trackIDs: saving.chosen.sorted(), using: session)
+            }
+          }
+          .buttonStyle(.dearby(applied ? .outline : .mint, size: .small))
+          .disabled(store.isWorking)
+        }
+      }
+      .padding(.vertical, 4)
+      .listRowSeparator(.hidden)
+    } header: {
+      Text("팀 기록")
+        .dearbyText(.headline)
+        .foregroundStyle(Color(.textPrimary))
+        .textCase(nil)
+        .accessibilityAddTraits(.isHeader)
+    }
+    if isLeader, applied, !stages.isEmpty {
+      StageRecordSection(
+        schedules: stages, today: .today(), isBusy: store.isWorking, title: "단계 결과",
+        note: "고르면 팀원 모두의 기록에 바로 남아요. 팀원은 자기 기록을 따로 고칠 수 있어요",
+        recordedLabel: "팀 기록"
+      ) { scheduleID, optionID in
+        let label =
+          stages.first { $0.id == scheduleID }?.statusOptions.first { $0.id == optionID }?.label
+        record { result in
+          label.map { "팀원 \(result.appliedUserIds.count)명의 기록에 '\($0)'을 남겼어요" }
+            ?? "팀 기록을 되돌렸어요"
+        } work: {
+          await store.recordStage(scheduleID: scheduleID, optionID: optionID, using: session)
+        }
+      }
+    }
+    if isLeader, !skippedNames.isEmpty {
+      Section {
+        Text(
+          "\(skippedNames.map { "\($0)님" }.joined(separator: ", "))에게는 남기지 못했어요. 지원함으로 담지 않았거나 그 단계가 고른 트랙에 없어요. 그 팀원이 자기 기록에서 남길 수 있어요"
+        )
+        .dearbyText(.caption)
+        .foregroundStyle(Color(.danger))
+        .listRowSeparator(.hidden)
+      }
+    }
+  }
+
+  /// 팀 기록 요청: 돌려받은 내 활동으로 화면을 바꾸고, 건너뛴 팀원을 남긴다
+  private func record(
+    success: @escaping (TeamRecordResult) -> String,
+    work: @escaping () async -> TeamRecordOutcome
+  ) {
+    Task {
+      switch await work() {
+      case .recorded(let result):
+        saving.adopt(result.myActivity)
+        skippedNames = store.names(of: result.skippedUserIds)
+        toast = ToastMessage(success(result))
+      case .failed(let message):
+        toast = ToastMessage(message)
+      case .busy:
+        break
+      }
     }
   }
 
@@ -427,7 +532,11 @@ struct TeamView: View {
     case .remove:
       applied ? "그 사람의 신청도 함께 취소돼요" : "다시 초대할 수 있어요"
     case .leave:
-      applied ? "내 신청만 취소되고 팀은 그대로예요" : "다시 초대받으면 들어올 수 있어요"
+      if team?.selfRecorded == true {
+        "나가면 이 팀의 팀원이 아니에요. 내 활동 기록은 그대로예요"
+      } else {
+        applied ? "내 신청만 취소되고 팀은 그대로예요" : "다시 초대받으면 들어올 수 있어요"
+      }
     case .disband: "팀이 사라져요. 되돌릴 수 없어요"
     case .cancelApplication: "팀원 모두의 신청이 취소되고 팀은 꾸리는 중으로 돌아가요"
     }
@@ -444,6 +553,7 @@ struct TeamView: View {
   }
 
   private func sizeLine(_ team: Team) -> String {
+    if team.selfRecorded { return "팀원 \(team.members.count)명" }
     let range =
       switch (team.minMembers, team.maxMembers) {
       case (let min?, let max?): " · \(min)~\(max)명까지 지원할 수 있어요"
