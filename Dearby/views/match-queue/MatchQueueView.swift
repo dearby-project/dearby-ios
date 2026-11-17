@@ -11,7 +11,7 @@ struct MatchQueueView: View {
   @Environment(SessionStore.self) private var session
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isStacked = false
-  /// 끝 화면의 관심 표시한 활동을 눌렀을 때 여는 활동 상세
+  /// 끝 화면의 찜한 활동을 눌렀을 때 여는 활동 상세
   @State private var detailItem: QueueItem?
 
   var body: some View {
@@ -139,7 +139,7 @@ struct MatchQueueView: View {
             .id(item.id)
         }
         QueueEndView(
-          title: model.endTitle, liked: model.items.filter(\.liked),
+          title: model.endTitle, bookmarked: model.items.filter(\.bookmarked),
           onOpen: { detailItem = $0 }
         )
         .containerRelativeFrame(.vertical)
@@ -169,7 +169,7 @@ struct MatchQueueView: View {
         QueueActivityCard(
           item: item,
           onOpen: { open(item) },
-          onLike: { like(item, unlikes: false) },
+          onLike: { bookmark(item, unbookmarks: false) },
           onSkip: skip,
           onDismiss: { react(.dismiss, to: item) }
         )
@@ -218,13 +218,13 @@ struct MatchQueueView: View {
         Button(action: skip) { Label("건너뛰기", systemImage: "chevron.right") }
           .buttonStyle(.dearby(.outline, size: .large, fillsWidth: true))
         Button {
-          if let item { like(item, unlikes: true) }
+          if let item { bookmark(item, unbookmarks: true) }
         } label: {
-          Label("관심", systemImage: item?.liked == true ? "heart.fill" : "heart")
+          Label("찜", systemImage: item?.bookmarked == true ? "bookmark.fill" : "bookmark")
         }
-        .accessibilityLabel("관심 있어요")
+        .accessibilityLabel(item?.bookmarked == true ? "찜 취소" : "찜")
         .buttonStyle(.dearby(size: .large, fillsWidth: true))
-        .accessibilityAddTraits(item?.liked == true ? .isSelected : [])
+        .accessibilityAddTraits(item?.bookmarked == true ? .isSelected : [])
       }
     }
     .labelStyle(.titleAndIcon)
@@ -247,13 +247,13 @@ struct MatchQueueView: View {
     }
   }
 
-  /// 관심 있어요: 하트를 채우고 다음 카드로. 이미 채운 카드에서 단추를 누르면 취소하고 넘기지 않는다(두 번 누르기는 남기기만)
-  private func like(_ item: QueueItem, unlikes: Bool) {
+  /// 찜: 북마크를 채우고 다음 카드로. 이미 찜한 카드에서 단추를 누르면 취소하고 넘기지 않는다(두 번 누르기는 찜하기만)
+  private func bookmark(_ item: QueueItem, unbookmarks: Bool) {
     guard item.id == model.current?.id else { return }
-    if item.liked {
-      if unlikes { model.unlike(item, using: session) }
+    if item.bookmarked {
+      if unbookmarks { model.unbookmark(item, using: session) }
     } else {
-      react(.like, to: item)
+      react(.bookmark, to: item)
     }
   }
 

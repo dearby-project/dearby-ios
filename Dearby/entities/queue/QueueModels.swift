@@ -11,8 +11,8 @@ nonisolated struct QueueItem: Decodable, Hashable, Identifiable, Sendable {
   let fields: [ProgramTag]
   /// 고른 이유 0~3개. 받은 그대로 칩으로 그린다(모르는 글도 그대로)
   let reasons: [String]
-  /// 내가 "관심 있어요"를 남겼는지
-  var liked: Bool
+  /// 내가 찜했는지(참가 기록이 `BOOKMARKED`). 서버가 옛 `liked`도 같은 값으로 준다
+  var bookmarked: Bool
   /// 이 자리에 넣은 뒤 본 것으로 세는 반응을 남겼는지(이어 보기의 기준)
   var seen: Bool
 
@@ -24,12 +24,14 @@ nonisolated struct QueueItem: Decodable, Hashable, Identifiable, Sendable {
     program = try container.decodeIfPresent(Program.self, forKey: .program) ?? activity.program
     fields = try container.decodeIfPresent([ProgramTag].self, forKey: .fields) ?? []
     reasons = try container.decodeIfPresent([String].self, forKey: .reasons) ?? []
-    liked = try container.decodeIfPresent(Bool.self, forKey: .liked) ?? false
+    bookmarked =
+      try container.decodeIfPresent(Bool.self, forKey: .bookmarked)
+      ?? container.decodeIfPresent(Bool.self, forKey: .liked) ?? false
     seen = try container.decodeIfPresent(Bool.self, forKey: .seen) ?? false
   }
 
   private enum CodingKeys: String, CodingKey {
-    case activity, program, fields, reasons, liked, seen
+    case activity, program, fields, reasons, bookmarked, liked, seen
   }
 }
 
@@ -48,8 +50,8 @@ nonisolated struct QueueBundle: Decodable, Sendable {
 
 /// 카드에서 남기는 반응(서버 `kind`)
 nonisolated enum QueueSignal: String, Sendable {
-  /// 관심 있어요(다시 누르면 `DELETE kind=LIKE`)
-  case like = "LIKE"
+  /// 찜(북마크). 서버 신호가 아니라 `PUT /v1/bookmarks/{activityId}`로 보낸다(취소는 `DELETE`). 찜은 본 것으로 센다
+  case bookmark = "BOOKMARK"
   /// 관심 없어요
   case dismiss = "DISMISS"
   /// ⋯ "{분야} 분야 덜 보기"(`tagId`와 함께)

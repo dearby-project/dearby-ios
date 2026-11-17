@@ -347,10 +347,17 @@ struct TimetableAllList: View {
       }
       .buttonStyle(.dearbyPress)
       if canPick, item.pickable {
-        Button(item.picked ? "담음" : "담기") { setPicked(item, !item.picked) }
-          .buttonStyle(.dearby(item.picked ? .primary : .mint, size: .small))
-          .disabled(busyItemID == item.id)
-          .accessibilityLabel(item.picked ? "\(item.title) 담음, 누르면 빼요" : "\(item.title) 담기")
+        Button {
+          setPicked(item, !item.picked)
+        } label: {
+          // 시간표에 담는 표시는 체크 모양이다(찜은 북마크라 겹치지 않게, 2026-11-17 결정)
+          Label(
+            item.picked ? "담음" : "담기",
+            systemImage: item.picked ? "checkmark.circle.fill" : "checkmark.circle")
+        }
+        .buttonStyle(.dearby(item.picked ? .primary : .mint, size: .small))
+        .disabled(busyItemID == item.id)
+        .accessibilityLabel(item.picked ? "\(item.title) 담음, 누르면 빼요" : "\(item.title) 담기")
       }
     }
     .listRowInsets(.dearbyRow)

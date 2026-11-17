@@ -761,7 +761,7 @@ LINE · WhatsApp이 요구하는 MIT 고지는 `Dearby/shared/assets/BootstrapIc
 서버 `GET /v1/discover/queue`(서버 recommendation.md)를 받아 그립니다. 예시 데이터(`QueueSamples`)와 `Queue/` 에셋은 없앴고 Debug 가짜 데이터(`shared/api/DebugQueueFixtures.swift`)만 남았습니다.
 
 * 상태는 앱에 하나인 `MatchQueueModel`(`entities/queue`)이고 `DearbyApp`이 환경으로 줍니다. 진입 카드(`QueueEntryCard`, 홈 · 발견)가 받고(5분 안이면 다시 받지 않음), 전체 화면 커버는 `RootView`에 하나 있습니다. 로그인한 회원에게만 카드가 보이고 계정이 바뀌면 비웁니다. 홈의 카드는 내 활동이 하나도 없을 때만, 발견은 늘 맨 위입니다.
-* 카드 하나가 활동 하나입니다(`QueueItem`: `activity` · `program` · `fields` · `reasons` · `liked` · `seen`). 이유 칩은 `reasons`를 받은 그대로(`… 마감`은 깃발, 나머지는 반짝이)이고 카드의 칩은 활동 기간 · 장소 · 이유에 없는 분야입니다.
+* 카드 하나가 활동 하나입니다(`QueueItem`: `activity` · `program` · `fields` · `reasons` · `bookmarked`(옛 `liked`도 같은 값) · `seen`). 이유 칩은 `reasons`를 받은 그대로(`… 마감`은 깃발, 나머지는 반짝이)이고 카드의 칩은 활동 기간 · 장소 · 이유에 없는 분야입니다.
 * 이어 보기는 `seen == false`인 첫 카드부터이고, 모두 봤으면 끝 화면, 오늘 아직 아무 반응도 없고 이번에 처음이면 진입 화면입니다. 위쪽 `3 / 7`은 지금 카드의 자리 / 전체입니다(서버의 `seen + 1`과 같은 곳에서 시작하지만 위로 되돌아가면 그 카드의 자리를 보입니다).
 * 카드는 세로 9:16이고 한 장씩 위아래로 넘깁니다: 세로 페이징 `ScrollView`(`scrollTargetBehavior(.paging)` + `scrollPosition(id:)`)이고 마지막 카드 아래 한 쪽이 끝 화면입니다. 쓸기와 `건너뛰기`가 같은 스크롤이고 자동으로 넘기지 않습니다. 동작 줄이기면 움직임 없이 바꿉니다. 넘김이 멈춘 뒤(`onScrollPhaseChange` `.idle`) 앞으로 넘어갔으면 떠난 카드에 3초 안이면 `SKIP_EARLY`, 아니면 `COMPLETE`를 남깁니다. 뒤 카드가 살짝 비치던 그림은 페이징과 맞지 않아 뺐습니다.
 * 신호: `POST /v1/me/recommendation-signals`를 순서대로 보냅니다(앞 요청이 끝나면 다음). 관심 없어요 · 지원 자격이 안 돼요 · 이 프로그램 숨기기(같은 시리즈 카드도 함께 빠짐)는 다음 카드로 넘긴 뒤 묶음에서 빼고 전체 · 본 수가 줄어듭니다. 분야 덜 보기는 ⋯ 메뉴에 그 카드의 분야마다 한 줄(`tagId`를 보냄)이고 카드는 남습니다. 단추 이름은 `관심 있어요`(하트, 채워져 있으면 눌러 취소하는 `DELETE …?kind=LIKE`, 넘기지 않음)로 바꿨습니다(계약: 하트는 팔로우와 별개). 두 번 누르기는 관심 남기기만입니다. 카드나 ⓘ는 `OPEN_DETAIL` 뒤 프로그램 화면(`ProgramDetailView`)을 시트로 엽니다(모집 중 행은 시트 안에서 활동 상세로 이어집니다). 실패하면 관심은 하트를 되돌리고 토스트, 카드 빼기는 서버 묶음을 다시 받습니다.
@@ -799,12 +799,12 @@ LINE · WhatsApp이 요구하는 MIT 고지는 `Dearby/shared/assets/BootstrapIc
 * **홈 카드**: 오늘 카드의 `고르기 ›`는 카드(시간표로 가는 링크)와 따로 눌리는 44pt 단추이고, 다른 화면으로 가는 내 활동 카드에는 오른쪽 위에 chevron이 있습니다.
 * **D-n**(`DayCount`): 늘 `D-n · 무엇`(마감 · 시작 · 발표 · 과제 · 일정 이름)으로 쓰고, 14일을 넘게 남으면 날짜(`12월 23일 (수) · 시작`)로 씁니다. 활동 머리 · 목록 줄 · 과제 · 선발 과정 · 홈 카드가 모두 이 규칙을 씁니다.
 * **누르는 자리 44pt · 대비**: 분할 전환은 시스템 `Picker(.segmented)`(높이 32, 비선택 글자 4.36:1) 대신 직접 만든 `DearbySegmentedControl`(높이 44, 고른 칸 민트 면 · 안 고른 칸 보조색 5:1, 칸마다 `isSelected`)입니다. 캘린더 파일 줄 · `날짜 보기` · 대기열 ⓘ 등을 44까지 넓혔습니다. 판단에 쓰는 작은 글(`micro` 계열)은 11에서 12로 키웠습니다. 달력의 오늘 날짜는 어두워진 `AccentColor`로 4.5:1을 넘습니다.
-* **찜 아이콘**: 활동 상세의 `찜`은 하트가 아니라 북마크(`bookmark`)입니다(대기열의 하트 = 관심 있어요와 뜻이 겹치지 않게). **QR 문구**: "이 QR을 찍은 사람이 내 명함을 받아요."
+* **찜**(2026-11-17 결정 "북마크로 바꾸자"): 찜과 관심 있어요는 북마크 "찜" 하나입니다. 대기열의 단추도 `찜`(북마크, 채워지면 `찜 취소`)이고 서버 신호가 아니라 `PUT` · `DELETE /v1/bookmarks/{activityId}`로 보냅니다(서버가 추천에 +0.4로 반영, 관심 없어요를 남기면 찜이 지워짐). 활동 상세 `내 활동에 추가`의 `찜`도 같은 기록입니다. 시간표에 담는 표시는 체크 모양(`checkmark.circle`)입니다. **QR 문구**: "이 QR을 찍은 사람이 내 명함을 받아요."
 * **라이브 액티비티**(`TodayLiveActivityController`): 자동 시작은 첫 일정 30분 전부터이고(예약 알림 `30분 뒤 시작해요`), 한 번에 8시간을 넘지 않게 8시간을 넘는 날은 뒤에 30분 이상 빈 시간이 오는 항목 끝에서 끊어 조각마다 띄웁니다(앞 조각이 끝난 빈 시간에는 내려 두고 다음 조각을 30분 전에 다시 띄움). 사용자가 내린 활동은 그날 다시 띄우지 않는 것은 그대로입니다.
-* **대기열 끝 화면**: 이번 묶음의 `liked` 항목을 "이번 묶음에서 관심 표시한 활동" 목록으로 보여 주고, 누르면 그 활동의 상세를 시트로 엽니다.
+* **대기열 끝 화면**: 이번 묶음의 `bookmarked` 항목을 "이번 묶음에서 찜한 활동" 목록으로 보여 주고, 누르면 그 활동의 상세를 시트로 엽니다.
 
-## 관심 표시한 활동
+## 찜한 활동
 
-내 프로필 탭의 `내 명함` 줄 아래 `관심 표시한 활동` 줄(하트 아이콘)이 여는 화면입니다(`views/profile/LikedActivitiesView.swift`, 계약 02 "맞춤 대기열의 추천": 하트는 "관심 있어요" 한 뜻이고 다시 볼 곳을 둔다). 서버 `GET /v1/me/liked-activities?size=20&cursor=`(최근 관심 순, `nextCursor`를 그대로 돌려보내 이어 받음, 겹친 줄은 id로 거름)를 `LikedActivitiesStore`(`entities/queue`)가 받습니다. 한 줄은 발견 목록의 줄(`ActivityRow`, 모집이 끝난 활동도 남아 줄이 상태를 말함)이고 누르면 활동 상세, 줄을 왼쪽으로 밀면(또는 화면 읽기 동작 `관심 취소`) `DELETE /v1/me/recommendation-signals?activityId=&kind=LIKE`로 취소하며 실패하면 제자리에 되돌리고 토스트를 띄웁니다. 비었으면 "아직 관심 표시한 활동이 없어요"와 안내 한 줄, 받지 못하면 다시 시도 줄입니다. 가짜 상태: `DEARBY_FIXTURE_SCREEN=likedActivities`(+ `DEARBY_FIXTURE_LIKED=empty|fail`, 둘째 쪽까지 열 개).
+내 프로필 탭의 `내 명함` 줄 아래 `찜한 활동` 줄(북마크 아이콘)이 여는 화면입니다(`views/profile/BookmarkedActivitiesView.swift`, 계약 02: 찜과 관심 있어요는 북마크 "찜" 하나이고 다시 볼 곳은 이 화면 하나). 서버 `GET /v1/bookmarks/me?size=20&cursor=`(찜한 때 `bookmarkedAt` 최근 순, `nextCursor`를 그대로 돌려보내 이어 받음, 겹친 줄은 id로 거름)를 `BookmarksStore`(`entities/queue`)가 받습니다. 한 줄은 발견 목록의 줄(`ActivityRow`, 모집이 끝난 활동도 남아 줄이 상태를 말함)이고 누르면 활동 상세, 줄을 왼쪽으로 밀면(또는 화면 읽기 동작 `찜 취소`) `DELETE /v1/bookmarks/{activityId}`로 취소하며 실패하면 제자리에 되돌리고 토스트를 띄웁니다. 비었으면 "아직 찜한 활동이 없어요"와 안내 한 줄, 받지 못하면 다시 시도 줄입니다. 가짜 상태: `DEARBY_FIXTURE_SCREEN=bookmarkedActivities`(+ `DEARBY_FIXTURE_BOOKMARKS=empty|fail`, 둘째 쪽까지 열 개). 옛 길(`recommendation-signals` `LIKE`, `GET /v1/me/liked-activities`)은 쓰지 않습니다.
 
-* 대기열의 이유 칩은 서버 이유가 근거형으로 길어져(최대 약 22자, 예: `관심 표시한 'Spring 백엔드 스터디'와 비슷해요`) 한 줄로 그리고(`lineLimit(1)`) 카드 폭을 넘는 칩은 가립니다. 가짜 데이터에 긴 이유를 넣어 확인했습니다.
+* 대기열의 이유 칩은 서버 이유가 근거형으로 길어져(최대 약 22자, 예: `찜한 'Spring 백엔드 스터디'와 비슷해요`) 한 줄로 그리고(`lineLimit(1)`) 카드 폭을 넘는 칩은 가립니다. 가짜 데이터에 긴 이유를 넣어 확인했습니다.
