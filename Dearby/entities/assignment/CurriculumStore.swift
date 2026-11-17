@@ -94,15 +94,7 @@ final class CurriculumStore {
 
   /// 지금의 챕터: 오늘이 기간 안인 챕터, 없으면 다음에 시작하는 챕터(계약 "진행 중인 챕터")
   func currentChapterID(today: CalendarDay = .today()) -> String? {
-    let dated = chapters.compactMap { chapter -> (String, CalendarDay, CalendarDay)? in
-      guard let from = chapter.period.from?.day else { return nil }
-      return (chapter.id, from, chapter.period.to?.day ?? from)
-    }
-    if let now = dated.first(where: { $0.1.days(until: today) >= 0 && today.days(until: $0.2) >= 0 }
-    ) {
-      return now.0
-    }
-    return dated.filter { today.days(until: $0.1) > 0 }.min { $0.1.days(until: $1.1) > 0 }?.0
+    AssignmentLabels.currentChapterID(chapters, today: today)
   }
 
   static func failureMessage(for error: Error) -> String {
@@ -120,6 +112,21 @@ final class CurriculumStore {
 
 /// 과제의 글
 nonisolated enum AssignmentLabels {
+  /// 지금의 챕터: 오늘이 기간 안인 챕터, 없으면 다음에 시작하는 챕터(계약 "진행 중인 챕터")
+  static func currentChapterID(_ chapters: [ActivityChapter], today: CalendarDay = .today())
+    -> String?
+  {
+    let dated = chapters.compactMap { chapter -> (String, CalendarDay, CalendarDay)? in
+      guard let from = chapter.period.from?.day else { return nil }
+      return (chapter.id, from, chapter.period.to?.day ?? from)
+    }
+    if let now = dated.first(where: { $0.1.days(until: today) >= 0 && today.days(until: $0.2) >= 0 }
+    ) {
+      return now.0
+    }
+    return dated.filter { today.days(until: $0.1) > 0 }.min { $0.1.days(until: $1.1) > 0 }?.0
+  }
+
   static func statusText(_ status: String?) -> String? {
     switch status {
     case "NOT_SUBMITTED": "아직 안 냄"

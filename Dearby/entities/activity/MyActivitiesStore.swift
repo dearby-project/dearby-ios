@@ -17,7 +17,7 @@ final class MyActivitiesStore {
 
   /// 어떤 목록을 받는가
   enum Query: Sendable {
-    /// 홈 묶음은 짧게 보인다(시안 ① 3~5행): 참여 중 · 대기 중 · 선발 중을 상태 순으로 첫 쪽만.
+    /// 홈 묶음(시안 14): 참여 중 · 대기 중 · 선발 중을 상태 순으로 첫 쪽(스무 건)만 받아 지원 중 · 참가 중 카드로 나눈다.
     /// 끝난 활동과 찜은 넣지 않는다(찜 포함 여부는 서버 문서 "정할 것"에 열려 있다)
     case home
     /// 참여 이력(시안 ⑧-0): 담은 활동 전부를 날짜 순으로 모든 쪽. 한 사용자가 담는 활동은 수십 건이라(서버 문서) 한 번에 모두 받는다
@@ -28,7 +28,7 @@ final class MyActivitiesStore {
 
     fileprivate var statuses: String? { self == .home ? "PARTICIPATING,WAITING,SELECTING" : nil }
     fileprivate var sort: String { self == .home ? "STATUS" : "DATE" }
-    fileprivate var pageSize: Int { self == .home ? 5 : 100 }
+    fileprivate var pageSize: Int { self == .home ? 20 : 100 }
   }
 
   /// 이어 받다가 멈추는 쪽 수(서버 한도 100 × 이만큼). 응답이 이상해도 끝없이 받지 않는다
@@ -51,6 +51,11 @@ final class MyActivitiesStore {
   func load(using session: SessionStore) async -> Bool {
     #if DEBUG
       if DebugFixtures.isOn {
+        // `DEARBY_FIXTURE_MINE=home`: 홈의 지원 중 · 참가 중 카드를 보는 가짜 내 활동(`DebugHomeFixtures`)
+        if query == .home, DebugFixtures.value("MINE") == "home" {
+          items =
+            DebugFixtures.decode(DebugFixtures.homeMyActivities, as: MyActivityPage.self).items
+        }
         status = .loaded
         return true
       }
