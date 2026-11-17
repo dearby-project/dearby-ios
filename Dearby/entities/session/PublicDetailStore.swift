@@ -1,7 +1,9 @@
 import Foundation
 import Observation
 
-/// 토큰 없이 부르는 공개 조회 한 건(`GET /v1/programs/{id}`, `GET /v1/organizations/{id}`). 화면마다 하나씩 만들어 쓴다.
+/// 누구나 부르는 공개 조회 한 건(`GET /v1/programs/{id}`, `GET /v1/organizations/{id}`). 화면마다 하나씩 만들어 쓴다.
+/// 로그인했으면 토큰을 붙여 부른다: 응답의 `following`(내가 팔로우했는지, 서버 follow.md)은 토큰이 있어야 채워진다.
+/// 로그인이 끝났거나 토큰이 거절되면(401) 토큰 없이 다시 불러 화면은 그대로 열린다.
 /// 다시 묻는 동안과 다시 묻기가 실패했을 때는 이미 보이는 값을 그대로 둔다. 요청은 기다리는 화면이 취소돼도 끝까지 간다
 @Observable
 final class PublicDetailStore<Value: Decodable & Sendable> {
@@ -34,19 +36,37 @@ final class PublicDetailStore<Value: Decodable & Sendable> {
 
   func load(using session: SessionStore) async {
     #if DEBUG
-      if DebugFixtures.isOn, let fixture = DebugFixtures.program(path: path) as? Value {
-        status = .loaded(fixture)
-        return
+      if DebugFixtures.isOn {
+        if let program = DebugFixtures.program(path: path).map(DebugFixtures.withFollow),
+          let fixture = program as? Value
+        {
+          status = .loaded(fixture)
+          return
+        }
+        if let organization = DebugFixtures.organization(path: path),
+          let fixture = organization as? Value
+        {
+          status = .loaded(fixture)
+          return
+        }
       }
     #endif
     generation += 1
     let started = generation
     if value == nil { status = .loading }
     let path = path
+    let signedIn = session.userID != nil
     let result: Result<Value, any Error> = await Task {
       do {
-        return .success(
-          try await session.sendPublic(APIRequest(method: .get, path: path), as: Value.self))
+        let request = APIRequest(method: .get, path: path)
+        if signedIn {
+          do {
+            return .success(try await session.send(request, as: Value.self))
+          } catch SessionError.signedOut {
+          } catch let error as APIError where error.status == 401 {
+          }
+        }
+        return .success(try await session.sendPublic(request, as: Value.self))
       } catch {
         return .failure(error)
       }

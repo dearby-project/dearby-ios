@@ -4,6 +4,11 @@
   extension DebugFixtures {
     static let notifications = #"""
       {"items": [
+        {"id": "26d5b2c0-d5e9-4fd7-9576-e459ab810010", "type": "NEW_RECRUITMENT", "subject": "SW 마에스트로",
+         "message": "SW 마에스트로의 새 모집이 시작됐어요: SW 마에스트로 18기", "iconUrl": null, "thumbnailUrl": null,
+         "activityId": "ac000000-0000-4000-8000-000000000004",
+         "data": {"followed": "PROGRAM", "programId": "b0000000-0000-4000-8000-000000000004"},
+         "createdAt": "2026-11-17T11:30:00+09:00", "readAt": null},
         {"id": "26d5b2c0-d5e9-4fd7-9576-e459ab810009", "type": "CLUB_REQUEST_RESULT", "subject": "테스트대 iOS 스터디",
          "message": "테스트대 iOS 스터디 동아리 등록을 마쳤어요", "iconUrl": null, "thumbnailUrl": null,
          "activityId": null, "data": {"clubRequestId": "c1000000-0000-4000-8000-000000000001",
@@ -48,7 +53,7 @@
          "message": "대학생 연합 IT 창업 동아리에서 겨울 정기 모집: 아주 긴 이름의 회차가 두 줄을 넘어가는 경우를 본다 모집을 열었어요",
          "iconUrl": null, "thumbnailUrl": null, "activityId": "ac000000-0000-4000-8000-000000000006",
          "data": {}, "createdAt": "2026-11-02T09:00:00+09:00", "readAt": "2026-11-02T12:00:00+09:00"}],
-       "totalCount": 9}
+       "totalCount": 10}
       """#
 
     static let notificationSettings = """

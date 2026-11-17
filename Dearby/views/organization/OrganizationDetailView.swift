@@ -9,6 +9,8 @@ struct OrganizationDetailView: View {
   @State private var detail: PublicDetailStore<Organization>
   @State private var programs: OrganizationProgramsStore
   @State private var children: OrganizationChildrenStore
+  @State private var follow: FollowStore
+  @State private var toast: ToastMessage?
   @State private var ancestor: PushedOrganization?
   /// 이 조직(과 하위 조직)에 등록된 프로그램. 받기 전이거나 못 받았으면 nil
   @State private var registered: [Program]?
@@ -23,6 +25,7 @@ struct OrganizationDetailView: View {
         path: "/v1/organizations/\(destination.id)", subject: "조직"))
     _programs = State(initialValue: OrganizationProgramsStore(organizationID: destination.id))
     _children = State(initialValue: OrganizationChildrenStore(id: destination.id))
+    _follow = State(initialValue: FollowStore(target: .organization(destination.id)))
   }
 
   private var head: OrganizationSummary? { detail.value?.summary ?? summary }
@@ -58,7 +61,14 @@ struct OrganizationDetailView: View {
         }
       }
     }
+    .dearbyToast($toast)
     .task { await loadIfNeeded() }
+    // 응답이 오면 팔로우 상태를 채운다
+    .onChange(of: detail.value) { _, organization in
+      follow.adopt(followerCount: organization?.followerCount, following: organization?.following)
+    }
+    // 로그인 · 로그아웃하면 내 팔로우 상태가 달라져 페이지를 다시 받는다
+    .onChange(of: session.userID) { Task { await detail.load(using: session) } }
   }
 
   private var list: some View {
@@ -68,7 +78,8 @@ struct OrganizationDetailView: View {
         if let head {
           Section {
             OrganizationHeadView(
-              summary: head, ancestors: detail.value?.ancestors, counts: counts
+              summary: head, ancestors: detail.value?.ancestors, counts: counts, follow: follow,
+              toast: $toast
             ) { ancestor = PushedOrganization(destination: OrganizationDestination($0)) }
             .listRowInsets(.dearbyRow)
             .listRowSeparator(.hidden)

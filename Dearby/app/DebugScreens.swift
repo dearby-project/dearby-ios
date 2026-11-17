@@ -10,6 +10,10 @@
     case openActivities
     /// 프로그램(시리즈) 화면: SW 마에스트로(이 시리즈와 관련된 활동이 있다)
     case program
+    /// 조직 화면(삼성전자 모양, 팔로우 줄 확인용). `DEARBY_FIXTURE_FOLLOW=on|anon`
+    case organization
+    /// 설정 › 팔로우한 곳(`DEARBY_FIXTURE_FOLLOWS=empty`면 빈 모습)
+    case followedPlaces
     /// 활동 상세의 관련 활동 · 이 활동과 관련된 활동 묶음만(스크롤 없이 보려고 따로 띄운다)
     case related
     /// 모집 예정인 활동의 상세(열리면 알림). `DEARBY_FIXTURE_ALERT=on`이면 알림을 건 모습
@@ -292,6 +296,14 @@
       case .activityOpen: activityDetail(index: 0)
       case .openActivities: NavigationStack { OpenActivitiesView().dearbyDetailDestinations() }
       case .related: RelatedPreview()
+      case .organization:
+        NavigationStack {
+          OrganizationDetailView(
+            destination: OrganizationDestination(id: "0a000000-0000-4000-8000-000000000001")
+          )
+          .dearbyDetailDestinations()
+        }
+      case .followedPlaces: NavigationStack { FollowedPlacesView().dearbyDetailDestinations() }
       case .program:
         NavigationStack {
           ProgramDetailView(

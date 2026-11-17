@@ -15,6 +15,10 @@ nonisolated struct Organization: Decodable, Hashable, Identifiable, Sendable {
   let ancestors: [OrganizationSummary]
   /// 종류(`SCHOOL` · `COMPANY` · `GOVERNMENT` · `CLUB`). 모르는 조직이면 `nil`. 문자열로 받아 앱이 모르는 종류가 와도 읽는다
   let kind: String?
+  /// 팔로워 수(서버 follow.md). 조직 페이지 한 건(`GET /v1/organizations/{id}`)에만 오고 다른 응답 안의 조직에는 없다
+  var followerCount: Int?
+  /// 내가 팔로우했는지. 비로그인이면 `nil`(페이지 한 건에만 온다)
+  var following: Bool?
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -25,10 +29,12 @@ nonisolated struct Organization: Decodable, Hashable, Identifiable, Sendable {
     initial = try container.decodeIfPresent(String.self, forKey: .initial)
     ancestors = try container.decodeIfPresent([OrganizationSummary].self, forKey: .ancestors) ?? []
     kind = try container.decodeIfPresent(String.self, forKey: .kind)
+    followerCount = try container.decodeIfPresent(Int.self, forKey: .followerCount)
+    following = try container.decodeIfPresent(Bool.self, forKey: .following)
   }
 
   private enum CodingKeys: String, CodingKey {
-    case id, name, logoUrl, brandColor, initial, ancestors, kind
+    case id, name, logoUrl, brandColor, initial, ancestors, kind, followerCount, following
   }
 
   var summary: OrganizationSummary {

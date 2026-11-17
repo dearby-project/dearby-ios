@@ -25,6 +25,10 @@ nonisolated struct Program: Decodable, Hashable, Identifiable, Sendable {
   let activityCounts: ActivityCounts?
   /// 최근 활동 날짜 `yyyy-MM-dd`. 활동이 없으면 nil
   let latestActivityDate: String?
+  /// 팔로워 수(서버 follow.md). 프로그램 페이지 한 건(`GET /v1/programs/{id}`)에만 온다
+  var followerCount: Int?
+  /// 내가 팔로우했는지. 비로그인이면 `nil`(페이지 한 건에만 온다)
+  var following: Bool?
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -42,12 +46,14 @@ nonisolated struct Program: Decodable, Hashable, Identifiable, Sendable {
     host = try? container.decodeIfPresent(ProgramHost.self, forKey: .host)
     activityCounts = try container.decodeIfPresent(ActivityCounts.self, forKey: .activityCounts)
     latestActivityDate = try container.decodeIfPresent(String.self, forKey: .latestActivityDate)
+    followerCount = try container.decodeIfPresent(Int.self, forKey: .followerCount)
+    following = try container.decodeIfPresent(Bool.self, forKey: .following)
   }
 
   private enum CodingKeys: String, CodingKey {
     case id, name, kind, mode, description, brandColor, cover, logo, websiteUrl, tags, organization,
       host,
-      activityCounts, latestActivityDate
+      activityCounts, latestActivityDate, followerCount, following
   }
 }
 
