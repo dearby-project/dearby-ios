@@ -20,9 +20,8 @@ struct DearbyQRCode: View {
     }
     .aspectRatio(1, contentMode: .fit)
     .clipShape(shape)
-    // 선 대신 카드와 같은 옅은 그림자와 0.5pt 선으로 경계를 낸다(웹 `shadow-control`)
-    .background { shape.fill(.white).shadow(color: Color(.cardShadow), radius: 7, y: 2) }
-    .overlay { shape.strokeBorder(Color(.cardBorder), lineWidth: 0.5) }
+    // 그림자 없이 1pt 구분선 테두리로 경계를 낸다
+    .overlay { shape.strokeBorder(Color(.divider), lineWidth: 1) }
   }
 
   /// 글을 QR 그림으로 만든다(오류 정정 M). 점 하나가 1픽셀이라 그릴 때 보간 없이 키운다

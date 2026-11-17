@@ -68,7 +68,7 @@ struct MatchQueueView: View {
         .font(.system(size: 16, weight: .semibold))
         .foregroundStyle(Color(.textPrimary))
         .frame(width: 44, height: 44)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .flatChip(in: .circle)
     }
     .accessibilityLabel("닫기")
   }
@@ -95,7 +95,7 @@ struct MatchQueueView: View {
         .foregroundStyle(Color(.textPrimary))
         .padding(.horizontal, 14)
         .frame(height: 36)
-        .glassEffect(.regular, in: .capsule)
+        .flatChip(in: .capsule)
         .accessibilityLabel("\(model.total)개 중 \(model.displayPosition)번째")
       Spacer()
       Menu {
@@ -112,7 +112,7 @@ struct MatchQueueView: View {
           .font(.system(size: 16, weight: .semibold))
           .foregroundStyle(Color(.textPrimary))
           .frame(width: 44, height: 44)
-          .glassEffect(.regular.interactive(), in: .circle)
+          .flatChip(in: .circle)
       }
       .disabled(model.isAtEnd)
       .accessibilityLabel("더 보기")
@@ -258,6 +258,15 @@ struct MatchQueueView: View {
       model.settle(using: session)
     } else {
       withAnimation(.easeInOut(duration: 0.25)) { model.position = id }
+    }
+  }
+}
+
+extension View {
+  /// 대기열 화면의 둥근 단추 · 알약 면: 유리 대신 카드 면 + 1pt 구분선 테두리(그림자 없음)
+  fileprivate func flatChip(in shape: some InsettableShape) -> some View {
+    background(Color(.card), in: shape).overlay {
+      shape.strokeBorder(Color(.divider), lineWidth: 1)
     }
   }
 }

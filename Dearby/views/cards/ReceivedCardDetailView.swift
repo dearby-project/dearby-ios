@@ -87,6 +87,7 @@ struct ReceivedCardDetailView: View {
           }
           .disabled(blocks.busyHandle != nil)
         }
+        .sharedBackgroundVisibility(.hidden)
       }
     }
     .blockConfirmation($blocking, reporting: $reporting, toast: $toast)

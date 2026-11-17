@@ -82,7 +82,7 @@ struct QueueEntryCard: View {
   @ViewBuilder private var surface: some View {
     let shape = RoundedRectangle(cornerRadius: DearbyRadius.card, style: .continuous)
     if colorScheme == .dark {
-      shape.fill(Color(.card)).overlay { shape.strokeBorder(Color(.cardBorder), lineWidth: 0.5) }
+      shape.fill(Color(.card)).overlay { shape.strokeBorder(Color(.divider), lineWidth: 1) }
     } else {
       shape.fill(
         LinearGradient(

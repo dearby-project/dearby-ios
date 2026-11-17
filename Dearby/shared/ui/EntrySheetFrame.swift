@@ -65,6 +65,7 @@ struct EntrySheetFrame<Content: View>: View {
           }
           .disabled(isBusy)
         }
+        .sharedBackgroundVisibility(.hidden)
       }
       .dearbyBottomCTA(saveTitle, isEnabled: canSave && !isBusy && !isStarting) {
         isStarting = true

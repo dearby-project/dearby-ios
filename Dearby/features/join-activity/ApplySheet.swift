@@ -123,6 +123,7 @@ struct ApplySheet<Extra: View>: View {
         ToolbarItem(placement: .topBarTrailing) {
           Button(role: .close) { dismiss() }
         }
+        .sharedBackgroundVisibility(.hidden)
       }
       .dearbyBottomCTA(model.isApplying ? "보내는 중" : actionTitle, isEnabled: !model.isApplying) {
         send()

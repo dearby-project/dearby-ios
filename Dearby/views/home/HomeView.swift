@@ -30,6 +30,7 @@ struct HomeView: View {
       content
         .background(Color(.screenBackground))
         .dearbyLeadingTitle("홈")
+        .dearbyTabBarInset()
         .dearbyDetailDestinations(zoomSource: zoomSource)
         .navigationDestination(for: MyActivityHistoryDestination.self) { _ in
           MyActivityHistoryView()
@@ -83,6 +84,7 @@ struct HomeView: View {
         )
         .badge(notifications.unreadCount)
       }
+      .sharedBackgroundVisibility(.hidden)
     }
   }
 

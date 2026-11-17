@@ -501,6 +501,7 @@ private struct ScheduleChangesSheet: View {
             DearbyToolbarLabel("닫기")
           }
         }
+        .sharedBackgroundVisibility(.hidden)
       }
     }
     .presentationDetents([.medium, .large])

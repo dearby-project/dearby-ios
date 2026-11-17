@@ -51,6 +51,7 @@ struct DiscoverView: View {
       .scrollContentBackground(.hidden)
       .background(Color(.screenBackground))
       .dearbyLeadingTitle("발견")
+      .dearbyTabBarInset()
       .dearbyDetailDestinations()
       .dearbyToast($toast)
       .searchable(text: $query, prompt: "활동, 조직 검색")

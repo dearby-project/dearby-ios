@@ -50,7 +50,7 @@ struct ScanPanel: View {
       .aspectRatio(1, contentMode: .fit)
       .frame(maxWidth: 320)
       .clipShape(shape)
-      .overlay { shape.strokeBorder(Color(.cardBorder), lineWidth: 0.5) }
+      .overlay { shape.strokeBorder(Color(.divider), lineWidth: 1) }
       .overlay {
         if model.isReceiving {
           ProgressView().tint(.white)

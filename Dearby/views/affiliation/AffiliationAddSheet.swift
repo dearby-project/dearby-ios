@@ -51,6 +51,7 @@ struct AffiliationAddSheet: View {
           }
           .disabled(model.isBusy)
         }
+        .sharedBackgroundVisibility(.hidden)
       }
     }
     .interactiveDismissDisabled(model.isBusy)

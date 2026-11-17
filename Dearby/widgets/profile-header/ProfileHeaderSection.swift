@@ -78,10 +78,9 @@ struct ProfileLinkGroupView: View {
           Link(destination: item.url) {
             LinkIcon(icon: item.icon)
               .frame(width: 40, height: 40)
-              // 누르는 원이라 조작 면이다: 다크에서는 `#1F2325`에 위쪽 밝은 선이 붙어 바탕 위에서 보인다(라이트는 전과 같은 흰 면과 선)
+              // 누르는 원이라 조작 면이다: 흰 면(다크는 `#1F2325`)과 1pt 구분선 테두리
               .background(Color(.control), in: .circle)
               .overlay { Circle().strokeBorder(Color(.divider), lineWidth: 1) }
-              .dearbyTopHighlight(in: Circle())
               // 눈에 보이는 원은 40이고 누르는 자리는 44까지 넓힌다
               .frame(minWidth: 44, minHeight: 44)
               .contentShape(.rect)
