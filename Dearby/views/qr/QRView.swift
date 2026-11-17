@@ -88,7 +88,6 @@ struct QRView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(Color(.screenBackground))
       .dearbyLeadingTitle("QR")
-      .dearbyTabBarInset()
       .dearbyToast($toast)
       .toolbar {
         if session.userID != nil, profile.status.isLoaded {
@@ -97,7 +96,6 @@ struct QRView: View {
               DearbyToolbarLabel("내 명함")
             }
           }
-          .sharedBackgroundVisibility(.hidden)
         }
       }
       .dearbyCardDestinations()

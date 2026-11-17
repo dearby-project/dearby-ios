@@ -37,7 +37,6 @@ struct NotificationsView: View {
               DearbyToolbarLabel("모두 읽음")
             }
           }
-          .sharedBackgroundVisibility(.hidden)
         }
       }
       .dearbyToast($toast)

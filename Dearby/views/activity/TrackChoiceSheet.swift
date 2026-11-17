@@ -86,7 +86,6 @@ struct TrackChoiceSheet: View {
         ToolbarItem(placement: .topBarTrailing) {
           Button(role: .close) { dismiss() }
         }
-        .sharedBackgroundVisibility(.hidden)
       }
       .dearbyBottomCTA("일정 보기", isEnabled: isComplete) {
         onSubmit(choice.groups.compactMap { picked[$0.id] })

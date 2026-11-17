@@ -76,7 +76,7 @@ struct MatchQueueView: View {
         .font(.system(size: 16, weight: .semibold))
         .foregroundStyle(Color(.textPrimary))
         .frame(width: 44, height: 44)
-        .flatChip(in: .circle)
+        .glassEffect(.regular.interactive(), in: .circle)
     }
     .accessibilityLabel("닫기")
   }
@@ -103,7 +103,7 @@ struct MatchQueueView: View {
         .foregroundStyle(Color(.textPrimary))
         .padding(.horizontal, 14)
         .frame(height: 36)
-        .flatChip(in: .capsule)
+        .glassEffect(.regular, in: .capsule)
         .accessibilityLabel("\(model.total)개 중 \(model.displayPosition)번째")
       Spacer()
       Menu {
@@ -120,7 +120,7 @@ struct MatchQueueView: View {
           .font(.system(size: 16, weight: .semibold))
           .foregroundStyle(Color(.textPrimary))
           .frame(width: 44, height: 44)
-          .flatChip(in: .circle)
+          .glassEffect(.regular.interactive(), in: .circle)
       }
       .disabled(model.isAtEnd)
       .accessibilityLabel("더 보기")
@@ -203,7 +203,7 @@ struct MatchQueueView: View {
         Button(model.refillFailed ? "다시 받기" : "더 받기") {
           Task { await model.refill(using: session) }
         }
-        .buttonStyle(.dearby(.outline, size: .large, fillsWidth: true))
+        .buttonStyle(.dearby(.mint, size: .large, fillsWidth: true))
         .disabled(model.isRefilling)
         Button(model.closeTitle, action: model.close)
           .buttonStyle(.dearby(size: .large, fillsWidth: true))
@@ -270,15 +270,6 @@ struct MatchQueueView: View {
       model.settle(using: session)
     } else {
       withAnimation(.easeInOut(duration: 0.25)) { model.position = id }
-    }
-  }
-}
-
-extension View {
-  /// 대기열 화면의 둥근 단추 · 알약 면: 유리 대신 카드 면 + 1pt 구분선 테두리(그림자 없음)
-  fileprivate func flatChip(in shape: some InsettableShape) -> some View {
-    background(Color(.card), in: shape).overlay {
-      shape.strokeBorder(Color(.cardBorder), lineWidth: 1)
     }
   }
 }

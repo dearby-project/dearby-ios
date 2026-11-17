@@ -165,8 +165,8 @@ Dearby/
 
 ## 탭과 내비게이션
 
-* 루트는 `TabView`(홈 · 발견 · QR · 연락처 · 내 프로필, 계약 02 "QR 교환" 2026-11-17)이고 시스템 탭 막대(떠 있는 유리)는 숨기고 평평한 `DearbyTabBar`를 탭 루트 화면 아래에 둡니다([평평한 면](#평평한-면)). 탭마다 자기 `NavigationStack`을 가집니다.
-* 탭 막대는 탭 루트에서만 보입니다: `DearbyTabBar`가 각 탭 루트 화면(`dearbyTabBarInset()`)의 아래 `safeAreaInset`이라 안쪽 화면을 push하면 루트와 함께 가려집니다. 시스템 탭 막대는 그 루트에서 `.toolbarVisibility(.hidden, for: .tabBar)`로 숨깁니다(`TabView`에 붙인 것으로는 안 숨겨짐). 맞춤 대기열처럼 전체 화면 모달은 `fullScreenCover`로 띄웁니다.
+* 루트는 `TabView`(홈 · 발견 · QR · 연락처 · 내 프로필, 계약 02 "QR 교환" 2026-11-17)이고 `tabBarMinimizeBehavior(.onScrollDown)`로 루트에서 아래로 스크롤하면 탭 막대가 줄어듭니다(시안 ①-s). 탭마다 자기 `NavigationStack`을 가집니다.
+* 탭 막대는 시스템 것(Liquid Glass)이고 탭 루트에서만 보입니다. 상세·안쪽 화면은 그 화면에서 `.toolbarVisibility(.hidden, for: .tabBar)`로 숨기고, 맞춤 대기열처럼 전체 화면 모달은 `fullScreenCover`로 띄웁니다.
 * 전환 애니메이션은 모두 0.3초 안으로 합니다(사용자 지시 2026-11-10. 시스템 기본 전환은 그대로 둡니다).
 * 글꼴은 Pretendard입니다(사용자 지시 2026-11-16). 루트(`RootView`)에 기본 글꼴 `bodyLarge`를 걸어 글꼴을 따로 주지 않은 글(툴바 버튼, 목록 줄, 시트 안)도 Pretendard로 그리고, SwiftUI 글꼴이 닿지 않는 분할 전환과 탭 막대 라벨은 `DearbySystemFonts`가 UIKit appearance로 바꿉니다(크기는 시스템 값 그대로). `List`의 `Section("제목")`은 시스템 글꼴이라 새 화면은 `DearbyListCaption`을 머리글로 씁니다. 시스템 알림창 · 확인 대화상자 · 길게 눌러 나오는 메뉴 · 상태 표시줄 · 앱 아이콘 배지 · Apple 로그인 버튼은 시스템이 그려 바꿀 수 없습니다.
   * 글꼴 점검(2026-11-17, 글꼴을 눈에 띄는 다른 글꼴로 바꿔 모든 화면을 캡처하고 안 바뀐 글자를 찾음): 툴바의 글자 버튼(`취소` · `완료` · `나중에` · `내 명함`)은 `.font`를 받지 않고 시스템 글꼴로 그려져 `DearbyToolbarLabel`(글자 둘레에 여백이 있는 뷰)로 그립니다. `ContentUnavailableView`(비었을 때 · 실패 안내)는 환경 글꼴을 받지 않아 앱 모듈 안의 같은 이름 · 같은 사용법의 `shared/ui/DearbyContentUnavailable.swift`가 대신합니다(모듈 안의 타입이 SwiftUI의 것보다 먼저 잡힘). 가운데 제목(`navigationTitle`)과 검색 막대는 `DearbySystemFonts`가 UIKit 모양(`UINavigationBar` · `UISearchTextField`)으로 바꿉니다. 분할 전환(`Picker(.segmented)`)과 탭 막대 라벨은 이미 바뀌어 있었습니다. 위젯 · 라이브 액티비티는 `WidgetStyle`이 Pretendard로 그립니다. 글꼴 파일은 400 · 600 · 700 세 굵기만 넣었습니다(500 없음).
@@ -258,7 +258,7 @@ Dearby/
 * QR로 들어가는 길: QR 탭, 앱 아이콘 길게 누르기의 `QR 교환`. 바로가기는 따로 화면을 띄우지 않고 QR 탭의 첫 화면 · `내 QR`로 보냅니다(`openQRExchange`): 한 사람의 살아 있는 코드는 하나라서 QR 화면을 두 곳에 두지 않았습니다.
 * 프로필 수정의 `기본` 묶음에 실명 칸(`realName`, 본인만 보는 선택 칸)이 있고 `이름`은 `닉네임`으로 적습니다.
 * 아직 없는 것: 받은 명함 찾기(이름 · 소속 · 활동 이름)와 활동별 묶어 보기, 건넨 명함 목록(상대마다 바꾸기 · 거두기. QR이 찍힌 직후의 거두기만 있음), 오늘 진행 중인 활동을 만난 곳으로 먼저 골라 두기, 받은 명함의 활동 기록 줄에서 활동 상세로 가기, 교환 알림(`CARD_EXCHANGED`) 받기, 연락처 앱으로 내보내기(출시 뒤), 홈 빠른 단추의 `오늘 시간표`.
-* QR 면과 만난 곳 줄은 선 묶음이 아니라 카드 면입니다(흰 면 + 1pt 구분선 테두리, 그림자 없음). 명함 목록 · 고르기 시트는 설정 화면과 같은 `DearbyGroup`(1pt 옅은 선)을 그대로 씁니다.
+* QR 면과 만난 곳 줄은 선 묶음이 아니라 카드 면입니다(흰 면 + 옅은 그림자 + 0.5pt 선, 웹 `shadow-control`). 명함 목록 · 고르기 시트는 설정 화면과 같은 `DearbyGroup`(1pt 옅은 선)을 그대로 씁니다.
 * 시안의 문구 끝 마침표(`…교환돼요.`)는 뗐습니다(이 앱의 다른 안내 글에 마침표가 없습니다).
 * **가짜 상태로 화면 보기(Debug 전용)**: 실행할 때 환경 변수 `DEARBY_FIXTURES=1`을 주면 세션이 토큰 없는 가짜 사용자가 되고(로그인한 사용자용 요청이 서버로 나가지 않습니다) 프로필 · 명함 · 받은 명함 저장소가 `shared/api/DebugFixtures.swift`의 JSON을 서버 응답과 같은 해석기로 읽어 씁니다. `DEARBY_FIXTURE_TAB=cards`(처음 탭), `DEARBY_FIXTURE_TEXT=large`(기기 설정을 바꾸지 않고 접근성 아주 큰 글씨로 그림), `DEARBY_FIXTURE_MODE=scan`(찍기), `DEARBY_FIXTURE_QR=redeemed|failed|preparing`(내 QR 상태), `DEARBY_FIXTURE_RECEIVED=empty`, `DEARBY_FIXTURE_SCREEN=received|receivedBare|receivedLong|myCards|editCard|newCard|profileEdit|cardPicker|activityPicker|memo|confirm|confirmFailed`(안쪽 화면 하나를 바로 띄움, `app/DebugScreens.swift`)을 함께 줄 수 있습니다. 시뮬레이터에서는 `SIMCTL_CHILD_DEARBY_FIXTURES=1 xcrun simctl launch <기기> io.wid.dearby`처럼 줍니다. 이 코드는 모두 `#if DEBUG` 안이라 Release에는 들어가지 않습니다.
 * 화면은 시뮬레이터(iPhone 17)에서 위 가짜 상태로 라이트 · 다크 · 큰 글씨(접근성 아주 크게)를 캡처해 확인했습니다(사용자가 이 작업에 한해 시뮬레이터 확인을 허용). 실제 서버 응답, 코드 발급과 갱신, 카메라 읽기 · 밝기 · 앱 아이콘 바로가기는 확인하지 못했고 실기기에서 확인해야 합니다.
@@ -450,6 +450,9 @@ Dearby/
 | `Amber` | `#9A5B00` | `#F0B44C` | amber, 호박(선발 중 같은 상태) |
 | `Danger` | `#D93025` | `#FF6B5F` | destructive, 탈락 · 오류 |
 | `LogoTile` | `#FFFFFF` | `#FFFFFF` | 로고 상자(아래 설명) |
+| `CardShadow` | 검정 계열 8% | 투명 | shadow-control, 카드 · 컨트롤 그림자(0 2 14) |
+| `CardBorder` | 검정 3% | 흰색 6% | shadow-control의 0.5pt 테두리 |
+| `PrimaryShadow` | 청록 25% | 투명 | shadow-primary, 청록 채움 버튼 아래 그림자(0 4 16) |
 | `ToastBackground` | 검정 85% | `#0F1112` | toast, 토스트 캡슐 |
 | `ToastBorder` | 투명 | 흰색 15% | 다크 토스트의 1pt 테두리 |
 
@@ -458,7 +461,7 @@ Dearby/
 * `LogoTile`만 웹과 다릅니다: 웹 Thumbnail의 안쪽 상자는 다크에서 바탕색이지만, 받는 로고 그림에 흰 바탕이 들어 있는 것이 많아 다크에서 어두운 상자 안에 흰 네모가 떠 보입니다(시뮬레이터에서 확인, 2026-11-16). 그래서 두 모드 모두 흰 상자입니다.
 * `TextSecondary` 라이트 `#6E6E73`은 흰 바탕 대비 약 5.1:1입니다(시안 `#86868B`는 3.6:1이라 2026-11-13에 바꿨고 웹도 같은 값입니다).
 * asset 이름을 웹 토큰 이름(`background` · `foreground` · `border` · `destructive`)과 다르게 한 까닭: Xcode가 만드는 `Color(.label)` 같은 심볼이 `UIColor.label`·`UIColor.red`와 겹쳐 컴파일러가 고르지 못하고, `background`는 SwiftUI의 `ShapeStyle.background`와 겹쳐 `.fill(.background)` 같은 곳에서 엉뚱하게 풀립니다. Android·웹과 대응할 때는 위 표의 웹 토큰 열을 기준으로 합니다.
-* 그림자 없이 테두리: `dearbyCardSurface()`(`shared/ui/DearbySurface.swift`)가 `Card` 면에 1pt `Divider` 테두리를 둡니다(2026-11-17 결정). 모드를 코드에서 나누지 않습니다(맞춤 대기열 카드의 그러데이션만 `colorScheme`으로 나눕니다: 라이트 `#E3F3F2` → `#F4F8F8`, 다크는 카드 면).
+* 그림자 대신 테두리: `dearbyCardSurface()`(`shared/ui/DearbySurface.swift`)가 `CardShadow`와 `CardBorder`를 함께 쓰고, 다크에서는 그림자 색이 투명이라 0.5pt 테두리만 남습니다. 모드를 코드에서 나누지 않습니다(맞춤 대기열 카드의 그러데이션만 `colorScheme`으로 나눕니다: 라이트 `#E3F3F2` → `#F4F8F8`, 다크는 카드 면).
 * 스위치는 시스템 `Toggle` 그대로입니다(켬 초록은 웹 success `#34C759`와 같은 iOS 기본값).
 
 ## 모서리와 부품
@@ -472,7 +475,7 @@ Dearby/
 | `DearbyRadius.cta` 14 | 웹 Button `lg` | 높이 52 고정 CTA와 그 옆 정사각 버튼 |
 | `DearbyRadius.section` 16 | lg | 섹션 카드, 96 이상 썸네일 |
 | `DearbyRadius.card` 20 | xl | 커버 · 배너 · 카드 |
-| `.buttonStyle(.dearby(kind, size:, fillsWidth:))` | `primary` 청록 채움 + 흰 글자 · `mint` 민트 + `MintForeground` · `outline` 바탕 + 글자색 + 1pt 구분선 테두리. `large` 52/14/17 · `regular` 44/12/15 · `small` 32 캡슐/13 | 고정 CTA(`DearbyBottomCTAButton`), 빈 상태 · 실패의 다시 불러오기, 대기열 행동 줄, 실패 줄의 다시 시도 |
+| `.buttonStyle(.dearby(kind, size:, fillsWidth:))` | `primary` 청록 채움 + 흰 글자(라이트만 청록 그림자) · `mint` 민트 + `MintForeground` · `outline` 바탕 + 글자색 + 카드 그림자. `large` 52/14/17 · `regular` 44/12/15 · `small` 32 캡슐/13 | 고정 CTA(`DearbyBottomCTAButton`), 빈 상태 · 실패의 다시 불러오기, 대기열 행동 줄, 실패 줄의 다시 시도 |
 | `DearbyBadge(text, kind:)` | 높이 24 캡슐, 12/700. `primary` 청록 채움 · `mint` 민트 · `muted` 바탕 + 1pt 선 + 보조 글자 | 남은 시간(`primary`), 모집 상태 · `직접 입력`(`muted`), `모집 중 n` · `출시`(`mint`) |
 | `DearbyGroup` · `DearbyGroupSection` | 바탕색 면 + 1pt 선 + 모서리 12, 줄 사이 0.5pt 선, 줄 제목 17 · 값 15 | 설정 · 계정 · 권한 · 화면 모드 · 직업 화면 |
 | `DearbyEmptyLine` | 56 민트 원 + 26 아이콘 + 17/600 글 | 목록 안의 빈 묶음 |
@@ -768,36 +771,35 @@ LINE · WhatsApp이 요구하는 MIT 고지는 `Dearby/shared/assets/BootstrapIc
 * 끝 화면의 `더 받기`는 `POST /v1/discover/queue/refill`이고 늘 누를 수 있습니다. 응답에 `seen < totalCount`면 본 것으로 세지 않은 첫 카드로 가고, 아니면 `오늘 더 고를 활동이 없어요`입니다. 받지 못하면 `다시 받기`. 닫기 단추는 홈에서 열면 `홈으로`, 발견에서 열면 `닫기`입니다.
 * 가짜 상태: `DEARBY_FIXTURES=1`에 `DEARBY_FIXTURE_QUEUE=seen3`(앞 세 장을 본 모습) · `empty` · `fail` · `none`(다음 묶음이 늘 그대로), `DEARBY_FIXTURE_QUEUEFAIL=1`(신호 실패). 신호는 서버로 나가지 않고 `[queue-signal]` 줄을 로그에 남깁니다. 다음 묶음은 처음엔 새 카드 셋, 그다음엔 앞 카드 셋을 `seen: false`로 뒤에 다시 넣습니다.
 
-## 홈의 내 활동(시안 23)
+## 홈의 내 활동(시안 ① 간결 행)
 
-시안 23번 "홈의 내 활동: 목록 행 카드"(시안 14를 바꿈)이고 웹 · Android(#173)와 같은 규칙입니다. 위에서부터 빠른 단추 `오늘 시간표` → `오늘`(구역 소제목 + 날짜, 오늘 카드) → `내 활동 ›`(참여 이력으로) → `지원 중`("발표가 가까운 순") → `참가 중` → `지원할 수 있는 활동`입니다. 시안 맨 위의 `내 활동` 제목과 `QR 교환` 단추는 뺐습니다(계약상 QR은 홈 빠른 단추에서 빠짐). 활동마다 평평한 카드(그림자 없이 1pt 구분선 테두리, 모서리 16 · 안쪽 14, `homeActivityCard()`)이고 누르면 활동 상세입니다. 색 · 글꼴은 앱 토큰입니다(시안의 활동 이름 15/700은 토큰에 없어 `innerTitle` 15/600).
+2026-11-17 결정(모든 클라이언트를 NT7 시안 기준으로 다시 만든다)으로 시안 ①의 간결 행입니다. 위에서부터 빠른 단추 `오늘 시간표` → `오늘`(구역 소제목 + 날짜, 오늘 행) → `내 활동 ›`(참여 이력으로) → `지원 중`("발표가 가까운 순") → `참가 중` → `지원할 수 있는 활동`입니다. 시안 맨 위의 `내 활동` 제목과 `QR 교환` 단추는 뺐습니다(계약상 QR은 홈 빠른 단추에서 빠짐). 지원 중 · 참가 중 구분은 계약 02의 묶음 순서를 따라 소제목으로 나눕니다(시안은 한 목록). 같은 날의 "평평한 카드 · 23번 카드"는 폐기했습니다.
 
-* 카드 안은 두 열입니다(`MyActivityCardLayout`). 왼쪽 64 폭 열: 위 종류 11/600, 64×64 썸네일 모서리 12(프로그램 커버가 있으면 커버, 없거나 못 받으면 `ProgramThumbnail`의 조직 로고 · 첫 글자, 프로그램을 모르면 이름 첫 글자 타일), 오늘 진행 중이면 아래 LIVE 알약 56×24. 오른쪽 글 열: 16 조직 로고와 `조직 · 시리즈` 13 보조색 한 줄 말줄임, 오른쪽 위 배지(`D-n · 일정 이름` · `승인 대기` 알약 · `바뀐 일정`), 이름 15, 아이콘 + 굵은 이름표 정보 줄(`CardInfoLine`). 진행 막대는 글 열 아래 왼쪽 76 들여쓰기입니다.
-* 데이터: 내 활동 `GET /v1/my-activities?status=PARTICIPATING,WAITING,SELECTING&sort=STATUS&size=20`(홈이 스무 건), 오늘 `GET /v1/timetables/me/today`, 과제 `GET /v1/activities/{id}/chapters` · `/assignments`(참가 중 카드 다섯 장까지, `MyActivityTasksStore`가 `CurriculumStore`로 받음. 못 받아도 과제 줄만 빠짐). 서버에 없는 값은 없습니다.
-* 오늘 카드: 정보 줄 `오늘 10:00 ~ 18:00` · `장소 서울 강남구`, 구분선(0.5) 아래 `지금`(민트 칩) · `다음`(선 칩) 줄과 `고를 항목 n개` + 오른쪽 `고르기 ›`, 이어서 `잠금 화면에 띄우기` 단추. 종류 · 썸네일 · 조직은 서버 오늘 응답에 없어 내 활동에서 같은 활동을 찾아 쓰고 못 찾으면 이름 첫 글자 타일입니다. 카드는 둘까지.
-* 지원 중(`status=SELECTING`, 다음 일정이 가까운 순, 다섯 장까지): 배지 `D-2 · 적성진단`(다음 일정의 남은 시간과 일정 이름), 정보 줄 `적성진단 11월 21일 (토) · 온라인`. 선발 일정이 둘 이상이면 가로 막대(지난 단계 청록 채움, 지금 단계 청록 빗금, 남은 단계 옅은 면, 아래 이름 줄에서 지금 단계는 굵게. 지금 단계는 `currentStageId`이고 모집이 열려 있는 동안은 없음). 하나뿐이거나 앱 참여 승인 대기면 `승인 대기` 알약과 "결과가 나오면 알려 드려요."입니다.
-* 참가 중(참여 중 · 대기 중 가운데 오늘 카드에 나오지 않은 것, 다음 일정이 가까운 순, 다섯 장까지): 배지 `D-4 · 과제`(아직 내지 않은 과제의 마감과 다음 일정 가운데 가까운 쪽), 정보 줄 `과제 3주차 4개 중 1개를 냈어요`(지금 챕터의 과제를 셈, 과제가 없으면 이 줄 없음) · `다음 일정 11월 21일 (토) 14:00`, 글 열 아래에 진행 막대(지원 · 선발 · 활동 일정 가운데 보이는 4칸, `MyActivityTrack`).
-* 맞춤 대기열 카드: 로그아웃이면 홈에 로그인 안내(`나에게 맞는 활동을 골라 드려요` + `로그인`)로 있고, 로그인했으면 오늘 · 지원 중 · 참가 중이 모두 비었을 때만 있습니다.
-* 가짜 상태: `DEARBY_FIXTURES=1 DEARBY_FIXTURE_MINE=home`이면 선발 3단계 · 승인 대기 · 과제가 있는 참가 중 · 다음 일정만 있는 참가 중 카드가 나옵니다(`shared/api/DebugHomeFixtures.swift`). `DEARBY_FIXTURE_TODAY=none`이면 오늘 카드가 없습니다.
+* 행은 `MyActivityRow`(`widgets/activity-list`) 하나이고 참여 이력 · 내 프로필 활동과 같습니다. 왼쪽 64 폭 열: 종류(아이콘 + 이름 11/600) → 64×64 썸네일(모서리 12) → 상태 글리프 줄(12/700: 빈 원 → 반 찬 원 → 고리 + 점 → 꽉 찬 원) → 오늘 진행 중이면 `LIVE` 알약(`DearbyLivePill` 56×28, 청록 그림자). 글 열: 16 조직 로고(없으면 민트 면 첫 글자)와 `조직 · 시리즈` 13 보조색 → 활동 이름 17/600 → 정보 줄(굵은 이름표 + 값, D-n은 청록 12/700) → 아래 진행 막대(`MyActivityTrackBar`, 칸 막대 6 + 단계 이름). 줄 사이 선은 글 열(왼쪽 76)부터이고 위아래 여백은 10 · 12입니다. 누르면 활동 상세(기본 push, 오른쪽 꺾쇠는 계약 02의 "누를 수 있음 신호"라 그대로 둠).
+* 데이터: 내 활동 `GET /v1/my-activities?status=PARTICIPATING,WAITING,SELECTING&sort=STATUS&size=20`(홈이 스무 건), 오늘 `GET /v1/timetables/me/today`, 과제 `GET /v1/activities/{id}/chapters` · `/assignments`(참가 중 행 다섯 개까지, `MyActivityTasksStore`가 `CurriculumStore`로 받음. 못 받아도 과제 줄만 빠짐). 서버에 없는 값은 없습니다.
+* 오늘 행(계약 02 "오늘"): 간결 행 모양에 정보 줄 `오늘 10:00 ~ 18:00` · `장소 서울 강남구`, 글 열(왼쪽 76)에 맞춰 `지금`(민트 칩) · `다음`(선 칩) 줄과 `고를 항목 n개` + 오른쪽 `고르기 ›`, 이어서 `잠금 화면에 띄우기` 단추. 종류 · 썸네일 · 조직 · 상태는 서버 오늘 응답에 없어 내 활동에서 같은 활동을 찾아 쓰고 못 찾으면 이름과 `LIVE`만 보입니다. 행은 둘까지.
+* 지원 중(`status=SELECTING`, 다음 일정이 가까운 순, 다섯 개까지): 정보 줄 `코딩테스트 발표 D-3`(`D-n · 무엇`은 `DayCount`, 14일을 넘으면 날짜). 승인 대기는 글리프가 `승인 대기`입니다. 시안의 오른쪽 `시간표` 타일은 그리지 않았습니다(계약상 홈의 시간표 입구는 빠른 단추 `오늘 시간표`).
+* 참가 중(참여 중 · 대기 중 가운데 오늘 행에 나오지 않은 것, 다음 일정이 가까운 순, 다섯 개까지): 정보 줄에 `과제 3주차 4개 중 1개를 냈어요`(지금 챕터의 과제를 셈, 없으면 이 줄 없음)가 더해지고 진행 막대는 지원 · 선발 · 활동 일정 가운데 보이는 4칸(`MyActivityTrack`)입니다.
+* 맞춤 대기열 카드(시안 `.qc`: 민트 그러데이션 + 부드러운 그림자): 로그아웃이면 홈에 로그인 안내(`나에게 맞는 활동을 골라 드려요` + `로그인`)로 있고, 로그인했으면 오늘 · 지원 중 · 참가 중이 모두 비었을 때만 있습니다(계약: 제자리는 발견 맨 위).
+* 가짜 상태: `DEARBY_FIXTURES=1 DEARBY_FIXTURE_MINE=home`이면 선발 3단계 · 승인 대기 · 과제가 있는 참가 중 · 다음 일정만 있는 참가 중 행이 나옵니다(`shared/api/DebugHomeFixtures.swift`). `DEARBY_FIXTURE_TODAY=none`이면 오늘 행이 없습니다. 맞춤 대기열을 바로 여는 `DEARBY_FIXTURE_QUEUE_OPEN=intro|cards|end`가 있습니다.
+## 화면 모양(NT7 시안 기준, 2026-11-17 결정)
 
-## 평평한 면
+2026-11-17 오후 결정으로 같은 날의 "평평하게 · 회색 바탕 · 옅은 카드 면 `#F4F6F6` · 내 활동 23번 카드"를 폐기하고 시안 NT7의 모양을 그대로 따릅니다. 기능 · 문구는 최신 계약입니다.
 
-2026-11-17 결정: 모양은 iOS 기본(Liquid Glass 등) 대신 Dearby 디자인 하나로, 그림자 · 유리 효과 없이 평평한 면 + 얇은 테두리입니다. 전환 · 애니메이션은 기본 부품 것을 살립니다.
-
-* `.shadow` · `.glassEffect` · `Material`은 앱 코드에 없습니다(`grep -rn "\.shadow(\|glassEffect\|Material" Dearby`로 확인). 카드(`dearbyCardSurface`) · 조작 면(`dearbyControlSurface`) · 버튼(`DearbyButtonStyle`) · QR 면은 1pt `Divider` 테두리, 맞춤 대기열의 둥근 단추는 카드 면 + 같은 테두리, 대기열 카드 위 칩은 불투명한 짙은 면(`Color(white: 0.18)`)입니다. 쓰지 않게 된 색 asset(`CardShadow` · `CardBorder` · `PrimaryShadow` · `ControlHighlight`)은 지웠습니다.
-* 탭 막대는 시스템 것을 숨기고 `DearbyTabBar`(카드 면 + 위 1pt 선, 고른 탭 청록)로 그립니다. 툴바 항목은 `.sharedBackgroundVisibility(.hidden)`로 유리 바탕을 뺐습니다(글자 · 아이콘만 남음). 스크롤 가장자리는 `.hard`입니다.
-* 전환은 `NavigationStack` push · pop, `.sheet` · `.presentationDetents`, `List` · `ForEach` 넣고 빼기의 기본 애니메이션, `.navigationTransition(.zoom)`을 그대로 씁니다. 직접 만든 애니메이션은 모두 0.3초 안입니다(대기열 진입 카드 쌓임 0.3초, 대기열 넘김 0.25초, 펼침 0.25초). 동작 줄이기면 대기열은 움직임 없이 바꿉니다.
-* 시스템이 강제해 바꾸지 못한 곳: 뒤로 가기 단추(유리 원, 숨기고 직접 그리려면 모든 push 화면에 숨김 + 단추가 필요), 시트의 모서리 · 끌기 막대(`.sheet` 기본 모양), `alert` · `confirmationDialog` · 길게 눌러 나오는 메뉴와 `Menu`(시스템 유리 면), 탭 막대 숨김 뒤 홈 표시줄 · 상태 표시줄, 검색 막대의 둥근 회색 면(`searchable`), 켜짐 스위치(`Toggle`), 스크롤 맨 위 막대 가장자리의 시스템 효과. `UIDesignRequiresCompatibility`는 iOS 27 시뮬레이터에서 듣지 않아 넣지 않았습니다.
+* **유리**: 탭 막대는 시스템 `TabView`의 iOS 26 Liquid Glass 그대로이고(`tabBarMinimizeBehavior(.onScrollDown)`로 스크롤하면 줄어듦, 시안 ①-s), 내비게이션 막대 항목(종 · 닫기 · 더보기)도 시스템 유리 바탕을 그대로 씁니다. 직접 그리던 `DearbyTabBar`와 `.sharedBackgroundVisibility(.hidden)`는 걷어냈습니다. 맞춤 대기열의 닫기 · 위치 · 더보기 · ⓘ는 `glassEffect`, 하단 고정 막대의 스크롤 가장자리는 `.soft`입니다. 화면 제목은 시안처럼 내비게이션 막대 가운데의 시스템 제목(17/600)이고 `dearbyLeadingTitle`이 이를 맡습니다(이름은 이전 왼쪽 제목의 것).
+* **그림자**: 카드 · 조작 면 · 보조 버튼 · 대기열 진입 카드 · QR 면은 부드러운 그림자(`0 2 14 rgba(20,32,31,.08)` → `CardShadow`, `.shadow(radius: 7, y: 2)`)와 0.5pt `CardBorder`(라이트 검정 3%, 다크 흰색 6%)이고 다크는 그림자가 투명이라 테두리만 남고 조작 면 · 보조 버튼 위쪽에 안쪽 흰색 선(`ControlHighlight`)이 얹힙니다. 청록 채움 버튼은 라이트에서만 청록 그림자(`PrimaryShadow`)입니다.
+* **바탕**: 라이트 바탕 `ScreenBackground`는 흰색, 카드(`Card`) · 조작 면(`Control`)도 흰색이고 구분은 구분선 목록과 그림자입니다(다크: 바탕 `#0F1112` → 카드 `#171A1B` → 조작 면 `#1F2325`). 줄 묶음 · 입력 칸은 흰 면에 1pt 선입니다.
+* **간결 행**: 위 "홈의 내 활동"의 행 모양을 활동 목록(홈 · 발견 · 프로그램 · 찜 · 참여 이력 · 내 프로필)이 모두 `ActivityRowFrame`으로 같게 씁니다.
+* 전환은 `NavigationStack` push · pop, `.sheet` · `.presentationDetents`, `List` · `ForEach` 넣고 빼기의 기본 애니메이션, `.navigationTransition(.zoom)`을 그대로 씁니다. 직접 만든 애니메이션은 모두 0.3초 안입니다. 동작 줄이기면 대기열은 움직임 없이 바꿉니다.
 
 ## 사용성 보완(2026-11-17 평가 반영)
 
 평가 보고서(2.1 · 2.5 · 2.9 · 3절)를 받아 고친 것입니다.
 
-* **면의 높낮이**: 라이트 바탕 `ScreenBackground`를 옅은 회색 `#F5F5F7`로, 카드(`Card`)는 흰 면으로 둬서 그림자 없이 면 대비로 구분합니다(다크는 카드가 바탕보다 한 단계 밝음, 그대로). 회색 바탕에서도 글자 대비가 4.5:1을 넘도록 라이트 `AccentColor`를 `#007F80`에서 `#007172`로 어둡게 했습니다(채움 청록 `TealFill`은 그대로). `DearbyGroup`의 면은 카드 색입니다.
-* **눌림 상태**: 직접 만든 누르는 면은 눌린 동안 한 단계 진해집니다. `DearbyPressStyle`(`.buttonStyle(.dearbyPress)`, 라이트 검정 · 다크 흰색 7%)을 이전의 `.plain` 자리와 홈 카드 링크에 쓰고, `DearbyButtonStyle`은 흐리게 하지 않고 면을 14% 어둡게 합니다.
-* **탭 막대**(`DearbyTabBar`): 탭 막대 특성(`.isTabBar`)과 고른 탭 `isSelected`를 달아 화면 읽기에 읽히고, 이미 고른 탭을 다시 누르면 그 탭의 스크롤을 맨 위로 올립니다(`ScrollToTop`: 맨 앞 창의 가장 큰 세로 `UIScrollView`). 큰 글씨는 `accessibility1`까지만 키우고 라벨은 한 줄로 줄입니다.
-* **홈 카드**: 오늘 카드의 `고르기 ›`는 카드(시간표로 가는 링크)와 따로 눌리는 44pt 단추이고, 다른 화면으로 가는 내 활동 카드에는 오른쪽 위에 chevron이 있습니다.
-* **D-n**(`DayCount`): 늘 `D-n · 무엇`(마감 · 시작 · 발표 · 과제 · 일정 이름)으로 쓰고, 14일을 넘게 남으면 날짜(`12월 23일 (수) · 시작`)로 씁니다. 활동 머리 · 목록 줄 · 과제 · 선발 과정 · 홈 카드가 모두 이 규칙을 씁니다.
+* **눌림 상태**: 직접 만든 누르는 면은 눌린 동안 한 단계 진해집니다. `DearbyPressStyle`(`.buttonStyle(.dearbyPress)`, 라이트 검정 · 다크 흰색 7%)을 이전의 `.plain` 자리에 쓰고, `DearbyButtonStyle`은 흐리게 하지 않고 면을 14% 어둡게 합니다.
+* **탭 막대**: 시스템 `TabView`가 탭 막대 특성과 고른 탭을 화면 읽기에 읽습니다. 이미 고른 탭을 다시 누르면 그 탭의 스크롤을 맨 위로 올립니다(`ScrollToTop`: 맨 앞 창의 가장 큰 세로 `UIScrollView`).
+* **홈 행**: 오늘 행의 `고르기 ›`는 행(시간표로 가는 링크)과 따로 눌리는 44pt 단추이고, 다른 화면으로 가는 내 활동 행에는 오른쪽 꺾쇠가 있습니다.
+* **D-n**(`DayCount`): 늘 `D-n · 무엇`(마감 · 시작 · 발표 · 과제 · 일정 이름)으로 쓰고, 14일을 넘게 남으면 날짜(`12월 23일 (수) · 시작`)로 씁니다. 활동 머리 · 목록 줄 · 과제 · 선발 과정 · 홈 행이 모두 이 규칙을 씁니다.
 * **누르는 자리 44pt · 대비**: 분할 전환은 시스템 `Picker(.segmented)`(높이 32, 비선택 글자 4.36:1) 대신 직접 만든 `DearbySegmentedControl`(높이 44, 고른 칸 민트 면 · 안 고른 칸 보조색 5:1, 칸마다 `isSelected`)입니다. 캘린더 파일 줄 · `날짜 보기` · 대기열 ⓘ 등을 44까지 넓혔습니다. 판단에 쓰는 작은 글(`micro` 계열)은 11에서 12로 키웠습니다. 달력의 오늘 날짜는 어두워진 `AccentColor`로 4.5:1을 넘습니다.
 * **찜**(2026-11-17 결정 "북마크로 바꾸자"): 찜과 관심 있어요는 북마크 "찜" 하나입니다. 대기열의 단추도 `찜`(북마크, 채워지면 `찜 취소`)이고 서버 신호가 아니라 `PUT` · `DELETE /v1/bookmarks/{activityId}`로 보냅니다(서버가 추천에 +0.4로 반영, 관심 없어요를 남기면 찜이 지워짐). 활동 상세 `내 활동에 추가`의 `찜`도 같은 기록입니다. 시간표에 담는 표시는 체크 모양(`checkmark.circle`)입니다. **QR 문구**: "이 QR을 찍은 사람이 내 명함을 받아요."
 * **라이브 액티비티**(`TodayLiveActivityController`): 자동 시작은 첫 일정 30분 전부터이고(예약 알림 `30분 뒤 시작해요`), 한 번에 8시간을 넘지 않게 8시간을 넘는 날은 뒤에 30분 이상 빈 시간이 오는 항목 끝에서 끊어 조각마다 띄웁니다(앞 조각이 끝난 빈 시간에는 내려 두고 다음 조각을 30분 전에 다시 띄움). 사용자가 내린 활동은 그날 다시 띄우지 않는 것은 그대로입니다.
@@ -808,9 +810,3 @@ LINE · WhatsApp이 요구하는 MIT 고지는 `Dearby/shared/assets/BootstrapIc
 내 프로필 탭의 `내 명함` 줄 아래 `찜한 활동` 줄(북마크 아이콘)이 여는 화면입니다(`views/profile/BookmarkedActivitiesView.swift`, 계약 02: 찜과 관심 있어요는 북마크 "찜" 하나이고 다시 볼 곳은 이 화면 하나). 서버 `GET /v1/bookmarks/me?size=20&cursor=`(찜한 때 `bookmarkedAt` 최근 순, `nextCursor`를 그대로 돌려보내 이어 받음, 겹친 줄은 id로 거름)를 `BookmarksStore`(`entities/queue`)가 받습니다. 한 줄은 발견 목록의 줄(`ActivityRow`, 모집이 끝난 활동도 남아 줄이 상태를 말함)이고 누르면 활동 상세, 줄을 왼쪽으로 밀면(또는 화면 읽기 동작 `찜 취소`) `DELETE /v1/bookmarks/{activityId}`로 취소하며 실패하면 제자리에 되돌리고 토스트를 띄웁니다. 비었으면 "아직 찜한 활동이 없어요"와 안내 한 줄, 받지 못하면 다시 시도 줄입니다. 가짜 상태: `DEARBY_FIXTURE_SCREEN=bookmarkedActivities`(+ `DEARBY_FIXTURE_BOOKMARKS=empty|fail`, 둘째 쪽까지 열 개). 옛 길(`recommendation-signals` `LIKE`, `GET /v1/me/liked-activities`)은 쓰지 않습니다.
 
 * 대기열의 이유 칩은 서버 이유가 근거형으로 길어져(최대 약 22자, 예: `찜한 'Spring 백엔드 스터디'와 비슷해요`) 한 줄로 그리고(`lineLimit(1)`) 카드 폭을 넘는 칩은 가립니다. 가짜 데이터에 긴 이유를 넣어 확인했습니다.
-
-## 흰 바탕과 옅은 면(2026-11-17 결정, 회색 바탕을 되돌림)
-
-* 라이트 화면 바탕 `ScreenBackground`는 흰색입니다. 카드 · 줄 묶음(`DearbyGroup`) · 칩 · 분할 전환 · 대기열 진입 카드 · 조작 면은 테두리 없는 옅은 면 `Card` · `Control`(라이트 `#F4F6F6`, 다크는 이전 그대로 `#171A1B` · `#1F2325`)입니다. 다크는 카드에 가는 테두리(`CardBorder`, 흰색 8%)를 두고 라이트는 투명입니다(`CardBorder` · `Elevated` asset을 새로 둠).
-* 입력 칸(`dearbyFieldRow` → `DearbyGroup(isField: true)`)과 시트 · 팝오버는 흰 면 + 1pt 선입니다. 직접 그린 탭 막대(`DearbyTabBar`)는 흰 면(`Elevated`, 다크 `#171A1B`) + 위 1pt 선입니다. 채움 버튼 가운데 민트는 테두리 없이, `outline`만 1pt 선을 둡니다.
-* 대비(WCAG 1.4.3, 계산): 보조 글자 `#6E6E73` / 옅은 면 `#F4F6F6` 4.68:1, 청록 글자 `#007172` / 옅은 면 5.37:1, 민트 면 `#E2F1F0` 위 청록 5.01:1, 보조 글자 / 흰 5.07:1. 보조 글자가 민트 면 위에 놓이면 4.36:1이라 그 자리(분할 전환의 안 고른 칸)는 옅은 면 위에 둡니다.

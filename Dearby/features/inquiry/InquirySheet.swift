@@ -51,7 +51,6 @@ struct InquirySheet: View {
           }
           .disabled(model.isSending)
         }
-        .sharedBackgroundVisibility(.hidden)
       }
       .dearbyBottomCTA("보내기", isEnabled: model.canSend(prefill: prefill)) {
         Task {

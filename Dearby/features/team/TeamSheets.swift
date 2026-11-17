@@ -200,7 +200,6 @@ struct TeamAnswerSheet: View {
         ToolbarItem(placement: .topBarTrailing) {
           Button(role: .close) { dismiss() }.disabled(isBusy)
         }
-        .sharedBackgroundVisibility(.hidden)
       }
       .safeAreaInset(edge: .bottom) {
         HStack(spacing: 10) {

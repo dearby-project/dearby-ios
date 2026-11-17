@@ -96,7 +96,6 @@ struct LoginSheet: View {
           ToolbarItem(placement: .cancellationAction) {
             Button(role: .close) { dismiss() }.disabled(model.isBusy)
           }
-          .sharedBackgroundVisibility(.hidden)
         }
       }
     }

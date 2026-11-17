@@ -43,8 +43,8 @@ struct QueueActivityCard: View {
 
   var body: some View {
     ZStack(alignment: .bottomLeading) {
-      QueueCoverTile(program: program, logoSize: 76)
-        .padding(.bottom, program.cover == nil ? 200 : 0)
+      QueueCoverTile(
+        program: program, logoSize: 76, logoBottomInset: program.cover == nil ? 200 : 0)
       VStack(alignment: .leading, spacing: 8) {
         kindLine
         Text(item.activity.name)
@@ -75,7 +75,7 @@ struct QueueActivityCard: View {
               .font(.system(size: 16, weight: .semibold))
               .foregroundStyle(.white)
               .frame(width: 36, height: 36)
-              .scrimChip(in: .circle)
+              .glassEffect(.regular, in: .circle)
               // 눈에 보이는 원은 36이고 누르는 자리는 44까지 넓힌다
               .frame(minWidth: 44, minHeight: 44)
               .contentShape(.rect)
@@ -97,10 +97,7 @@ struct QueueActivityCard: View {
           ], startPoint: .top, endPoint: .bottom))
     }
     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-    .overlay {
-      RoundedRectangle(cornerRadius: 20, style: .continuous)
-        .strokeBorder(Color(.cardBorder), lineWidth: 1)
-    }
+    .shadow(color: Color(.cardShadow), radius: 10, y: 4)
     .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     .onTapGesture(count: 2, perform: onLike)
     .onTapGesture(perform: onOpen)
@@ -145,14 +142,7 @@ struct QueueActivityCard: View {
     .foregroundStyle(.white)
     .padding(.horizontal, 11)
     .frame(height: 30)
-    .scrimChip(in: .capsule)
+    .glassEffect(.regular, in: .capsule)
     .lineLimit(1)
-  }
-}
-
-extension View {
-  /// 커버 위 칩 · 단추 면: 유리 대신 불투명한 짙은 면(그림자 · 반투명 없음)
-  fileprivate func scrimChip(in shape: some InsettableShape) -> some View {
-    background(Color(white: 0.18), in: shape)
   }
 }

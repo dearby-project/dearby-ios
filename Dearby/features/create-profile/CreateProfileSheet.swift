@@ -44,7 +44,6 @@ struct CreateProfileSheet: View {
             DearbyToolbarLabel("나중에")
           }.disabled(model.isCreating)
         }
-        .sharedBackgroundVisibility(.hidden)
       }
       .dearbyBottomCTA("만들기", isEnabled: model.canCreate) {
         Task { await model.create(using: profile) { dismiss() } }

@@ -5,13 +5,18 @@ import SwiftUI
 /// 누르는 동작은 부르는 쪽이 `NavigationLink`로 감싼다
 struct MyActivityRow: View {
   let item: MyActivity
+  /// 오늘 진행 중인 활동이면 왼쪽 열 맨 아래에 `LIVE` 알약
+  var isLive = false
+  /// 참가 중인 활동의 과제 진행(홈): 있으면 다음 일정 줄 아래에 `과제` 줄
+  var tasks: ActivityTasks?
 
   var body: some View {
     ActivityRowFrame(
       program: item.activity.program, name: item.activity.name,
       glyph: MyActivityLabels.glyph(item).map {
         DearbyStateGlyph(symbol: $0.kind.symbol, tint: $0.kind.tint, title: $0.title)
-      }
+      },
+      isLive: isLive
     ) {
       if let next = MyActivityLabels.nextLine(item) {
         DearbyMetaLine(
@@ -21,6 +26,11 @@ struct MyActivityRow: View {
       }
       if let place = MyActivityLabels.placeLine(item) {
         DearbyMetaLine(systemImage: "mappin", label: "장소", value: place)
+      }
+      if let tasks {
+        DearbyMetaLine(
+          systemImage: "checkmark.square", label: "과제",
+          value: MyActivityCardLabels.taskValue(tasks))
       }
       // 수료(서버 participation.md "수료"): 본인 기록이면 `본인이 기록함`
       if let completion = MyActivityLabels.completionValue(item) {
@@ -40,7 +50,7 @@ struct MyActivityRow: View {
 
 extension MyActivityLabels.Glyph.Kind {
   /// 글리프 모양: 찜 빈 원 → 선발 중 반 찬 원 → 대기 중 고리 + 점 → 참여 중 · 끝남 꽉 찬 원
-  fileprivate var symbol: String {
+  var symbol: String {
     switch self {
     case .bookmarked: "circle"
     case .selecting: "circle.lefthalf.filled"
@@ -51,7 +61,7 @@ extension MyActivityLabels.Glyph.Kind {
 
   /// 찜 · 끝남은 회색, 선발 중은 호박색(결과를 기다리는 상태), 대기 중 · 참여 중은 청록(확정된 상태).
   /// 청록 글자는 채움색(`TealFill`)이 아니라 다크에서 밝아지는 `accentColor`다
-  fileprivate var tint: Color {
+  var tint: Color {
     switch self {
     case .bookmarked, .ended: Color(.textSecondary)
     case .selecting: Color(.amber)

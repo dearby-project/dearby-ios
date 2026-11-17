@@ -32,7 +32,6 @@ struct ChangeHandleSheet: View {
             DearbyToolbarLabel("취소")
           }.disabled(model.isSaving)
         }
-        .sharedBackgroundVisibility(.hidden)
       }
       .dearbyBottomCTA("변경", isEnabled: model.canSave) {
         Task { await model.save(using: profile) { dismiss() } }

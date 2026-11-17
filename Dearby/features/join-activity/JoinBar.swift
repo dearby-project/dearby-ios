@@ -366,7 +366,6 @@ struct MyApplicationSheet: View {
         ToolbarItem(placement: .topBarTrailing) {
           Button(role: .close) { dismiss() }
         }
-        .sharedBackgroundVisibility(.hidden)
       }
     }
     .presentationDetents([.medium, .large])

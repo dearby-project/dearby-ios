@@ -65,7 +65,6 @@ struct CurrentJobSheet: View {
           }
           .disabled(isBusy)
         }
-        .sharedBackgroundVisibility(.hidden)
       }
       .safeAreaInset(edge: .bottom) { bottomBar }
       .navigationDestination(for: CurrentJobRoute.self) { route in

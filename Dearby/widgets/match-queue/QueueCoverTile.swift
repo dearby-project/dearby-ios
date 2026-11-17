@@ -5,6 +5,8 @@ import SwiftUI
 struct QueueCoverTile: View {
   let program: Program
   let logoSize: CGFloat
+  /// 커버가 없을 때 로고 상자를 위로 올리는 만큼(아래 글 묶음과 겹치지 않게). 바탕색은 칸 전체를 채운다
+  var logoBottomInset: CGFloat = 0
 
   private var tint: HexColor? {
     HexColor(program.brandColor) ?? HexColor(program.organization?.brandColor)
@@ -55,6 +57,8 @@ struct QueueCoverTile: View {
             }
           }
         }
+        .shadow(color: .black.opacity(0.18), radius: logoSize * 0.12, y: logoSize * 0.08)
+        .padding(.bottom, logoBottomInset)
     }
     .accessibilityHidden(true)
   }

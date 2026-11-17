@@ -93,7 +93,6 @@ struct ReportSheet: View {
           Button(role: .close) { dismiss() }
             .disabled(isSending)
         }
-        .sharedBackgroundVisibility(.hidden)
       }
       .dearbyBottomCTA(isSending ? "보내는 중" : "신고하기", isEnabled: canSend) { send() }
       .onChange(of: failure) { _, failure in

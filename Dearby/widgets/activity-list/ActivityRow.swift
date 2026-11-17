@@ -7,6 +7,8 @@ struct ActivityRowFrame<Lines: View>: View {
   let program: Program
   let name: String
   var glyph: DearbyStateGlyph?
+  /// 오늘 진행 중이면 글리프 아래에 `LIVE` 알약(시안 `livep`)
+  var isLive = false
   @ViewBuilder let lines: Lines
 
   var body: some View {
@@ -17,13 +19,17 @@ struct ActivityRowFrame<Lines: View>: View {
         ProgramThumbnail(program: program, size: 64)
           .alignmentGuide(.dearbyRowThumbnail) { $0[VerticalAlignment.center] }
         if let glyph { glyph }
+        if isLive { DearbyLivePill().padding(.top, 2) }
       }
       .frame(width: 64)
       VStack(alignment: .leading, spacing: 3) {
-        Text(ActivityLabels.hostLine(program))
-          .dearbyText(.caption)
-          .foregroundStyle(Color(.textSecondary))
-          .lineLimit(1)
+        HStack(spacing: 6) {
+          RowHostLogo(program: program)
+          Text(ActivityLabels.hostLine(program))
+            .dearbyText(.caption)
+            .foregroundStyle(Color(.textSecondary))
+            .lineLimit(1)
+        }
         Text(name)
           .dearbyText(.headline)
           .foregroundStyle(Color(.textPrimary))
@@ -33,6 +39,38 @@ struct ActivityRowFrame<Lines: View>: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
+    // 시안 `.row.cz`: 위 4 · 아래 6을 더해 목록 줄의 위아래 6과 합쳐 10 · 12가 되고, 줄 사이 선은 글 열(왼쪽 76)부터 시작한다
+    .padding(.top, 4)
+    .padding(.bottom, 6)
+    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 76 }
+  }
+}
+
+/// 조직 줄 앞의 16 로고(시안 `.host img · .ini`, 모서리 6): 로고가 없거나 못 받으면 민트 면에 첫 글자(11/700)
+private struct RowHostLogo: View {
+  let program: Program
+
+  var body: some View {
+    AsyncImage(url: URL.web(program.organization?.logoUrl) ?? URL.web(program.host?.logoUrl)) {
+      phase in
+      if let image = phase.image {
+        image.resizable().scaledToFit().background(Color(.logoTile))
+      } else {
+        Text(initial)
+          .font(.custom("Pretendard-Bold", size: 11, relativeTo: .caption2))
+          .foregroundStyle(Color(.mintForeground))
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .background(Color(.tealSoft))
+      }
+    }
+    .frame(width: 16, height: 16)
+    .clipShape(.rect(cornerRadius: DearbyRadius.mark, style: .continuous))
+    .accessibilityHidden(true)
+  }
+
+  private var initial: String {
+    program.organization?.initial ?? program.host?.initial
+      ?? String((program.hostName ?? program.name).prefix(1))
   }
 }
 
