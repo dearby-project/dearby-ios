@@ -39,7 +39,9 @@ struct MyProfileView: View {
       // 활동 탭의 행이 활동 상세로 가고, 거기서 프로그램 · 조직 화면으로 이어진다
       .dearbyDetailDestinations()
       .dearbyCardDestinations()
-      .navigationDestination(for: LikedActivitiesDestination.self) { _ in LikedActivitiesView() }
+      .navigationDestination(for: BookmarkedActivitiesDestination.self) { _ in
+        BookmarkedActivitiesView()
+      }
       .toolbar {
         if session.userID != nil {
           // 화면 액션(수정)은 늘 같은 자리인 설정 왼쪽에 따로 묶는다(시안 ㉗-a)
@@ -118,13 +120,13 @@ struct MyProfileView: View {
               }
             }
           }
-          // 맞춤 대기열에서 관심 있어요(하트)를 남긴 활동을 다시 보는 곳(계약 02)
+          // 찜한 활동을 다시 보는 곳(계약 02: 찜과 관심 있어요는 북마크 "찜" 하나)
           Section {
-            NavigationLink(value: LikedActivitiesDestination()) {
+            NavigationLink(value: BookmarkedActivitiesDestination()) {
               Label {
-                Text("관심 표시한 활동").dearbyText(.body)
+                Text("찜한 활동").dearbyText(.body)
               } icon: {
-                Image(systemName: "heart")
+                Image(systemName: "bookmark")
                   .foregroundStyle(Color.accentColor)
               }
             }

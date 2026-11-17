@@ -49,11 +49,11 @@
       let rows:
         [(
           program: Int, name: String, series: String, kind: String, org: String, color: String,
-          due: String, place: String?, reasons: [String], tags: [(String, String)], liked: Bool
+          due: String, place: String?, reasons: [String], tags: [(String, String)], bookmarked: Bool
         )] = [
           (
             1, "카카오테크 부트캠프 5기", "카카오테크 부트캠프", "BOOTCAMP", "카카오", "#F7D800", "2026-11-18", "성남 분당구",
-            ["관심 표시한 'Spring 백엔드 스터디'와 비슷해요", "클라우드", "11월 18일 마감"], [("1", "클라우드"), ("2", "백엔드")],
+            ["찜한 'Spring 백엔드 스터디'와 비슷해요", "클라우드", "11월 18일 마감"], [("1", "클라우드"), ("2", "백엔드")],
             false
           ),
           (
@@ -108,31 +108,32 @@
         """#
       let reasons = row.reasons.map { "\"\($0)\"" }.joined(separator: ",")
       return #"""
-        {"activity": {"id": "ac200000-0000-4000-8000-0000000000\#(String(format: "%02d", n))", "programId": "\#(programID)", "name": "\#(row.name)", "recruitment": {"from": {"date": "2026-11-01", "time": null}, "to": {"date": "\#(row.due)", "time": null}}, "period": {"from": {"date": "2027-01-04", "time": null}, "to": {"date": "2027-06-30", "time": null}}, "place": \#(place), "trackGroups": [], "recruitmentStatus": "OPEN", "program": \#(program)}, "program": \#(program), "fields": [\#(tags)], "reasons": [\#(reasons)], "liked": \#(row.liked), "seen": false}
+        {"activity": {"id": "ac200000-0000-4000-8000-0000000000\#(String(format: "%02d", n))", "programId": "\#(programID)", "name": "\#(row.name)", "recruitment": {"from": {"date": "2026-11-01", "time": null}, "to": {"date": "\#(row.due)", "time": null}}, "period": {"from": {"date": "2027-01-04", "time": null}, "to": {"date": "2027-06-30", "time": null}}, "place": \#(place), "trackGroups": [], "recruitmentStatus": "OPEN", "program": \#(program)}, "program": \#(program), "fields": [\#(tags)], "reasons": [\#(reasons)], "bookmarked": \#(row.bookmarked), "seen": false}
         """#
     }
   }
 #endif
 
 #if DEBUG
-  /// 관심 표시한 활동의 가짜 응답: 첫 쪽 여섯 장 + 둘째 쪽 넷(`nextCursor`로 이어 받기). `DEARBY_FIXTURE_LIKED=empty`면 비고 `fail`이면 받지 못한다
-  extension LikedActivitiesStore {
-    func fixturePage(cursor: String?) throws -> LikedActivityPage {
-      let mode = DebugFixtures.value("LIKED")
+  /// 찜한 활동의 가짜 응답: 첫 쪽 여섯 장 + 둘째 쪽 넷(`nextCursor`로 이어 받기). `DEARBY_FIXTURE_BOOKMARKS=empty`면 비고 `fail`이면 받지 못한다
+  extension BookmarksStore {
+    func fixturePage(cursor: String?) throws -> BookmarkedActivityPage {
+      let mode = DebugFixtures.value("BOOKMARKS")
       if mode == "fail" { throw APIError.invalidResponse }
       if mode == "empty" {
         return DebugFixtures.decode(
-          #"{"items": [], "nextCursor": null, "totalCount": 0}"#, as: LikedActivityPage.self)
+          #"{"items": [], "nextCursor": null, "totalCount": 0}"#, as: BookmarkedActivityPage.self)
       }
       let range = cursor == nil ? 0..<6 : 6..<10
       let items = range.map { index -> String in
         MatchQueueModel.fixtureJSON(index).replacingOccurrences(
-          of: "\"liked\": ", with: "\"likedAt\": \"2026-11-17T0\(index % 9):12:45Z\", \"liked\": ")
+          of: "\"bookmarked\": ",
+          with: "\"bookmarkedAt\": \"2026-11-17T0\(index % 9):12:45Z\", \"bookmarked\": ")
       }
       let next = cursor == nil ? #""p2""# : "null"
       return DebugFixtures.decode(
         #"{"items": [\#(items.joined(separator: ","))], "nextCursor": \#(next), "totalCount": 10}"#,
-        as: LikedActivityPage.self)
+        as: BookmarkedActivityPage.self)
     }
   }
 #endif

@@ -256,8 +256,10 @@ final class MatchQueueModel {
     using session: SessionStore
   ) -> String? {
     if signal.countsAsSeen { mark(item.id) { $0.seen = true } }
-    if signal != .like, signal.countsAsSeen { otherReactions.insert(item.id) }
-    if signal == .like { mark(item.id) { $0.liked = true } }
+    if signal != .bookmark, signal.countsAsSeen { otherReactions.insert(item.id) }
+    if signal == .bookmark { mark(item.id) { $0.bookmarked = true } }
+    // 관심 없어요는 찜을 지운다(서버도 같다)
+    if signal == .dismiss { mark(item.id) { $0.bookmarked = false } }
     var target: String?
     if leaving {
       reactedOnLeave.insert(item.id)
@@ -269,9 +271,9 @@ final class MatchQueueModel {
     }
     post(signal, activityID: item.id, tagID: tag?.id, using: session) { [weak self] in
       guard let self else { return }
-      if signal == .like {
-        mark(item.id) { $0.liked = false }
-        toast = ToastMessage("관심 표시를 남기지 못했어요")
+      if signal == .bookmark {
+        mark(item.id) { $0.bookmarked = false }
+        toast = ToastMessage("찜하지 못했어요")
       } else if signal.removesCard {
         // 서버 묶음으로 되돌린다(뺀 카드가 서버에는 남아 있다)
         Task { await self.load(using: session) }
@@ -280,27 +282,22 @@ final class MatchQueueModel {
     return target
   }
 
-  /// 관심 있어요를 취소한다(넘기지 않는다). 다른 반응이 없으면 본 수에서도 빠진다
-  func unlike(_ item: QueueItem, using session: SessionStore) {
+  /// 찜을 취소한다(`DELETE /v1/bookmarks/{activityId}`, 넘기지 않는다). 다른 반응이 없으면 본 수에서도 빠진다
+  func unbookmark(_ item: QueueItem, using session: SessionStore) {
     let keepsSeen = otherReactions.contains(item.id)
     mark(item.id) {
-      $0.liked = false
+      $0.bookmarked = false
       $0.seen = keepsSeen
     }
     send(
-      APIRequest(
-        method: .delete, path: "/v1/me/recommendation-signals",
-        query: [
-          URLQueryItem(name: "activityId", value: item.id),
-          URLQueryItem(name: "kind", value: QueueSignal.like.rawValue),
-        ]),
+      APIRequest(method: .delete, path: "/v1/bookmarks/\(item.id)"),
       using: session
     ) { [weak self] in
       self?.mark(item.id) {
-        $0.liked = true
+        $0.bookmarked = true
         $0.seen = true
       }
-      self?.toast = ToastMessage("관심 표시를 취소하지 못했어요")
+      self?.toast = ToastMessage("찜을 취소하지 못했어요")
     }
   }
 
@@ -315,11 +312,14 @@ final class MatchQueueModel {
     _ signal: QueueSignal, activityID: String, tagID: String?, using session: SessionStore,
     onFailure: @escaping () -> Void
   ) {
-    send(
-      APIRequest(
+    // 찜은 신호가 아니라 찜 API다(서버가 추천에 찜을 관심으로 반영한다)
+    let request =
+      signal == .bookmark
+      ? APIRequest(method: .put, path: "/v1/bookmarks/\(activityID)")
+      : APIRequest(
         method: .post, path: "/v1/me/recommendation-signals",
-        body: QueueSignalBody(activityId: activityID, kind: signal.rawValue, tagId: tagID)),
-      using: session, onFailure: onFailure)
+        body: QueueSignalBody(activityId: activityID, kind: signal.rawValue, tagId: tagID))
+    send(request, using: session, onFailure: onFailure)
   }
 
   private func send(

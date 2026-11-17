@@ -1,15 +1,15 @@
 import Foundation
 import Observation
 
-// 관심 표시한 활동(서버 recommendation.md "관심 표시한 활동", 계약 02 "맞춤 대기열의 추천")
+// 찜한 활동(서버 participation.md "찜", 계약 02: 찜과 관심 있어요는 북마크 "찜" 하나)
 
-/// 관심 있어요를 남긴 활동 한 줄. `activity` · `program` · `fields`는 대기열 항목의 같은 칸과 같은 모양이다
-nonisolated struct LikedActivity: Decodable, Hashable, Identifiable, Sendable {
+/// 찜한 활동 한 줄. `activity` · `program` · `fields`는 대기열 항목의 같은 칸과 같은 모양이다
+nonisolated struct BookmarkedActivity: Decodable, Hashable, Identifiable, Sendable {
   let activity: ActivitySummary
   let program: Program
   let fields: [ProgramTag]
-  /// 관심 있어요를 남긴 때(같은 반응을 다시 남기면 새로 된다)
-  let likedAt: Date
+  /// 찜한 때
+  let bookmarkedAt: Date
 
   var id: String { activity.id }
 
@@ -18,25 +18,25 @@ nonisolated struct LikedActivity: Decodable, Hashable, Identifiable, Sendable {
     activity = try container.decode(ActivitySummary.self, forKey: .activity)
     program = try container.decodeIfPresent(Program.self, forKey: .program) ?? activity.program
     fields = try container.decodeIfPresent([ProgramTag].self, forKey: .fields) ?? []
-    likedAt = try container.decode(Date.self, forKey: .likedAt)
+    bookmarkedAt = try container.decode(Date.self, forKey: .bookmarkedAt)
   }
 
   private enum CodingKeys: String, CodingKey {
-    case activity, program, fields, likedAt
+    case activity, program, fields, bookmarkedAt
   }
 }
 
-/// `GET /v1/me/liked-activities`의 한 쪽
-nonisolated struct LikedActivityPage: Decodable, Sendable {
-  let items: [LikedActivity]
+/// `GET /v1/bookmarks/me`의 한 쪽
+nonisolated struct BookmarkedActivityPage: Decodable, Sendable {
+  let items: [BookmarkedActivity]
   let nextCursor: String?
   let totalCount: Int
 }
 
-/// 내 프로필의 "관심 표시한 활동": 최근 관심 순으로 20개씩 받고 끝에서 이어 받는다(`nextCursor`를 뜻을 읽지 않고 그대로 돌려보낸다).
-/// 관심을 취소하면(`DELETE /v1/me/recommendation-signals?activityId=&kind=LIKE`) 그 줄을 바로 뺀다. 실패하면 되돌린다
+/// 내 프로필의 "찜한 활동": 찜한 때의 최근 순으로 20개씩 받고 끝에서 이어 받는다(`nextCursor`를 뜻을 읽지 않고 그대로 돌려보낸다).
+/// 찜을 취소하면(`DELETE /v1/bookmarks/{activityId}`) 그 줄을 바로 뺀다. 실패하면 되돌린다
 @Observable
-final class LikedActivitiesStore {
+final class BookmarksStore {
   enum Status: Equatable {
     case idle
     case loading
@@ -47,7 +47,7 @@ final class LikedActivitiesStore {
   private static let pageSize = 20
 
   private(set) var status = Status.idle
-  private(set) var items: [LikedActivity] = []
+  private(set) var items: [BookmarkedActivity] = []
   private(set) var totalCount = 0
   private(set) var moreState = LoadMoreState.idle
   private(set) var failureMessage: String?
@@ -76,7 +76,7 @@ final class LikedActivitiesStore {
       guard started == generation else { return true }
       if items.isEmpty {
         status = .failed
-        failureMessage = LoadFailure.message(for: error, subject: "관심 표시한 활동")
+        failureMessage = LoadFailure.message(for: error, subject: "찜한 활동")
       }
       return false
     }
@@ -106,8 +106,8 @@ final class LikedActivitiesStore {
     await loadMore(using: session)
   }
 
-  /// 관심 취소: 줄을 바로 빼고 서버에 보낸다. 실패하면 제자리에 되돌리고 false
-  func unlike(_ item: LikedActivity, using session: SessionStore) async -> Bool {
+  /// 찜 취소: 줄을 바로 빼고 서버에 보낸다. 실패하면 제자리에 되돌리고 false
+  func unbookmark(_ item: BookmarkedActivity, using session: SessionStore) async -> Bool {
     guard let index = items.firstIndex(of: item) else { return true }
     items.remove(at: index)
     totalCount = max(0, totalCount - 1)
@@ -115,13 +115,7 @@ final class LikedActivitiesStore {
       if DebugFixtures.isOn { return true }
     #endif
     do {
-      try await session.send(
-        APIRequest(
-          method: .delete, path: "/v1/me/recommendation-signals",
-          query: [
-            URLQueryItem(name: "activityId", value: item.id),
-            URLQueryItem(name: "kind", value: QueueSignal.like.rawValue),
-          ]))
+      try await session.send(APIRequest(method: .delete, path: "/v1/bookmarks/\(item.id)"))
       return true
     } catch {
       items.insert(item, at: min(index, items.count))
@@ -140,15 +134,16 @@ final class LikedActivitiesStore {
     failureMessage = nil
   }
 
-  private func fetch(cursor: String?, using session: SessionStore) async throws -> LikedActivityPage
+  private func fetch(cursor: String?, using session: SessionStore) async throws
+    -> BookmarkedActivityPage
   {
     #if DEBUG
       if DebugFixtures.isOn { return try fixturePage(cursor: cursor) }
     #endif
     var query = [URLQueryItem(name: "size", value: String(Self.pageSize))]
     if let cursor { query.append(URLQueryItem(name: "cursor", value: cursor)) }
-    let request = APIRequest(method: .get, path: "/v1/me/liked-activities", query: query)
+    let request = APIRequest(method: .get, path: "/v1/bookmarks/me", query: query)
     // 기다리는 화면이 취소돼도 요청은 끝까지 간다
-    return try await Task { try await session.send(request, as: LikedActivityPage.self) }.value
+    return try await Task { try await session.send(request, as: BookmarkedActivityPage.self) }.value
   }
 }

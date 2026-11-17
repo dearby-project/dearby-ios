@@ -6,8 +6,8 @@
   enum DebugScreen: String {
     case received, receivedBare, receivedLong
     case myCards, editCard, newCard
-    /// 내 프로필의 관심 표시한 활동(`DEARBY_FIXTURE_LIKED=empty|fail`)
-    case likedActivities
+    /// 내 프로필의 찜한 활동(`DEARBY_FIXTURE_BOOKMARKS=empty|fail`)
+    case bookmarkedActivities
     case profileEdit, settings
     case openActivities
     /// 프로그램(시리즈) 화면: SW 마에스트로(이 시리즈와 관련된 활동이 있다)
@@ -285,8 +285,8 @@
               activityID: "ac000000-0000-4000-8000-000000000001", selfRecorded: true))
         }
       case .blockedUsers: NavigationStack { BlockedUsersView() }
-      case .likedActivities:
-        NavigationStack { LikedActivitiesView().dearbyDetailDestinations() }
+      case .bookmarkedActivities:
+        NavigationStack { BookmarkedActivitiesView().dearbyDetailDestinations() }
       case .applySheet, .myApplication: JoinPreview(showsApplication: screen == .myApplication)
       case .teamSection, .team, .teamFind: TeamPreview(screen: screen)
       case .curriculum, .assignment: CurriculumPreview(showsSheet: screen == .assignment)

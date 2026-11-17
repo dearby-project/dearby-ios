@@ -87,11 +87,17 @@ struct TimetableItemSheet: View {
       }
       .safeAreaInset(edge: .bottom) {
         if item.pickable, canPick {
-          Button(item.picked ? "내 일정에서 빼기" : "내 일정에 담기") { setPicked(!item.picked) }
-            .buttonStyle(.dearby(item.picked ? .outline : .primary, size: .large, fillsWidth: true))
-            .disabled(isBusy)
-            .padding(.horizontal, DearbyMetrics.screenHorizontal)
-            .padding(.bottom, 8)
+          Button {
+            setPicked(!item.picked)
+          } label: {
+            Label(
+              item.picked ? "내 일정에서 빼기" : "내 일정에 담기",
+              systemImage: item.picked ? "minus.circle" : "checkmark.circle")
+          }
+          .buttonStyle(.dearby(item.picked ? .outline : .primary, size: .large, fillsWidth: true))
+          .disabled(isBusy)
+          .padding(.horizontal, DearbyMetrics.screenHorizontal)
+          .padding(.bottom, 8)
         }
       }
     }

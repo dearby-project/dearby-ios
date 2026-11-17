@@ -4,7 +4,7 @@ import SwiftUI
 /// 종류 · 여는 쪽 → 활동 이름(글자 계층 title) → 유리 칩(활동 기간 · 장소 · 이유 칩에 없는 분야) → 마감 캡슐과 ⓘ.
 /// 비율은 세로 9:16이고 크기는 부르는 쪽이 정한다(계약 "맞춤 대기열 화면"). 위아래로 넘기는 일은 감싼 스크롤이 맡는다.
 /// 누르기와 두 번 누르기는 부르는 쪽이 받을 동작으로 넘긴다. 화면 읽기에는 한 덩어리로 읽고
-/// 자세히 · 관심 있어요 · 건너뛰기 · 관심 없어요를 동작으로 제공한다(두 번 탭이 '활성화'인 화면 읽기에서는 제스처가 닿지 않는다)
+/// 자세히 · 찜 · 건너뛰기 · 관심 없어요를 동작으로 제공한다(두 번 탭이 '활성화'인 화면 읽기에서는 제스처가 닿지 않는다)
 struct QueueActivityCard: View {
   let item: QueueItem
   let onOpen: () -> Void
@@ -109,7 +109,7 @@ struct QueueActivityCard: View {
     .accessibilityValue(spokenDetails)
     .accessibilityAddTraits(.isButton)
     .accessibilityAction(named: "자세히", onOpen)
-    .accessibilityAction(named: item.liked ? "관심 취소" : "관심 있어요", onLike)
+    .accessibilityAction(named: item.bookmarked ? "찜 취소" : "찜", onLike)
     .accessibilityAction(named: "건너뛰기", onSkip)
     .accessibilityAction(named: "관심 없어요", onDismiss)
     .accessibilityAction(.default, onOpen)

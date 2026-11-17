@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// 맞춤 대기열을 다 봤을 때(시안 ㉒-b): 그림 + 제목 + 보조 문구 한 묶음이 가운데에 오고, 이번 묶음에서 관심을 표시한 활동이 있으면 그 아래에 목록으로 보인다
-/// (2026-11-17 결정: 다 보고 나서 관심 표시한 것을 다시 찾아볼 수 있게. 누르면 그 활동의 상세). 더 받아도 그대로였거나 오늘 고른 활동이 없으면 제목이 "오늘 더 고를 활동이 없어요"다
+/// 맞춤 대기열을 다 봤을 때(시안 ㉒-b): 그림 + 제목 + 보조 문구 한 묶음이 가운데에 오고, 이번 묶음에서 찜한 활동이 있으면 그 아래에 목록으로 보인다
+/// (2026-11-17 결정: 다 보고 나서 찜한 것을 다시 찾아볼 수 있게. 누르면 그 활동의 상세). 더 받아도 그대로였거나 오늘 고른 활동이 없으면 제목이 "오늘 더 고를 활동이 없어요"다
 struct QueueEndView: View {
   let title: String
-  /// 이번 묶음에서 관심 있어요를 남긴 활동(묶음 순서)
-  var liked: [QueueItem] = []
+  /// 이번 묶음에서 찜한 활동(묶음 순서)
+  var bookmarked: [QueueItem] = []
   var onOpen: (QueueItem) -> Void = { _ in }
 
   var body: some View {
@@ -14,7 +14,7 @@ struct QueueEndView: View {
         VStack(spacing: 24) {
           VStack(spacing: 8) {
             Image(systemName: "checkmark.seal.fill")
-              .font(.system(size: liked.isEmpty ? 112 : 72))
+              .font(.system(size: bookmarked.isEmpty ? 112 : 72))
               .foregroundStyle(Color(.tealFill))
               .padding(.bottom, 16)
               .accessibilityHidden(true)
@@ -27,7 +27,7 @@ struct QueueEndView: View {
           }
           .multilineTextAlignment(.center)
           .accessibilityElement(children: .combine)
-          if !liked.isEmpty { likedList }
+          if !bookmarked.isEmpty { bookmarkedList }
         }
         .frame(maxWidth: .infinity, minHeight: geometry.size.height)
       }
@@ -35,14 +35,14 @@ struct QueueEndView: View {
     }
   }
 
-  private var likedList: some View {
+  private var bookmarkedList: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text("이번 묶음에서 관심 표시한 활동")
+      Text("이번 묶음에서 찜한 활동")
         .dearbyText(.controlLabel)
         .foregroundStyle(Color(.textSecondary))
         .accessibilityAddTraits(.isHeader)
       VStack(spacing: 0) {
-        ForEach(Array(liked.enumerated()), id: \.element.id) { index, item in
+        ForEach(Array(bookmarked.enumerated()), id: \.element.id) { index, item in
           if index > 0 { Rectangle().fill(Color(.divider)).frame(height: 0.5) }
           Button {
             onOpen(item)
