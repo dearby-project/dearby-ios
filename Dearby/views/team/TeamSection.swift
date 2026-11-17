@@ -2,7 +2,8 @@ import SwiftUI
 
 /// 활동 상세의 `팀` 묶음(서버 team.md, 계약 02 "## 팀"): 팀을 받거나 활동 안에서 팀을 꾸리는 활동, 또는 이미 팀에 들었을 때만 보인다.
 /// * 머리 아래 한 줄: `팀으로 지원할 수 있어요 · 2~4명` · `팀으로만 지원해요 · 2~4명` · `활동 안에서 팀을 꾸려요 · 11월 30일 (월)까지`
-/// * 받은 초대 · 내 팀에 온 합류 요청: `○○님이 알파 팀에 초대했어요`와 메시지, `답하기`(수락 · 거절과 답 메시지)
+/// * 받은 초대 · 내 팀에 온 합류 요청: `○○님이 알파 팀에 초대했어요`와 메시지, `답하기`(수락 · 거절과 답 메시지).
+///   메시지가 있으면 ⋯의 `메시지 신고하기`(신고 시트를 같이 쓰고, 보낸 뒤 아직 차단하지 않은 사람이면 차단도 묻는다)
 /// * 내 팀이 있으면 그 팀 줄(누르면 팀 화면), 없으면 `팀 만들기`(지원 전에는 아직 지원하지 않았을 때, 활동 안에서는 확정된 참가자),
 ///   활동 안 팀 꾸리기 기간의 확정된 참가자에게는 `팀 찾기`와 `초대 받지 않기` 스위치
 struct TeamSection: View {
@@ -18,6 +19,8 @@ struct TeamSection: View {
   @Environment(\.openLogin) private var openLogin
   @State private var answering: TeamInvitation?
   @State private var isCreating = false
+  @State private var reporting: BlockTarget?
+  @State private var blocking: BlockTarget?
 
   private var settings: TeamSettings? { store.settings }
   private var formationOpen: Bool { settings?.formationOpen ?? false }
@@ -87,12 +90,20 @@ struct TeamSection: View {
           .disabled(store.isWorking)
         }
       } header: {
-        Text("팀")
-          .dearbyText(.headline)
-          .foregroundStyle(Color(.textPrimary))
-          .textCase(nil)
+        // 시트 · 알림창은 머리에 단다. 묶음(Section)에 달면 줄마다 붙어 서로 막아 열리지 않는다
+        presentations(
+          Text("팀")
+            .dearbyText(.headline)
+            .foregroundStyle(Color(.textPrimary))
+            .textCase(nil))
       }
       .listRowInsets(.dearbyRow)
+    }
+  }
+
+  /// 답하기 · 팀 만들기 시트, 메시지 신고 시트와 신고 뒤 차단 묻기
+  private func presentations(_ content: some View) -> some View {
+    content
       .sheet(item: $answering) { invitation in
         TeamAnswerSheet(invitation: invitation) { accept, reply in
           let failure = await store.answer(
@@ -108,6 +119,24 @@ struct TeamSection: View {
           return failure
         }
       }
+      .blockConfirmation($blocking, reporting: $reporting, toast: $toast)
+      #if DEBUG
+        // 메시지 신고 시트(`DEARBY_FIXTURE_TEAMREPORT=sheet`)와 신고 뒤 차단 묻기(`afterReport`)를 바로 띄운다
+        .task(id: store.received.first?.id) {
+          guard let invitation = store.received.first else { return }
+          try? await Task.sleep(for: .milliseconds(500))
+          switch DebugFixtures.value("TEAMREPORT") {
+          case "sheet": reporting = reportTarget(invitation)
+          case "answer": answering = invitation
+          case "afterReport":
+            var next = reportTarget(invitation)
+            next.message = nil
+            next.followsReport = true
+            blocking = next
+          default: break
+          }
+        }
+      #endif
       .sheet(isPresented: $isCreating) {
         TeamEditSheet(title: "팀 만들기", saveTitle: "만들기") { name, intro in
           let failure = await store.create(name: name, intro: intro, using: session)
@@ -115,7 +144,6 @@ struct TeamSection: View {
           return failure
         }
       }
-    }
   }
 
   private var modeLine: String? {
@@ -170,11 +198,37 @@ struct TeamSection: View {
           .foregroundStyle(Color(.textSecondary))
           .lineLimit(3)
       }
-      Button("답하기") { answering = invitation }
-        .buttonStyle(.dearby(.mint, size: .small))
-        .disabled(store.isWorking)
+      HStack(spacing: 4) {
+        Button("답하기") { answering = invitation }
+          .buttonStyle(.dearby(.mint, size: .small))
+          .disabled(store.isWorking)
+        Spacer(minLength: 0)
+        // 신고는 메시지가 있을 때만(서버 report.md "팀 초대": 메시지가 없으면 보낸 사람을 프로필에서 신고한다)
+        if invitation.message != nil {
+          Menu {
+            Button("메시지 신고하기", systemImage: "exclamationmark.bubble") {
+              reporting = reportTarget(invitation)
+            }
+          } label: {
+            Image(systemName: "ellipsis")
+              .foregroundStyle(Color(.textSecondary))
+              .frame(width: 44, height: 44)
+              .contentShape(.rect)
+          }
+          .buttonStyle(.borderless)
+          .accessibilityLabel("\(invitation.sender.displayName)님의 메시지 더 보기")
+        }
+      }
     }
     .padding(.vertical, 4)
+  }
+
+  /// 받은 초대 · 합류 요청의 메시지 신고 대상(보낸 사람)
+  private func reportTarget(_ invitation: TeamInvitation) -> BlockTarget {
+    BlockTarget(
+      handle: invitation.sender.handle ?? "", name: invitation.sender.displayName,
+      message: ReportedMessage(
+        invitationID: invitation.id, isJoinRequest: invitation.isJoinRequest))
   }
 
   private func optOutBinding(_ current: Bool) -> Binding<Bool> {

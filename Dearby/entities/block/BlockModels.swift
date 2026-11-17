@@ -24,8 +24,17 @@ struct BlockTarget: Identifiable, Hashable {
   let name: String
   /// 신고를 보낸 뒤 이어서 묻는 차단이다("○○님도 차단할까요")
   var followsReport = false
+  /// 사람이 아니라 그 사람이 보낸 팀 초대 · 합류 요청의 메시지를 신고한다(서버 report.md "팀 초대").
+  /// 핸들을 모르는 보낸 사람이면 `handle`이 비고, 신고 뒤 차단은 묻지 않는다
+  var message: ReportedMessage?
 
-  var id: String { handle }
+  var id: String { message?.invitationID ?? handle }
+}
+
+/// 신고할 팀 초대 · 합류 요청 메시지
+struct ReportedMessage: Hashable {
+  let invitationID: String
+  let isJoinRequest: Bool
 }
 
 /// 차단 · 풀기와 차단 때문에 막힌 요청의 문구(서버 block.md "차단하면")
