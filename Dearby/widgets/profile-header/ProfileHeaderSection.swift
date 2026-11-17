@@ -40,7 +40,7 @@ struct ProfileHeaderSection: View {
             .padding(.top, 10)
         }
         ForEach(groups) { group in
-          LinkGroup(group: group).padding(.top, 16)
+          ProfileLinkGroupView(group: group).padding(.top, 16)
         }
       }
       .listRowSeparator(.hidden)
@@ -62,8 +62,8 @@ struct ProfileHeaderSection: View {
   }
 }
 
-/// 묶음 하나: 라벨 아래 로고 버튼 줄(넘치면 다음 줄)
-private struct LinkGroup: View {
+/// 묶음 하나: 라벨 아래 로고 버튼 줄(넘치면 다음 줄). 팀 화면의 팀원 연락처도 같은 줄을 쓴다
+struct ProfileLinkGroupView: View {
   let group: ProfileLinkGroup
 
   var body: some View {

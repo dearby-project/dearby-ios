@@ -3,7 +3,7 @@
 
   /// 팀의 가짜 응답(서버 team.md의 예시 모양). `DEARBY_FIXTURE_TEAM`:
   /// `leader`(지원 전 팀의 팀장, 초대 하나를 기다림) · `member`(팀원) · `applied`(팀으로 지원함) · `formation`(활동 안 팀 꾸리기 기간, 팀 없음) ·
-  /// 주지 않으면 팀을 받는 활동이고 팀이 없다. `DEARBY_FIXTURE_TEAMINVITE=1`이면 받은 초대가 하나 있다
+  /// 주지 않으면 팀을 받는 활동이고 팀이 없다. 팀원 하린은 연락처와 받은 명함이 있고 민지는 둘 다 없다(명함 주고받기를 권한다). `DEARBY_FIXTURE_TEAMINVITE=1`이면 받은 초대가 하나 있다
   extension DebugFixtures {
     private static var teamMode: String? { value("TEAM") }
 
@@ -18,7 +18,13 @@
 
     private static let members = """
       [{"userId": "\(userID)", "handle": "doyun", "name": "도윤", "imageUrl": null, "leader": LEADER_ME, "joinedAt": "2026-11-16T18:36:39Z"},
-       {"userId": "u-harin", "handle": "harin", "name": "하린", "imageUrl": null, "leader": LEADER_OTHER, "joinedAt": "2026-11-16T19:00:00Z"}]
+       {"userId": "u-harin", "handle": "harin", "name": "하린", "imageUrl": null, "leader": LEADER_OTHER, "joinedAt": "2026-11-16T19:00:00Z",
+        "contacts": [{"type": "email", "value": "harin@example.com", "externalId": null, "verified": true},
+                     {"type": "phone", "value": "01012345678", "externalId": null, "verified": false},
+                     {"type": "discord", "value": "harin", "externalId": "123456789012345678", "verified": null}],
+        "receivedCardId": "3d06a2bf-7862-4ed9-9901-0162a95e4559"},
+       {"userId": "u-minji", "handle": "minji", "name": "민지", "imageUrl": null, "leader": false, "joinedAt": "2026-11-16T20:00:00Z",
+        "contacts": [], "receivedCardId": null}]
       """
 
     static var myTeam: String? {

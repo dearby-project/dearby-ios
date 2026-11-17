@@ -11,38 +11,48 @@ struct ProfileContactSection: View {
     if !rows.isEmpty {
       Section {
         ForEach(rows) { row in
-          HStack(spacing: 12) {
-            // 목록 줄 안의 버튼은 `.borderless`여야 줄 전체가 아니라 자기만 눌린다
-            Button {
-              UIPasteboard.general.string = row.value
-              toast = ToastMessage("복사했어요")
-            } label: {
-              Label {
-                Text(row.value).dearbyText(.body).lineLimit(1)
-              } icon: {
-                Image(systemName: row.kind == .email ? "envelope" : "phone")
-                  .foregroundStyle(Color.accentColor)
-              }
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .contentShape(.rect)
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.primary)
-            .accessibilityLabel("\(row.label) \(row.value)")
-            .accessibilityHint("복사해요")
-
-            if let url = row.url {
-              Link(destination: url) {
-                Image(systemName: "arrow.up.right")
-                  .font(.system(size: 15, weight: .semibold))
-                  .frame(width: 44, height: 44)
-                  .contentShape(.rect)
-              }
-              .buttonStyle(.borderless)
-              .accessibilityLabel(row.kind == .email ? "이메일 보내기" : "전화 걸기")
-            }
-          }
+          ProfileContactLine(row: row, toast: $toast)
         }
+      }
+    }
+  }
+}
+
+/// 이메일 · 전화 한 줄: 값을 누르면 복사, ↗는 메일 쓰기 · 전화 걸기(팀 화면의 팀원 연락처도 같은 줄)
+struct ProfileContactLine: View {
+  let row: ProfileContactRow
+  @Binding var toast: ToastMessage?
+
+  var body: some View {
+    HStack(spacing: 12) {
+      // 목록 줄 안의 버튼은 `.borderless`여야 줄 전체가 아니라 자기만 눌린다
+      Button {
+        UIPasteboard.general.string = row.value
+        toast = ToastMessage("복사했어요")
+      } label: {
+        Label {
+          Text(row.value).dearbyText(.body).lineLimit(1).truncationMode(.middle)
+        } icon: {
+          Image(systemName: row.kind == .email ? "envelope" : "phone")
+            .foregroundStyle(Color.accentColor)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+      }
+      .buttonStyle(.borderless)
+      .foregroundStyle(.primary)
+      .accessibilityLabel("\(row.label) \(row.value)")
+      .accessibilityHint("복사해요")
+
+      if let url = row.url {
+        Link(destination: url) {
+          Image(systemName: "arrow.up.right")
+            .font(.system(size: 15, weight: .semibold))
+            .frame(width: 44, height: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(row.kind == .email ? "이메일 보내기" : "전화 걸기")
       }
     }
   }

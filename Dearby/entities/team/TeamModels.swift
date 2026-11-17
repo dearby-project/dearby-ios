@@ -86,13 +86,20 @@ extension TeamStatus: Decodable {
   }
 }
 
-/// 팀원(늘 보이는 것만. 연락처는 팀 응답에 없다)
+/// 팀원(서버 team.md "팀원의 연락처"). `contacts` · `receivedCardId`는 지원 전 팀을 그 팀원이 볼 때 나를 뺀 팀원에게만 실린다
 nonisolated struct TeamMember: Decodable, Hashable, Identifiable, Sendable {
   let userId: String
   let handle: String?
   let name: String?
   let imageUrl: String?
   let leader: Bool
+  /// 내게 보이는 연락처(공개로 켠 것과 내게 건넨 명함에 담은 것). 실리지 않으면 nil, 보이는 것이 없으면 빈 배열
+  let contacts: [Contact]?
+  /// 그 팀원이 내게 건넨 명함(`GET /v1/received-cards/{id}`). 건네지 않았거나 거뒀으면 nil
+  let receivedCardId: String?
+
+  /// 연락처를 싣는 줄이다(지원 전 팀의 다른 팀원)
+  var sharesContacts: Bool { contacts != nil }
 
   var id: String { userId }
   var displayName: String { name ?? handle ?? "알 수 없는 사람" }
