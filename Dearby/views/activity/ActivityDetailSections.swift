@@ -48,16 +48,13 @@ struct ActivityDetailSections: View {
       onlyRecruitment
       ? [] : periodPoint + rows.filter { $0.schedule.phase != .selection }.map(point)
     if !selection.isEmpty || !activityPoints.isEmpty || !adding.isEmpty {
-      Section {
+      DearbyListCard(title: "일정") {
         pointGroup("선발 과정", selection)
         pointGroup("활동 일정", activityPoints)
         if !adding.isEmpty {
           pendingRow(adding, what: rows.isEmpty ? "일정을 볼 수 있어요" : "더 볼 수 있는 일정이 있어요")
         }
-      } header: {
-        sectionHeader("일정")
       }
-      .listRowInsets(.dearbyRow)
     }
   }
 
@@ -134,7 +131,7 @@ struct ActivityDetailSections: View {
     let showsRequired = !resolved.eligibility.isEmpty || !requiredPending.isEmpty
     let showsPreferred = !resolved.preferredEligibility.isEmpty || !preferredPending.isEmpty
     if showsRequired || showsPreferred {
-      Section {
+      DearbyListCard(title: "자격") {
         if showsRequired {
           if showsPreferred { subtitle("필수") }
           lines(resolved.eligibility, pending: requiredPending)
@@ -143,10 +140,7 @@ struct ActivityDetailSections: View {
           subtitle("우대")
           lines(resolved.preferredEligibility, pending: preferredPending)
         }
-      } header: {
-        sectionHeader("자격")
       }
-      .listRowInsets(.dearbyRow)
     }
   }
 
@@ -170,7 +164,7 @@ struct ActivityDetailSections: View {
     let short = ActivityLabels.nonEmpty(resolved.place?.short)
     let pending = ActivityChoices.groupsChanging(activity, .place, chosen: chosen)
     if name != nil || address != nil || short != nil || !pending.isEmpty {
-      Section {
+      DearbyListCard(title: "장소") {
         if pending.isEmpty {
           VStack(alignment: .leading, spacing: 2) {
             Text(name ?? address ?? short ?? "")
@@ -184,16 +178,13 @@ struct ActivityDetailSections: View {
         } else {
           pendingRow(pending, what: "장소를 볼 수 있어요")
         }
-      } header: {
-        sectionHeader("장소")
       }
-      .listRowInsets(.dearbyRow)
     }
   }
 
   /// 주최: 프로그램과 조직(누르면 프로그램 화면), 공식 안내 링크(활동의 공식 안내, 없으면 프로그램의 공식 사이트)
   private var hostSection: some View {
-    Section {
+    DearbyListCard(title: "주최") {
       NavigationLink(value: ProgramDestination(activity.program)) {
         HStack(spacing: 12) {
           ProgramThumbnail(program: activity.program, size: 44)
@@ -214,10 +205,7 @@ struct ActivityDetailSections: View {
       if let url = URL.web(activity.officialUrl) ?? URL.web(activity.program.websiteUrl) {
         DearbyLinkRow(title: "공식 안내 보기", url: url)
       }
-    } header: {
-      sectionHeader("주최")
     }
-    .listRowInsets(.dearbyRow)
   }
 
   // MARK: 구분
@@ -229,7 +217,7 @@ struct ActivityDetailSections: View {
   private var trackSection: some View {
     let groups = activity.trackGroups
     if !groups.isEmpty {
-      Section {
+      DearbyListCard(title: groups.count == 1 ? groups[0].name : "구분") {
         ForEach(groups) { group in
           let picked = group.tracks.first { chosen.contains($0.id) }
           if let picked {
@@ -246,10 +234,7 @@ struct ActivityDetailSections: View {
             .accessibilityElement(children: .combine)
           }
         }
-      } header: {
-        sectionHeader(groups.count == 1 ? groups[0].name : "구분")
       }
-      .listRowInsets(.dearbyRow)
     }
   }
 
@@ -274,17 +259,14 @@ struct ActivityDetailSections: View {
     let showsFee = fee != nil || !feePending.isEmpty
     let showsBenefits = !resolved.benefits.isEmpty || !benefitsPending.isEmpty
     if showsFee || showsBenefits {
-      Section {
+      DearbyListCard(title: "참여비 · 혜택") {
         if showsFee {
           labeled("참여비", fee ?? "", pending: feePending)
         }
         if showsBenefits {
           labeled("혜택", resolved.benefits.joined(separator: " · "), pending: benefitsPending)
         }
-      } header: {
-        sectionHeader("참여비 · 혜택")
       }
-      .listRowInsets(.dearbyRow)
     }
   }
 

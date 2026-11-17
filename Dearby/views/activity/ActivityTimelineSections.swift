@@ -57,9 +57,8 @@ struct ActivityTimelineSections: View {
       URL.web(schedule.onlineUrl).map { (id: schedule.id, title: schedule.title, url: $0) }
     }
     if !rows.isEmpty {
-      Section {
+      DearbyListCard(title: "일정") {
         DearbyBadge("활동", kind: .mint)
-          .listRowSeparator(.hidden)
         let firstRepeat = timeline.schedules.first { $0.repeat != nil }?.id
         ForEach(rows) { row in
           TimelineRowView(row: row)
@@ -102,20 +101,13 @@ struct ActivityTimelineSections: View {
               .dearbyText(.controlLabel)
               .foregroundStyle(Color.accentColor)
           }
-          .listRowSeparator(.hidden)
         }
-      } header: {
-        TimelineSectionHeader(title: "일정")
       }
-      .listRowInsets(.dearbyRow)
     } else if timeline.datesHidden, timeline.selection.stages.isEmpty {
       // 선발 단계가 없는 활동에서 트랙을 고르기 전: 일정 카드가 고르기를 맡는다
-      Section {
+      DearbyListCard(title: "일정") {
         TrackChoosePrompt(choose: choose)
-      } header: {
-        TimelineSectionHeader(title: "일정")
       }
-      .listRowInsets(.dearbyRow)
     }
   }
 
@@ -161,22 +153,9 @@ private struct TimelineSelectionSection: View {
       ].compactMap(\.self)
       + ActivityTimelineLabels.stageRows(selection, today: today, now: now)
     if !rows.isEmpty {
-      Section {
-        if timeline.datesHidden {
-          if !selection.stages.isEmpty {
-            Text(selection.stages.map(\.name).joined(separator: " → "))
-              .dearbyText(.body)
-              .foregroundStyle(Color(.textPrimary))
-              .listRowSeparator(.hidden)
-          }
-          TrackChoosePrompt(choose: choose)
-        } else if !applicant || isOpen {
-          ForEach(rows) { TimelineRowView(row: $0) }
-        } else {
-          collapsed(selection)
-        }
-      } header: {
-        TimelineSectionHeader(title: "선발 과정") {
+      DearbyListCard(
+        title: "선발 과정",
+        trailing: {
           if applicant, !timeline.datesHidden {
             Button(isOpen ? "접기" : "날짜 보기") {
               withAnimation(.snappy(duration: 0.25)) { isOpen.toggle() }
@@ -186,9 +165,22 @@ private struct TimelineSelectionSection: View {
             .buttonStyle(.borderless)
             .accessibilityValue(isOpen ? "펼침" : "접힘")
           }
+        },
+        content: {
+          if timeline.datesHidden {
+            if !selection.stages.isEmpty {
+              Text(selection.stages.map(\.name).joined(separator: " → "))
+                .dearbyText(.body)
+                .foregroundStyle(Color(.textPrimary))
+            }
+            TrackChoosePrompt(choose: choose)
+          } else if !applicant || isOpen {
+            ForEach(rows) { TimelineRowView(row: $0) }
+          } else {
+            collapsed(selection)
+          }
         }
-      }
-      .listRowInsets(.dearbyRow)
+      )
     }
   }
 

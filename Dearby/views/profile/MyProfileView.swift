@@ -1,12 +1,13 @@
 import SwiftUI
 
 /// 내 프로필 탭의 루트(시안 ㉗-a): 프로필 머리(이름 · 핸들 · 직업 · 소개 · 가입 시기 · 연락처 · SNS 로고 줄) → 이메일 · 전화 →
-/// `내 명함` 줄(명함 관리) → 분할 전환 `활동 | 프로젝트`(처음은 활동: 참여 중 · 지난 활동 섹션, 서버 `GET /v1/profiles/me/activities`). 우상단 `수정`은 프로필 수정, 톱니는 설정(로그아웃 포함)으로 간다. 로그아웃 상태면 로그인, 프로필이 아직 없으면 프로필 만들기, 불러오지 못했으면 다시 불러오기를 보인다.
+/// `내 명함` 줄(명함 관리) → 분할 전환 `활동 | 프로젝트`(처음은 활동: 참여 중 · 지난 활동 섹션, 서버 `GET /v1/profiles/me/activities`). 우상단 연필은 프로필 수정, 톱니는 설정(로그아웃 포함), 종은 알림으로 간다(한 유리 알약). 로그아웃 상태면 로그인, 프로필이 아직 없으면 프로필 만들기, 불러오지 못했으면 다시 불러오기를 보인다.
 /// 아래로 당겨 프로필 · 활동 · 프로젝트를 다시 불러온다. 분할 전환의 `팔로우`는 서버 API가 생기면 더한다(#23).
 struct MyProfileView: View {
   @Environment(SessionStore.self) private var session
   @Environment(MyProfileStore.self) private var profile
   @Environment(ProjectsStore.self) private var projects
+  @Environment(NotificationsStore.self) private var notifications
   @Environment(\.openLogin) private var openLogin
   @Environment(\.openCreateProfile) private var openCreateProfile
   @State private var toast: ToastMessage?
@@ -41,26 +42,33 @@ struct MyProfileView: View {
       .navigationDestination(for: BookmarkedActivitiesDestination.self) { _ in
         BookmarkedActivitiesView()
       }
+      .navigationDestination(for: NotificationsDestination.self) { _ in NotificationsView() }
+      // 연필(수정) · 톱니(설정) · 종(알림)이 유리 알약 하나에 묶인다(시안 ㉗-a)
       .toolbar {
         if session.userID != nil {
-          // 화면 액션(수정)은 늘 같은 자리인 설정 왼쪽에 따로 묶는다(시안 ㉗-a)
-          if profile.status.isLoaded {
-            ToolbarItem(placement: .topBarTrailing) {
+          ToolbarItemGroup(placement: .topBarTrailing) {
+            if profile.status.isLoaded {
               NavigationLink {
                 ProfileEditView()
               } label: {
-                DearbyToolbarLabel("수정")
+                Image(systemName: "pencil")
               }
+              .accessibilityLabel("프로필 수정")
             }
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-          }
-          ToolbarItem(placement: .topBarTrailing) {
             NavigationLink {
               SettingsView()
             } label: {
               Image(systemName: "gearshape")
             }
             .accessibilityLabel("설정")
+            NavigationLink(value: NotificationsDestination()) {
+              Image(systemName: "bell")
+            }
+            .accessibilityLabel("알림")
+            .accessibilityValue(
+              notifications.unreadCount > 0 ? "안 읽은 알림 \(notifications.unreadCount)개" : ""
+            )
+            .badge(notifications.unreadCount)
           }
         }
       }

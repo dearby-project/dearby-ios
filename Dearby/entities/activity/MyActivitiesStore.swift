@@ -121,6 +121,13 @@ final class MyActivitiesStore {
     return received
   }
 
+  /// 한 활동의 내 활동을 서버가 돌려준 것으로 바꾼다(선발 결과를 남긴 뒤)
+  func replace(_ item: MyActivity) {
+    if let index = items.firstIndex(where: { $0.activityId == item.activityId }) {
+      items[index] = item
+    }
+  }
+
   /// 로그아웃: 목록을 비우고 받던 답은 버린다
   func reset() {
     generation += 1

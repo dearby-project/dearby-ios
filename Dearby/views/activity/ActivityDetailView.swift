@@ -30,6 +30,8 @@ struct ActivityDetailView: View {
   @State private var pendingAssignmentID: String?
   @State private var program: PushedProgram?
   @State private var toast: ToastMessage?
+  /// 선발 결과 묻기에서 `아직 몰라요`로 접은 질문
+  @State private var answers = StageAnswerModel()
   /// 선발 결과를 남긴 지원함을 빼기 전에 묻는다
   @State private var confirmsRemoval = false
   /// 모집 예정인 활동에 "열리면 알림"을 걸었는지
@@ -187,6 +189,24 @@ struct ActivityDetailView: View {
         }
         switch store.status {
         case .loaded(let activity):
+          // 선발 결과 묻기(시안 ㉖-b3): 발표가 지났는데 결과를 남기지 않았으면 일정 카드 위 첫 카드가 묻는다
+          if let mine = saving.record, let question = StagePrompt.question(mine),
+            !answers.isHidden(question)
+          {
+            StageQuestionCard(
+              question: question, isBusy: saving.isBusy,
+              answer: { passed in
+                Task {
+                  let option = passed ? question.passedOptionID : question.failedOptionID
+                  if await saving.recordStage(
+                    scheduleID: question.scheduleID, optionID: option, using: session)
+                  {
+                    await timeline.load(using: session)
+                  }
+                }
+              },
+              postpone: { answers.postpone(question) })
+          }
           // 관련 활동은 이 활동이 무엇에 딸렸는지라 머리 바로 아래에 둔다
           if let related = activity.related {
             RelatedActivitySection(related: related)
@@ -300,7 +320,7 @@ struct ActivityDetailView: View {
     let detail =
       table.participant && table.pickedCount > 0
       ? "항목 \(count)개 · 내가 담은 항목 \(table.pickedCount)개" : "항목 \(count)개"
-    return Section {
+    return DearbyListCard(title: "시간표") {
       NavigationLink(value: ActivityTimetableDestination(activityID: store.id)) {
         VStack(alignment: .leading, spacing: 2) {
           Text("시간표 보기")
@@ -312,13 +332,7 @@ struct ActivityDetailView: View {
         }
         .accessibilityElement(children: .combine)
       }
-    } header: {
-      Text("시간표")
-        .dearbyText(.headline)
-        .foregroundStyle(Color(.textPrimary))
-        .textCase(nil)
     }
-    .listRowInsets(.dearbyRow)
   }
 
   // MARK: 참가자 목록
@@ -333,7 +347,7 @@ struct ActivityDetailView: View {
       } else {
         "목록에 나 보이기가 꺼져 있어요"
       }
-    return Section {
+    return DearbyListCard(title: "참가자") {
       NavigationLink(
         value: ParticipantListDestination(activityID: store.id, selfRecorded: selfRecorded)
       ) {
@@ -347,13 +361,7 @@ struct ActivityDetailView: View {
         }
         .accessibilityElement(children: .combine)
       }
-    } header: {
-      Text("참가자")
-        .dearbyText(.headline)
-        .foregroundStyle(Color(.textPrimary))
-        .textCase(nil)
     }
-    .listRowInsets(.dearbyRow)
   }
 
   private func loadContactShare() async {
