@@ -17,7 +17,7 @@ struct CurriculumSection: View {
     let today = CalendarDay.today()
     let current = store.currentChapterID(today: today)
     let loose = store.assignments.filter { $0.chapterId == nil }
-    Section {
+    DearbyListCard(title: store.chapters.isEmpty ? "과제" : "커리큘럼") {
       if let todo = todoLine(current: current) {
         VStack(alignment: .leading, spacing: 4) {
           Text("지금 할 일")
@@ -48,15 +48,7 @@ struct CurriculumSection: View {
           id: Self.looseID, name: "챕터 밖의 과제", isCurrent: false,
           summary: "과제 \(loose.count)개", scheduleIDs: [], assignments: loose, today: today)
       }
-    } header: {
-      // 웹과 같은 제목: 챕터가 있으면 `커리큘럼`, 과제만 있으면 `과제`
-      Text(store.chapters.isEmpty ? "과제" : "커리큘럼")
-        .dearbyText(.headline)
-        .foregroundStyle(Color(.textPrimary))
-        .textCase(nil)
-        .accessibilityAddTraits(.isHeader)
     }
-    .listRowInsets(.dearbyRow)
     .onAppear {
       guard !didExpandCurrent else { return }
       didExpandCurrent = true

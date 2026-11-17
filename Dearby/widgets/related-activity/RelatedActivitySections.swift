@@ -7,7 +7,7 @@ struct RelatedActivitySection: View {
   let related: RelatedActivity
 
   var body: some View {
-    Section {
+    DearbyListCard(title: "관련 활동") {
       if related.kind == .series, let series = related.series {
         Text(related.activity == nil ? "\(series.name) 시리즈" : "\(series.name) 시리즈 · 지금 회차")
           .dearbyText(.caption)
@@ -33,10 +33,7 @@ struct RelatedActivitySection: View {
         MemberHostedNote(text: Self.notRunText(related))
           .listRowSeparator(.hidden)
       }
-    } header: {
-      RelatedSectionTitle("관련 활동")
     }
-    .listRowInsets(.dearbyRow)
   }
 
   /// 배지 옆 글: `가나 재단 측이 운영하지 않는 활동이에요`
@@ -54,8 +51,9 @@ struct RelatingActivitiesSection: View {
 
   var body: some View {
     if !items.isEmpty {
-      Section {
-        ForEach(items) { item in
+      DearbyListCard(title: title) {
+        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+          if index > 0 { DearbyCardRowDivider() }
           NavigationLink(value: ActivityDestination(item.activity)) {
             VStack(alignment: .leading, spacing: 8) {
               ActivityRow(activity: item.activity, style: .countdown)
@@ -67,10 +65,7 @@ struct RelatingActivitiesSection: View {
             }
           }
         }
-      } header: {
-        RelatedSectionTitle(title)
       }
-      .listRowInsets(.dearbyRow)
     }
   }
 }

@@ -17,6 +17,8 @@ struct HomeView: View {
   /// 지금 모집 중인 줄(프로그램마다 대표 회차 하나). 홈은 처음 다섯 줄만 받고 나머지는 "모두 보기"의 전체 목록이 받는다
   @State private var open = DiscoverFeedStore(recruitmentStatus: .open, pageSize: Self.openPreview)
   @State private var mine = MyActivitiesStore()
+  /// 선발 결과 묻기(`통과` · `탈락` · `아직 몰라요`)에 답하는 모델
+  @State private var answers = StageAnswerModel()
   /// 참가 중 카드의 과제 줄("3주차 과제 4개 중 1개를 냈어요")
   @State private var tasks = MyActivityTasksStore()
   /// 오늘 걸친 내 시간표 칸(없으면 오늘 카드와 "오늘 시간표" 단추가 없다). 앱에 하나이고 잠금 화면의 진행 중 표시와 함께 쓴다
@@ -210,7 +212,11 @@ struct HomeView: View {
         Section {
           HomeSectionHeader(title: "지원 중", sub: "발표가 가까운 순")
           ForEach(applying) { item in
-            activityLink(item) { MyActivityRow(item: item) }
+            MyActivityLinkRow(
+              item: item, answers: answers, onAnswered: { mine.replace($0) },
+              onFailure: { toast = $0 }
+            )
+            .listRowInsets(.dearbyRow)
           }
         }
       }
@@ -218,9 +224,11 @@ struct HomeView: View {
         Section {
           HomeSectionHeader(title: "참가 중")
           ForEach(participating) { item in
-            activityLink(item) {
-              MyActivityRow(item: item, tasks: tasks.tasks[item.activityId])
-            }
+            MyActivityLinkRow(
+              item: item, tasks: tasks.tasks[item.activityId], answers: answers,
+              onAnswered: { mine.replace($0) }, onFailure: { toast = $0 }
+            )
+            .listRowInsets(.dearbyRow)
           }
         }
       }
@@ -240,14 +248,6 @@ struct HomeView: View {
         }
       }
     }
-  }
-
-  /// 행을 누르면 활동 상세로(기본 push). 줄의 기본 강조와 오른쪽 꺾쇠(누를 수 있음 신호, 계약 02)를 그대로 쓴다
-  private func activityLink<Row: View>(_ item: MyActivity, @ViewBuilder row: () -> Row)
-    -> some View
-  {
-    NavigationLink(value: ActivityDestination(item.activity)) { row() }
-      .listRowInsets(.dearbyRow)
   }
 
   /// 참가 중 카드(다섯 장까지)의 과제 줄을 받는다. 실패해도 카드는 다음 일정 줄로 그려진다

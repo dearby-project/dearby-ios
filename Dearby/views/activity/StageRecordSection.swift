@@ -16,7 +16,7 @@ struct StageRecordSection: View {
   let record: (_ scheduleID: String, _ optionID: String?) -> Void
 
   var body: some View {
-    Section {
+    DearbyListCard(title: title) {
       ForEach(schedules) { schedule in
         row(schedule)
       }
@@ -24,14 +24,7 @@ struct StageRecordSection: View {
         .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))
         .listRowSeparator(.hidden)
-    } header: {
-      Text(title)
-        .dearbyText(.headline)
-        .foregroundStyle(Color(.textPrimary))
-        .textCase(nil)
-        .accessibilityAddTraits(.isHeader)
     }
-    .listRowInsets(.dearbyRow)
   }
 
   private func row(_ schedule: MyActivitySchedule) -> some View {
@@ -87,7 +80,7 @@ struct CompletionSection: View {
   let set: (Bool) -> Void
 
   var body: some View {
-    Section {
+    DearbyListCard(title: "수료") {
       if let completion {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
           Label {
@@ -119,13 +112,6 @@ struct CompletionSection: View {
             .disabled(isBusy)
         }
       }
-    } header: {
-      Text("수료")
-        .dearbyText(.headline)
-        .foregroundStyle(Color(.textPrimary))
-        .textCase(nil)
-        .accessibilityAddTraits(.isHeader)
     }
-    .listRowInsets(.dearbyRow)
   }
 }

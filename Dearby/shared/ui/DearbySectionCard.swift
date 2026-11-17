@@ -1,18 +1,33 @@
 import SwiftUI
 
-/// 화면 안 묶음 하나를 담는 카드(시안 `.sect`): 흰 면 + 부드러운 그림자, 모서리 16, 안쪽 위아래 18 · 좌우 20, 제목 15/600.
-/// 프로그램 · 조직 화면의 모집 중 · 프로그램 · 하위 조직 같은 묶음이 쓴다. `ScrollView` 안에 놓고 묶음 사이는 28이다
-struct DearbySectionCard<Content: View>: View {
+/// 화면 안 묶음 하나를 담는 카드(시안 `.sect`): 흰 면 + 부드러운 그림자, 모서리 16, 안쪽 위아래 18 · 좌우 20, 제목 15/600(오른쪽 끝에 단추 자리).
+/// 프로그램 · 조직 화면의 모집 중 · 프로그램 · 하위 조직 같은 묶음이 쓴다. `ScrollView` 안에 놓고 묶음 사이는 28이다.
+/// `List` 화면(활동 상세)에서는 `DearbyListCard`가 이것을 한 줄로 놓는다
+struct DearbySectionCard<Trailing: View, Content: View>: View {
   var title: String?
+  @ViewBuilder let trailing: Trailing
   @ViewBuilder let content: Content
+
+  init(
+    title: String? = nil, @ViewBuilder trailing: () -> Trailing,
+    @ViewBuilder content: () -> Content
+  ) {
+    self.title = title
+    self.trailing = trailing()
+    self.content = content()
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       if let title {
-        Text(title)
-          .dearbyText(.innerTitle)
-          .foregroundStyle(Color(.textPrimary))
-          .accessibilityAddTraits(.isHeader)
+        HStack(alignment: .firstTextBaseline) {
+          Text(title)
+            .dearbyText(.innerTitle)
+            .foregroundStyle(Color(.textPrimary))
+            .accessibilityAddTraits(.isHeader)
+          Spacer(minLength: 8)
+          trailing
+        }
       }
       content
     }
@@ -20,6 +35,32 @@ struct DearbySectionCard<Content: View>: View {
     .padding(.vertical, 18)
     .frame(maxWidth: .infinity, alignment: .leading)
     .dearbyCardSurface(cornerRadius: DearbyRadius.section)
+  }
+}
+
+extension DearbySectionCard where Trailing == EmptyView {
+  init(title: String? = nil, @ViewBuilder content: () -> Content) {
+    self.init(title: title, trailing: { EmptyView() }, content: content)
+  }
+}
+
+/// `List` 안에서 한 줄(행)로 놓이는 카드 묶음: 예전 `Section { 줄들 } header: { 제목 }` 자리에 쓴다. 줄 구분선은 숨기고 줄 안의 내용은 카드 안에 세로로 쌓인다
+struct DearbyListCard<Trailing: View, Content: View>: View {
+  let title: String
+  @ViewBuilder let trailing: Trailing
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    DearbySectionCard(title: title, trailing: { trailing }, content: { content })
+      .padding(.vertical, 6)
+      .listRowInsets(.dearbyRow)
+      .listRowSeparator(.hidden)
+  }
+}
+
+extension DearbyListCard where Trailing == EmptyView {
+  init(title: String, @ViewBuilder content: () -> Content) {
+    self.init(title: title, trailing: { EmptyView() }, content: content)
   }
 }
 

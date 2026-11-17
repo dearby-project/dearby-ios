@@ -9,6 +9,8 @@ struct MyActivityHistoryView: View {
   @Environment(SessionStore.self) private var session
   @State private var store = MyActivitiesStore(query: .history)
   @State private var model = MyActivityHistoryModel()
+  @State private var answers = StageAnswerModel()
+  @State private var toast: ToastMessage?
 
   var body: some View {
     let today = CalendarDay.today()
@@ -26,9 +28,10 @@ struct MyActivityHistoryView: View {
               Section {
                 MyActivityDayHeader(day: group.day, today: today).id(group.id)
                 ForEach(group.items) { item in
-                  NavigationLink(value: ActivityDestination(item.activity)) {
-                    MyActivityRow(item: item)
-                  }
+                  MyActivityLinkRow(
+                    item: item, answers: answers, onAnswered: { store.replace($0) },
+                    onFailure: { toast = $0 }
+                  )
                   .listRowInsets(.dearbyRow)
                   .onAppear { model.rowAppeared(in: group.id) }
                   .onDisappear { model.rowDisappeared(in: group.id) }
@@ -80,6 +83,7 @@ struct MyActivityHistoryView: View {
     }
     .background(Color(.screenBackground))
     .dearbyLeadingTitle("내 활동")
+    .dearbyToast($toast)
     .toolbarVisibility(.hidden, for: .tabBar)
     // 캘린더 구독(계약 "캘린더로 내보내기"): 담은 활동이 캘린더 앱에 들어가는 주소. 시안 `fab`처럼 오른쪽 아래에 떠 있는 청록 알약이다
     .overlay(alignment: .bottomTrailing) {

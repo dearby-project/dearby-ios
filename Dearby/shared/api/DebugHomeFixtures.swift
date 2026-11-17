@@ -13,12 +13,13 @@
     static var homeMyActivities: String {
       let items = [
         item(
-          "02", status: "SELECTING", selection: "REMAINING", currentStage: "h-announce",
+          "02", status: "SELECTING", selection: "REMAINING",
+          currentStage: DebugFixtures.value("STAGEQ") == nil ? "h-announce" : "h-doc",
           recruiting: false, place: "온라인",
           next:
             #"{"type": "SCHEDULE", "scheduleId": "h-announce", "at": {"date": "2026-11-20", "time": null}}"#,
           schedules: [
-            schedule("h-doc", "서류 심사", "2026-11-07"),
+            schedule("h-doc", "서류 심사", "2026-11-07", asks: DebugFixtures.value("STAGEQ") != nil),
             schedule("h-announce", "코딩테스트 발표", "2026-11-20"),
             schedule("h-interview", "면접", "2026-11-28"),
           ]),
@@ -44,9 +45,16 @@
     }
 
     private static func schedule(
-      _ id: String, _ title: String, _ date: String, phase: String = "SELECTION"
+      _ id: String, _ title: String, _ date: String, phase: String = "SELECTION",
+      asks: Bool = false
     ) -> String {
-      #"{"id": "\#(id)", "phase": "\#(phase)", "title": "\#(title)", "from": {"date": "\#(date)", "time": null}, "to": null, "dateLabel": null, "statusOptions": [], "record": null}"#
+      // `DEARBY_FIXTURE_STAGEQ=1`: 서류 단계가 지금 단계이고 발표가 지나 선발 결과 묻기가 뜬다(합격 · 불합격 선택지)
+      let options =
+        asks
+        ? #"[{"id": "o-pass", "kind": "PASSED", "label": "합격"}, {"id": "o-fail", "kind": "FAILED", "label": "불합격"}]"#
+        : "[]"
+      return
+        #"{"id": "\#(id)", "phase": "\#(phase)", "title": "\#(title)", "from": {"date": "\#(date)", "time": null}, "to": null, "dateLabel": null, "statusOptions": \#(options), "record": null}"#
     }
 
     private static func item(
