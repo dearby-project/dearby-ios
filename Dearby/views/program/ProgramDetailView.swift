@@ -75,53 +75,37 @@ struct ProgramDetailView: View {
 
   private var list: some View {
     let today = CalendarDay.today()
-    return List {
-      Group {
+    return ScrollView {
+      // 묶음은 카드이고 사이는 28(시안 `.sect`)이다
+      LazyVStack(alignment: .leading, spacing: DearbyMetrics.sectionSpacing) {
         if let program {
-          Section {
-            ProgramHeadView(program: program, follow: follow, toast: $toast) {
-              organization = PushedOrganization(destination: OrganizationDestination($0))
-            }
-            .listRowInsets(.dearbyRow)
-            .listRowSeparator(.hidden)
+          ProgramHeadView(program: program, follow: follow, toast: $toast) {
+            organization = PushedOrganization(destination: OrganizationDestination($0))
           }
         }
         if !detail.isNotFound {
           switch detail.status {
           case .loading where summary == nil:
-            loadingRow
+            ProgressView()
+              .frame(maxWidth: .infinity)
+              .accessibilityLabel("불러오는 중")
           default:
             EmptyView()
           }
           activitySections(today: today)
-          RelatingActivitiesSection(title: "이 시리즈와 관련된 활동", items: relating.items)
+          RelatingActivitiesCard(title: "이 시리즈와 관련된 활동", items: relating.items)
           if let url = URL.web(program?.websiteUrl) {
-            Section {
-              DearbyLinkRow(title: "공식 사이트", url: url)
-            }
-            .listRowInsets(.dearbyRow)
+            DearbySectionCard { DearbyLinkRow(title: "공식 사이트", url: url) }
           }
         }
       }
-      // 줄의 면도 화면 바탕색이다(시스템 기본은 다크에서 순검정이라 바탕과 어긋난다)
-      .dearbyRowSurface()
+      .padding(.horizontal, DearbyMetrics.screenHorizontal)
+      .padding(.bottom, 24)
     }
-    .listStyle(.plain)
-    .scrollContentBackground(.hidden)
     .navigationDestination(item: $organization) {
       OrganizationDetailView(destination: $0.destination)
     }
     .refreshable { await load() }
-  }
-
-  private var loadingRow: some View {
-    Section {
-      ProgressView()
-        .frame(maxWidth: .infinity)
-        .listRowSeparator(.hidden)
-        .accessibilityLabel("불러오는 중")
-    }
-    .listRowInsets(.dearbyRow)
   }
 
   // MARK: 활동
@@ -130,13 +114,13 @@ struct ProgramDetailView: View {
   private func activitySections(today: CalendarDay) -> some View {
     switch activities.status {
     case .idle, .loading:
-      Section {
+      DearbySectionCard {
         ForEach(0..<3, id: \.self) { index in
-          ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
+          ActivityRowPlaceholder(announcesLoading: index == 0)
         }
       }
     case .failed:
-      Section {
+      DearbySectionCard {
         DearbyFailureRow(message: activities.failureMessage ?? "") {
           Task { await activities.refresh(using: session) }
         }
@@ -157,29 +141,28 @@ struct ProgramDetailView: View {
     }
   }
 
-  /// 묶음 하나: 큰 제목 + 날짜 소제목마다 한 섹션. 비었으면 그리지 않는다
+  /// 묶음 하나: 카드 제목 + 날짜 소제목마다 행들. 비었으면 그리지 않는다
   @ViewBuilder
   private func group(
     _ title: String, _ days: [ActivityLabels.DayGroup], _ style: ActivityRow.Style,
     _ lastID: String?, _ today: CalendarDay
   ) -> some View {
     if !days.isEmpty {
-      DearbySectionTitleRow(title: title)
-      ForEach(days) { group in
-        Section {
-          ForEach(group.items) { activity in
+      DearbySectionCard(title: title) {
+        ForEach(days) { group in
+          if let day = group.day { DearbyDayHeader(day: day, today: today).padding(.top, 6) }
+          ForEach(Array(group.items.enumerated()), id: \.element.id) { index, activity in
+            if index > 0 { DearbyCardRowDivider() }
             NavigationLink(value: ActivityDestination(activity)) {
               ActivityRow(activity: activity, style: style)
             }
-            .listRowInsets(.dearbyRow)
+            .dearbyCardRowLink()
             .onAppear {
               if activity.id == lastID {
                 Task { await activities.loadMore(using: session) }
               }
             }
           }
-        } header: {
-          if let day = group.day { DearbyDayHeader(day: day, today: today) }
         }
       }
     }

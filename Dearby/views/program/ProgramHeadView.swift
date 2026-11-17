@@ -26,6 +26,7 @@ struct ProgramHeadView: View {
         .padding(.top, 6)
       if let kind = ProgramKind.label(for: program.kind) {
         Label(kind, systemImage: ProgramKind.symbol(for: program.kind))
+          .labelStyle(.dearbyInline)
           .dearbyText(.body)
           .foregroundStyle(Color(.textSecondary))
           .padding(.top, 6)
