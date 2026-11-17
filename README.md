@@ -165,8 +165,8 @@ Dearby/
 
 ## 탭과 내비게이션
 
-* 루트는 `TabView`(홈 · 발견 · QR · 연락처 · 내 프로필, 계약 02 "QR 교환" 2026-11-17)이고 `tabBarMinimizeBehavior(.onScrollDown)`로 루트에서 아래로 스크롤하면 탭 막대가 줄어듭니다(시안 ①-s). 탭마다 자기 `NavigationStack`을 가집니다.
-* 탭 막대는 탭 루트에서만 보입니다. 상세·안쪽 화면은 그 화면에서 `.toolbarVisibility(.hidden, for: .tabBar)`로 숨기고, 맞춤 대기열처럼 전체 화면 모달은 `fullScreenCover`로 띄웁니다.
+* 루트는 `TabView`(홈 · 발견 · QR · 연락처 · 내 프로필, 계약 02 "QR 교환" 2026-11-17)이고 시스템 탭 막대(떠 있는 유리)는 숨기고 평평한 `DearbyTabBar`를 탭 루트 화면 아래에 둡니다([평평한 면](#평평한-면)). 탭마다 자기 `NavigationStack`을 가집니다.
+* 탭 막대는 탭 루트에서만 보입니다: `DearbyTabBar`가 각 탭 루트 화면(`dearbyTabBarInset()`)의 아래 `safeAreaInset`이라 안쪽 화면을 push하면 루트와 함께 가려집니다. 시스템 탭 막대는 그 루트에서 `.toolbarVisibility(.hidden, for: .tabBar)`로 숨깁니다(`TabView`에 붙인 것으로는 안 숨겨짐). 맞춤 대기열처럼 전체 화면 모달은 `fullScreenCover`로 띄웁니다.
 * 전환 애니메이션은 모두 0.3초 안으로 합니다(사용자 지시 2026-11-10. 시스템 기본 전환은 그대로 둡니다).
 * 글꼴은 Pretendard입니다(사용자 지시 2026-11-16). 루트(`RootView`)에 기본 글꼴 `bodyLarge`를 걸어 글꼴을 따로 주지 않은 글(툴바 버튼, 목록 줄, 시트 안)도 Pretendard로 그리고, SwiftUI 글꼴이 닿지 않는 분할 전환과 탭 막대 라벨은 `DearbySystemFonts`가 UIKit appearance로 바꿉니다(크기는 시스템 값 그대로). `List`의 `Section("제목")`은 시스템 글꼴이라 새 화면은 `DearbyListCaption`을 머리글로 씁니다. 시스템 알림창 · 확인 대화상자 · 길게 눌러 나오는 메뉴 · 상태 표시줄 · 앱 아이콘 배지 · Apple 로그인 버튼은 시스템이 그려 바꿀 수 없습니다.
   * 글꼴 점검(2026-11-17, 글꼴을 눈에 띄는 다른 글꼴로 바꿔 모든 화면을 캡처하고 안 바뀐 글자를 찾음): 툴바의 글자 버튼(`취소` · `완료` · `나중에` · `내 명함`)은 `.font`를 받지 않고 시스템 글꼴로 그려져 `DearbyToolbarLabel`(글자 둘레에 여백이 있는 뷰)로 그립니다. `ContentUnavailableView`(비었을 때 · 실패 안내)는 환경 글꼴을 받지 않아 앱 모듈 안의 같은 이름 · 같은 사용법의 `shared/ui/DearbyContentUnavailable.swift`가 대신합니다(모듈 안의 타입이 SwiftUI의 것보다 먼저 잡힘). 가운데 제목(`navigationTitle`)과 검색 막대는 `DearbySystemFonts`가 UIKit 모양(`UINavigationBar` · `UISearchTextField`)으로 바꿉니다. 분할 전환(`Picker(.segmented)`)과 탭 막대 라벨은 이미 바뀌어 있었습니다. 위젯 · 라이브 액티비티는 `WidgetStyle`이 Pretendard로 그립니다. 글꼴 파일은 400 · 600 · 700 세 굵기만 넣었습니다(500 없음).
@@ -258,7 +258,7 @@ Dearby/
 * QR로 들어가는 길: QR 탭, 앱 아이콘 길게 누르기의 `QR 교환`. 바로가기는 따로 화면을 띄우지 않고 QR 탭의 첫 화면 · `내 QR`로 보냅니다(`openQRExchange`): 한 사람의 살아 있는 코드는 하나라서 QR 화면을 두 곳에 두지 않았습니다.
 * 프로필 수정의 `기본` 묶음에 실명 칸(`realName`, 본인만 보는 선택 칸)이 있고 `이름`은 `닉네임`으로 적습니다.
 * 아직 없는 것: 받은 명함 찾기(이름 · 소속 · 활동 이름)와 활동별 묶어 보기, 건넨 명함 목록(상대마다 바꾸기 · 거두기. QR이 찍힌 직후의 거두기만 있음), 오늘 진행 중인 활동을 만난 곳으로 먼저 골라 두기, 받은 명함의 활동 기록 줄에서 활동 상세로 가기, 교환 알림(`CARD_EXCHANGED`) 받기, 연락처 앱으로 내보내기(출시 뒤), 홈 빠른 단추의 `오늘 시간표`.
-* QR 면과 만난 곳 줄은 선 묶음이 아니라 카드 면입니다(흰 면 + 옅은 그림자 + 0.5pt 선, 웹 `shadow-control`). 명함 목록 · 고르기 시트는 설정 화면과 같은 `DearbyGroup`(1pt 옅은 선)을 그대로 씁니다.
+* QR 면과 만난 곳 줄은 선 묶음이 아니라 카드 면입니다(흰 면 + 1pt 구분선 테두리, 그림자 없음). 명함 목록 · 고르기 시트는 설정 화면과 같은 `DearbyGroup`(1pt 옅은 선)을 그대로 씁니다.
 * 시안의 문구 끝 마침표(`…교환돼요.`)는 뗐습니다(이 앱의 다른 안내 글에 마침표가 없습니다).
 * **가짜 상태로 화면 보기(Debug 전용)**: 실행할 때 환경 변수 `DEARBY_FIXTURES=1`을 주면 세션이 토큰 없는 가짜 사용자가 되고(로그인한 사용자용 요청이 서버로 나가지 않습니다) 프로필 · 명함 · 받은 명함 저장소가 `shared/api/DebugFixtures.swift`의 JSON을 서버 응답과 같은 해석기로 읽어 씁니다. `DEARBY_FIXTURE_TAB=cards`(처음 탭), `DEARBY_FIXTURE_TEXT=large`(기기 설정을 바꾸지 않고 접근성 아주 큰 글씨로 그림), `DEARBY_FIXTURE_MODE=scan`(찍기), `DEARBY_FIXTURE_QR=redeemed|failed|preparing`(내 QR 상태), `DEARBY_FIXTURE_RECEIVED=empty`, `DEARBY_FIXTURE_SCREEN=received|receivedBare|receivedLong|myCards|editCard|newCard|profileEdit|cardPicker|activityPicker|memo|confirm|confirmFailed`(안쪽 화면 하나를 바로 띄움, `app/DebugScreens.swift`)을 함께 줄 수 있습니다. 시뮬레이터에서는 `SIMCTL_CHILD_DEARBY_FIXTURES=1 xcrun simctl launch <기기> io.wid.dearby`처럼 줍니다. 이 코드는 모두 `#if DEBUG` 안이라 Release에는 들어가지 않습니다.
 * 화면은 시뮬레이터(iPhone 17)에서 위 가짜 상태로 라이트 · 다크 · 큰 글씨(접근성 아주 크게)를 캡처해 확인했습니다(사용자가 이 작업에 한해 시뮬레이터 확인을 허용). 실제 서버 응답, 코드 발급과 갱신, 카메라 읽기 · 밝기 · 앱 아이콘 바로가기는 확인하지 못했고 실기기에서 확인해야 합니다.
@@ -450,9 +450,6 @@ Dearby/
 | `Amber` | `#9A5B00` | `#F0B44C` | amber, 호박(선발 중 같은 상태) |
 | `Danger` | `#D93025` | `#FF6B5F` | destructive, 탈락 · 오류 |
 | `LogoTile` | `#FFFFFF` | `#FFFFFF` | 로고 상자(아래 설명) |
-| `CardShadow` | 검정 계열 8% | 투명 | shadow-control, 카드 · 컨트롤 그림자(0 2 14) |
-| `CardBorder` | 검정 3% | 흰색 6% | shadow-control의 0.5pt 테두리 |
-| `PrimaryShadow` | 청록 25% | 투명 | shadow-primary, 청록 채움 버튼 아래 그림자(0 4 16) |
 | `ToastBackground` | 검정 85% | `#0F1112` | toast, 토스트 캡슐 |
 | `ToastBorder` | 투명 | 흰색 15% | 다크 토스트의 1pt 테두리 |
 
@@ -461,7 +458,7 @@ Dearby/
 * `LogoTile`만 웹과 다릅니다: 웹 Thumbnail의 안쪽 상자는 다크에서 바탕색이지만, 받는 로고 그림에 흰 바탕이 들어 있는 것이 많아 다크에서 어두운 상자 안에 흰 네모가 떠 보입니다(시뮬레이터에서 확인, 2026-11-16). 그래서 두 모드 모두 흰 상자입니다.
 * `TextSecondary` 라이트 `#6E6E73`은 흰 바탕 대비 약 5.1:1입니다(시안 `#86868B`는 3.6:1이라 2026-11-13에 바꿨고 웹도 같은 값입니다).
 * asset 이름을 웹 토큰 이름(`background` · `foreground` · `border` · `destructive`)과 다르게 한 까닭: Xcode가 만드는 `Color(.label)` 같은 심볼이 `UIColor.label`·`UIColor.red`와 겹쳐 컴파일러가 고르지 못하고, `background`는 SwiftUI의 `ShapeStyle.background`와 겹쳐 `.fill(.background)` 같은 곳에서 엉뚱하게 풀립니다. Android·웹과 대응할 때는 위 표의 웹 토큰 열을 기준으로 합니다.
-* 그림자 대신 테두리: `dearbyCardSurface()`(`shared/ui/DearbySurface.swift`)가 `CardShadow`와 `CardBorder`를 함께 쓰고, 다크에서는 그림자 색이 투명이라 0.5pt 테두리만 남습니다. 모드를 코드에서 나누지 않습니다(맞춤 대기열 카드의 그러데이션만 `colorScheme`으로 나눕니다: 라이트 `#E3F3F2` → `#F4F8F8`, 다크는 카드 면).
+* 그림자 없이 테두리: `dearbyCardSurface()`(`shared/ui/DearbySurface.swift`)가 `Card` 면에 1pt `Divider` 테두리를 둡니다(2026-11-17 결정). 모드를 코드에서 나누지 않습니다(맞춤 대기열 카드의 그러데이션만 `colorScheme`으로 나눕니다: 라이트 `#E3F3F2` → `#F4F8F8`, 다크는 카드 면).
 * 스위치는 시스템 `Toggle` 그대로입니다(켬 초록은 웹 success `#34C759`와 같은 iOS 기본값).
 
 ## 모서리와 부품
@@ -475,7 +472,7 @@ Dearby/
 | `DearbyRadius.cta` 14 | 웹 Button `lg` | 높이 52 고정 CTA와 그 옆 정사각 버튼 |
 | `DearbyRadius.section` 16 | lg | 섹션 카드, 96 이상 썸네일 |
 | `DearbyRadius.card` 20 | xl | 커버 · 배너 · 카드 |
-| `.buttonStyle(.dearby(kind, size:, fillsWidth:))` | `primary` 청록 채움 + 흰 글자(라이트만 청록 그림자) · `mint` 민트 + `MintForeground` · `outline` 바탕 + 글자색 + 카드 그림자. `large` 52/14/17 · `regular` 44/12/15 · `small` 32 캡슐/13 | 고정 CTA(`DearbyBottomCTAButton`), 빈 상태 · 실패의 다시 불러오기, 대기열 행동 줄, 실패 줄의 다시 시도 |
+| `.buttonStyle(.dearby(kind, size:, fillsWidth:))` | `primary` 청록 채움 + 흰 글자 · `mint` 민트 + `MintForeground` · `outline` 바탕 + 글자색 + 1pt 구분선 테두리. `large` 52/14/17 · `regular` 44/12/15 · `small` 32 캡슐/13 | 고정 CTA(`DearbyBottomCTAButton`), 빈 상태 · 실패의 다시 불러오기, 대기열 행동 줄, 실패 줄의 다시 시도 |
 | `DearbyBadge(text, kind:)` | 높이 24 캡슐, 12/700. `primary` 청록 채움 · `mint` 민트 · `muted` 바탕 + 1pt 선 + 보조 글자 | 남은 시간(`primary`), 모집 상태 · `직접 입력`(`muted`), `모집 중 n` · `출시`(`mint`) |
 | `DearbyGroup` · `DearbyGroupSection` | 바탕색 면 + 1pt 선 + 모서리 12, 줄 사이 0.5pt 선, 줄 제목 17 · 값 15 | 설정 · 계정 · 권한 · 화면 모드 · 직업 화면 |
 | `DearbyEmptyLine` | 56 민트 원 + 26 아이콘 + 17/600 글 | 목록 안의 빈 묶음 |
@@ -782,3 +779,12 @@ LINE · WhatsApp이 요구하는 MIT 고지는 `Dearby/shared/assets/BootstrapIc
 * 참가 중(참여 중 · 대기 중 가운데 오늘 카드에 나오지 않은 것, 다음 일정이 가까운 순, 다섯 장까지): 배지 `D-4 · 과제`(아직 내지 않은 과제의 마감과 다음 일정 가운데 가까운 쪽), 정보 줄 `과제 3주차 4개 중 1개를 냈어요`(지금 챕터의 과제를 셈, 과제가 없으면 이 줄 없음) · `다음 일정 11월 21일 (토) 14:00`, 글 열 아래에 진행 막대(지원 · 선발 · 활동 일정 가운데 보이는 4칸, `MyActivityTrack`).
 * 맞춤 대기열 카드: 로그아웃이면 홈에 로그인 안내(`나에게 맞는 활동을 골라 드려요` + `로그인`)로 있고, 로그인했으면 오늘 · 지원 중 · 참가 중이 모두 비었을 때만 있습니다.
 * 가짜 상태: `DEARBY_FIXTURES=1 DEARBY_FIXTURE_MINE=home`이면 선발 3단계 · 승인 대기 · 과제가 있는 참가 중 · 다음 일정만 있는 참가 중 카드가 나옵니다(`shared/api/DebugHomeFixtures.swift`). `DEARBY_FIXTURE_TODAY=none`이면 오늘 카드가 없습니다.
+
+## 평평한 면
+
+2026-11-17 결정: 모양은 iOS 기본(Liquid Glass 등) 대신 Dearby 디자인 하나로, 그림자 · 유리 효과 없이 평평한 면 + 얇은 테두리입니다. 전환 · 애니메이션은 기본 부품 것을 살립니다.
+
+* `.shadow` · `.glassEffect` · `Material`은 앱 코드에 없습니다(`grep -rn "\.shadow(\|glassEffect\|Material" Dearby`로 확인). 카드(`dearbyCardSurface`) · 조작 면(`dearbyControlSurface`) · 버튼(`DearbyButtonStyle`) · QR 면은 1pt `Divider` 테두리, 맞춤 대기열의 둥근 단추는 카드 면 + 같은 테두리, 대기열 카드 위 칩은 불투명한 짙은 면(`Color(white: 0.18)`)입니다. 쓰지 않게 된 색 asset(`CardShadow` · `CardBorder` · `PrimaryShadow` · `ControlHighlight`)은 지웠습니다.
+* 탭 막대는 시스템 것을 숨기고 `DearbyTabBar`(카드 면 + 위 1pt 선, 고른 탭 청록)로 그립니다. 툴바 항목은 `.sharedBackgroundVisibility(.hidden)`로 유리 바탕을 뺐습니다(글자 · 아이콘만 남음). 스크롤 가장자리는 `.hard`입니다.
+* 전환은 `NavigationStack` push · pop, `.sheet` · `.presentationDetents`, `List` · `ForEach` 넣고 빼기의 기본 애니메이션, `.navigationTransition(.zoom)`을 그대로 씁니다. 직접 만든 애니메이션은 모두 0.3초 안입니다(대기열 진입 카드 쌓임 0.3초, 대기열 넘김 0.25초, 펼침 0.25초). 동작 줄이기면 대기열은 움직임 없이 바꿉니다.
+* 시스템이 강제해 바꾸지 못한 곳: 뒤로 가기 단추(유리 원, 숨기고 직접 그리려면 모든 push 화면에 숨김 + 단추가 필요), 시트의 모서리 · 끌기 막대(`.sheet` 기본 모양), `alert` · `confirmationDialog` · 길게 눌러 나오는 메뉴와 `Menu`(시스템 유리 면), 탭 막대 숨김 뒤 홈 표시줄 · 상태 표시줄, 검색 막대의 둥근 회색 면(`searchable`), 켜짐 스위치(`Toggle`), 스크롤 맨 위 막대 가장자리의 시스템 효과. `UIDesignRequiresCompatibility`는 iOS 27 시뮬레이터에서 듣지 않아 넣지 않았습니다.

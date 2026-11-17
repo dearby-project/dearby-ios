@@ -57,6 +57,7 @@ struct ContactsView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(Color(.screenBackground))
       .dearbyLeadingTitle("연락처")
+      .dearbyTabBarInset()
       .dearbyToast($toast)
       .dearbyCardDestinations(exchanged: exchanged)
     }

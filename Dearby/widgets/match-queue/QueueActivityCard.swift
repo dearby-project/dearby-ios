@@ -75,7 +75,7 @@ struct QueueActivityCard: View {
               .font(.system(size: 16, weight: .semibold))
               .foregroundStyle(.white)
               .frame(width: 36, height: 36)
-              .glassEffect(.regular, in: .circle)
+              .scrimChip(in: .circle)
           }
           .accessibilityLabel("자세히")
         }
@@ -94,7 +94,10 @@ struct QueueActivityCard: View {
           ], startPoint: .top, endPoint: .bottom))
     }
     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-    .shadow(color: Color(.cardShadow), radius: 10, y: 4)
+    .overlay {
+      RoundedRectangle(cornerRadius: 20, style: .continuous)
+        .strokeBorder(Color(.divider), lineWidth: 1)
+    }
     .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     .onTapGesture(count: 2, perform: onLike)
     .onTapGesture(perform: onOpen)
@@ -139,7 +142,14 @@ struct QueueActivityCard: View {
     .foregroundStyle(.white)
     .padding(.horizontal, 11)
     .frame(height: 30)
-    .glassEffect(.regular, in: .capsule)
+    .scrimChip(in: .capsule)
     .lineLimit(1)
+  }
+}
+
+extension View {
+  /// 커버 위 칩 · 단추 면: 유리 대신 불투명한 짙은 면(그림자 · 반투명 없음)
+  fileprivate func scrimChip(in shape: some InsettableShape) -> some View {
+    background(Color(white: 0.18), in: shape)
   }
 }

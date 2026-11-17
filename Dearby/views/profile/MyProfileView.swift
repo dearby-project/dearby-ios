@@ -34,6 +34,7 @@ struct MyProfileView: View {
         }
       }
       .dearbyLeadingTitle("내 프로필")
+      .dearbyTabBarInset()
       .dearbyToast($toast)
       // 활동 탭의 행이 활동 상세로 가고, 거기서 프로그램 · 조직 화면으로 이어진다
       .dearbyDetailDestinations()
@@ -49,6 +50,7 @@ struct MyProfileView: View {
                 DearbyToolbarLabel("수정")
               }
             }
+            .sharedBackgroundVisibility(.hidden)
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
           }
           ToolbarItem(placement: .topBarTrailing) {
@@ -59,6 +61,7 @@ struct MyProfileView: View {
             }
             .accessibilityLabel("설정")
           }
+          .sharedBackgroundVisibility(.hidden)
         }
       }
       // 로그아웃하면 `load`가 목록을 비운다. 상세에서 돌아올 때도 다시 불러오지만 보이던 목록은 그대로 둔다

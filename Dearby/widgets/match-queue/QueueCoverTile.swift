@@ -55,7 +55,6 @@ struct QueueCoverTile: View {
             }
           }
         }
-        .shadow(color: .black.opacity(0.18), radius: logoSize * 0.12, y: logoSize * 0.08)
     }
     .accessibilityHidden(true)
   }

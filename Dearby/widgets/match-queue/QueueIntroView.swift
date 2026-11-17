@@ -51,7 +51,10 @@ struct QueueIntroView: View {
     return QueueCoverTile(program: item.program, logoSize: 64)
       .frame(width: 220, height: 260)
       .clipShape(RoundedRectangle(cornerRadius: DearbyRadius.card, style: .continuous))
-      .shadow(color: .black.opacity(0.16), radius: 14, y: 10)
+      .overlay {
+        RoundedRectangle(cornerRadius: DearbyRadius.card, style: .continuous)
+          .strokeBorder(Color(.divider), lineWidth: 1)
+      }
       .scaleEffect(1 - Double(n) * 0.045)
       .rotationEffect(.degrees(Self.rotations[n % Self.rotations.count]))
       .offset(y: shown ? Double(n) * -14 : 400)

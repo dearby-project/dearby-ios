@@ -99,6 +99,7 @@ struct ClubRequestSheet: View {
               DearbyToolbarLabel("취소")
             }
           }
+          .sharedBackgroundVisibility(.hidden)
         }
       }
     }

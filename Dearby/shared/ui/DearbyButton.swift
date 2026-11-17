@@ -5,11 +5,11 @@ import SwiftUI
 /// 면을 직접 칠해 시스템 버튼 강조를 쓸 수 없어서 눌린 동안은 흐리게 한다(로그인 버튼과 같다). 꺼진 버튼은 50%
 struct DearbyButtonStyle: ButtonStyle {
   enum Kind {
-    /// 청록 채움 + 흰 글자. 라이트에서만 청록 그림자가 붙는다
+    /// 청록 채움 + 흰 글자
     case primary
     /// 민트 채움 + 민트 위 청록 글자(`MintForeground`)
     case mint
-    /// 조작 면(`Control`: 라이트 흰색, 다크 `#1F2325`) + 글자색. 라이트는 카드와 같은 그림자, 다크는 가는 테두리와 위쪽 밝은 선
+    /// 조작 면(`Control`: 라이트 흰색, 다크 `#1F2325`) + 글자색 + 1pt 구분선 테두리
     case outline
   }
 
@@ -37,18 +37,9 @@ struct DearbyButtonStyle: ButtonStyle {
       .minimumScaleFactor(0.8)
       .padding(.horizontal, horizontalPadding)
       .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: height)
-      .background {
-        // 그림자는 면에만 붙인다(글자에는 붙지 않게)
-        shape
-          .fill(fill)
-          .shadow(color: shadow.color, radius: shadow.radius, y: shadow.y)
-      }
+      .background(fill, in: shape)
       .overlay {
-        if kind != .primary { shape.strokeBorder(Color(.cardBorder), lineWidth: 0.5) }
-      }
-      // 다크에서 민트 · 조작 면 버튼의 위쪽에 밝은 선을 얹어 바탕과 카드 위에서 윤곽을 낸다(청록 채움은 그대로다)
-      .overlay {
-        if kind != .primary { Color.clear.dearbyTopHighlight(in: shape) }
+        if kind != .primary { shape.strokeBorder(Color(.divider), lineWidth: 1) }
       }
       .frame(minHeight: 44)
       .contentShape(.rect)
@@ -100,13 +91,6 @@ struct DearbyButtonStyle: ButtonStyle {
     case .primary: .white
     case .mint: Color(.mintForeground)
     case .outline: Color(.textPrimary)
-    }
-  }
-
-  private var shadow: (color: Color, radius: CGFloat, y: CGFloat) {
-    switch kind {
-    case .primary: (Color(.primaryShadow), 8, 4)
-    case .mint, .outline: (Color(.cardShadow), 7, 2)
     }
   }
 }

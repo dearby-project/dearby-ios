@@ -33,7 +33,7 @@ struct DearbyLogoTile: View {
     .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
     .overlay {
       RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        .strokeBorder(Color(.cardBorder), lineWidth: 0.5)
+        .strokeBorder(Color(.divider), lineWidth: 1)
     }
     .accessibilityHidden(true)
   }

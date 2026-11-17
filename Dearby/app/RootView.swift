@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 앱의 루트: 탭 다섯 개(홈 · 발견 · QR · 연락처 · 내 프로필). 탭 막대는 탭 루트에서만 보이고 상세·안쪽 화면·전체 화면 모달에서는 숨긴다(시안 ①-s).
-/// 루트에서 아래로 스크롤하면 탭 막대가 줄어들고 맨 위로 오면 원래대로 돌아온다.
+/// 탭 막대는 줄어들지 않고 늘 같은 모양이다(2026-11-17 결정: 시스템 유리 효과 대신 평평한 Dearby 면).
 /// 로그인 시트와 프로필 만들기 시트는 여기에 하나씩 있다. 로그인 직후 프로필이 없으면 로그인 시트가 닫힌 뒤 만들기 시트를 연다.
 /// 로그인이 필요한 일(탭 · 담기 등)을 로그아웃 상태에서 누르면 로그인한 채 시트가 다 닫힌 뒤(만들기 시트가 떴으면 그것까지) 그 일을 이어 한다.
 struct RootView: View {
@@ -34,7 +34,9 @@ struct RootView: View {
       Tab("연락처", systemImage: "person.2", value: .contacts) { ContactsView() }
       Tab("내 프로필", systemImage: "person.crop.circle", value: .profile) { MyProfileView() }
     }
-    .tabBarMinimizeBehavior(.onScrollDown)
+    // 시스템 탭 막대(떠 있는 유리)는 숨기고 평평한 `DearbyTabBar`를 탭 루트 화면 아래에 둔다
+    .toolbarVisibility(.hidden, for: .tabBar)
+    .environment(\.dearbyTabBar, AnyView(tabBar))
     // 글꼴을 따로 주지 않은 글(툴바 버튼, 목록 줄, 시트 안)도 Pretendard로 그린다. 시트는 이 환경을 이어받는다
     .font(.dearby(.bodyLarge))
     .preferredColorScheme(themeMode.colorScheme)
@@ -57,6 +59,7 @@ struct RootView: View {
                 DearbyToolbarLabel("닫기")
               }
             }
+            .sharedBackgroundVisibility(.hidden)
           }
       }
     }
@@ -139,6 +142,22 @@ struct RootView: View {
       await push.attach(session)
       await profile.load()
     }
+  }
+
+  private var tabBar: some View {
+    let tabs: [(AppTab, String, String, String)] = [
+      (.home, "홈", "house", "house.fill"),
+      (.discover, "발견", "magnifyingglass", "magnifyingglass"),
+      (.qr, "QR", "qrcode", "qrcode"),
+      (.contacts, "연락처", "person.2", "person.2.fill"),
+      (.profile, "내 프로필", "person.crop.circle", "person.crop.circle.fill"),
+    ]
+    return DearbyTabBar(
+      items: tabs.enumerated().map { index, tab in
+        DearbyTabBar.Item(
+          id: index, title: tab.1, systemImage: tab.2, selectedSystemImage: tab.3,
+          isSelected: router.selectedTab == tab.0, action: { select(tab.0) })
+      })
   }
 
   /// 로그인이 필요한 탭(QR · 연락처 · 내 프로필)을 로그아웃 상태에서 누르면 탭을 옮기지 않고 그 자리에서 로그인 시트를 올린다
@@ -333,6 +352,7 @@ private struct LinkedDetailSheet: View {
         ToolbarItem(placement: .cancellationAction) {
           Button(role: .close) { dismiss() }
         }
+        .sharedBackgroundVisibility(.hidden)
       }
     }
     .font(.dearby(.bodyLarge))

@@ -49,11 +49,11 @@ extension View {
 
 extension View {
   /// 스크롤 화면 아래에 떠 있는 고정 막대(시안 ③ "하단 CTA는 플로팅"): 띠 없이 내용만 뜨고, 본문이 그 뒤로 지나갈 때는
-  /// 아래 가장자리가 부드럽게 흐려진다(`safeAreaBar`라 스크롤 가장자리 효과가 막대 자리까지 닿는다). 본문 끝은 막대 위까지 올라온다.
+  /// 아래 가장자리에 단단한 경계가 생긴다(`safeAreaBar`라 스크롤 가장자리 효과가 막대 자리까지 닿는다). 본문 끝은 막대 위까지 올라온다.
   /// 내용은 지금 `DearbyBottomCTAButton` 하나이고 회차 참여 막대처럼 바꿔 넣는다. 있다가 없다가 하는 내용은 이 안에서 조건부로 둔다
   func dearbyFloatingBar(@ViewBuilder _ content: () -> some View) -> some View {
     safeAreaBar(edge: .bottom, content: content)
-      .scrollEdgeEffectStyle(.soft, for: .bottom)
+      .scrollEdgeEffectStyle(.hard, for: .bottom)
   }
 }
 
