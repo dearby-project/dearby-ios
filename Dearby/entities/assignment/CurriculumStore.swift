@@ -143,7 +143,8 @@ nonisolated enum AssignmentLabels {
   static func dday(_ assignment: ActivityAssignment, now: Date = .now) -> String? {
     countdownText(
       now: Int64(now.timeIntervalSince1970),
-      target: Int64(assignment.dueDate.timeIntervalSince1970))
+      target: Int64(assignment.dueDate.timeIntervalSince1970)
+    ).map { DayCount.badge($0, what: "마감") }
   }
 
   /// `12월 22일 (화) 23:30`

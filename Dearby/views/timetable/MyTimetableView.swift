@@ -128,7 +128,7 @@ struct MyTimetableView: View {
       )
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.dearbyPress)
     .accessibilityLabel(day.text(.full, today: .today()))
     .accessibilityValue(hasBlocks ? "일정 있음" : "")
     .accessibilityAddTraits(isSelected ? .isSelected : [])

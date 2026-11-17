@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 채움이 있는 버튼의 모양(웹 디자인 시스템 Button). 화면마다 `.borderedProminent`에 색을 따로 주지 않고 이것 하나를 쓴다:
 /// 청록 채움은 라이트 · 다크 모두 `TealFill`(#007F80) + 흰 글자다.
-/// 면을 직접 칠해 시스템 버튼 강조를 쓸 수 없어서 눌린 동안은 흐리게 한다(로그인 버튼과 같다). 꺼진 버튼은 50%
+/// 면을 직접 칠해 시스템 버튼 강조를 쓸 수 없어서 눌린 동안은 면을 한 단계 진하게 한다. 꺼진 버튼은 50%
 struct DearbyButtonStyle: ButtonStyle {
   enum Kind {
     /// 청록 채움 + 흰 글자
@@ -43,7 +43,13 @@ struct DearbyButtonStyle: ButtonStyle {
       }
       .frame(minHeight: 44)
       .contentShape(.rect)
-      .opacity(configuration.isPressed ? 0.6 : isEnabled ? 1 : 0.5)
+      // 눌린 동안 면을 한 단계 진하게(흐리게 하지 않는다). 꺼진 버튼은 50%
+      .overlay {
+        if configuration.isPressed {
+          shape.fill(Color.black.opacity(0.14)).allowsHitTesting(false)
+        }
+      }
+      .opacity(isEnabled ? 1 : 0.5)
   }
 
   private var textStyle: DearbyTextStyle {

@@ -48,7 +48,7 @@ struct QueueEntryCard: View {
       .padding(.vertical, 18)
       .background { surface }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.dearbyPress)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("오늘의 맞춤 대기열, \(subtitle)")
     .accessibilityAddTraits(.isButton)

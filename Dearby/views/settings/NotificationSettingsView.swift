@@ -53,7 +53,7 @@ struct NotificationSettingsView: View {
           } label: {
             SettingsRow(title: "알림 받기", systemImage: "bell.badge", showsChevron: true)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.dearbyPress)
           .accessibilityHint("이 기기에서 알림을 받을지 물어요")
         }
       case .denied:
@@ -85,7 +85,7 @@ struct NotificationSettingsView: View {
             }
             .accessibilityElement(children: .combine)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.dearbyPress)
           .accessibilityHint("시스템 설정을 엽니다")
         }
       default:

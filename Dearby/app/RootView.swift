@@ -167,6 +167,8 @@ struct RootView: View {
 
   private func select(_ tab: AppTab) {
     let router = router
+    // 이미 고른 탭을 다시 누르면 맨 위로(iOS 탭 막대 관례)
+    if router.selectedTab == tab { return ScrollToTop.perform() }
     if requiresLogin(tab) {
       openLogin { router.selectedTab = tab }
     } else {

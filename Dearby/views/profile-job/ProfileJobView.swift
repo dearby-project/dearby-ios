@@ -116,7 +116,7 @@ struct ProfileJobView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("지금 상태 \(me.knownEmploymentStatus?.label ?? "선택 안 함")")
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.dearbyPress)
       DearbyGroupRow {
         Text("구직 중")
           .dearbyText(.body)
@@ -163,7 +163,7 @@ struct ProfileJobView: View {
               title: job.organization.name, detail: ProfileJobText.detail(of: job),
               showsChevron: true)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.dearbyPress)
           .accessibilityHint("현직업 수정 시트를 열어요")
         }
         if me.currentJobs.count < ProfileLimits.currentJobs {
@@ -172,7 +172,7 @@ struct ProfileJobView: View {
           } label: {
             DearbyAddRow(title: "현직업 추가")
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.dearbyPress)
         }
       }
     }
@@ -196,7 +196,7 @@ struct ProfileJobView: View {
           DearbyAddRow(
             title: me.desiredJobs.count < ProfileLimits.desiredJobs ? "희망 직무 추가" : "희망 직무 고치기")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dearbyPress)
         .accessibilityHint("희망 직무 시트를 열어요")
       }
     }

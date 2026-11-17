@@ -237,7 +237,7 @@ nonisolated enum ActivityLabels {
         now: Int64(now.timeIntervalSince1970)),
       let remaining = line.remaining
     else { return nil }
-    return (remaining, line.spoken)
+    return (DayCount.limited(remaining), line.spoken)
   }
 
   /// 상태 배지 글. 모집이 끝났거나 모르는 값이면 nil(머리의 `모집 … 마감` 줄이 말해 준다)

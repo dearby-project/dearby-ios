@@ -43,7 +43,7 @@ struct MetActivityPickerSheet: View {
             ProgressView().padding(.top, 24)
           }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dearbyPress)
         .padding(.horizontal, DearbyMetrics.screenHorizontal)
         .padding(.bottom, 24)
       }

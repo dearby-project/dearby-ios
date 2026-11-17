@@ -18,7 +18,7 @@ struct ActivitySaveButton: View {
       if appliesOutside {
         choice(.applied, title: "지원함", subtitle: "신청했어요", systemImage: "paperplane")
       }
-      choice(.bookmarked, title: "찜", subtitle: "나중에 볼게요", systemImage: "heart")
+      choice(.bookmarked, title: "찜", subtitle: "나중에 볼게요", systemImage: "bookmark")
       if saveType != nil {
         Section {
           Button("내 활동에서 빼기", systemImage: "minus.circle", role: .destructive, action: remove)
@@ -43,7 +43,7 @@ struct ActivitySaveButton: View {
   private var symbol: String {
     switch saveType {
     case .applied: "paperplane.fill"
-    case .bookmarked: "heart.fill"
+    case .bookmarked: "bookmark.fill"
     default: "plus.circle"
     }
   }

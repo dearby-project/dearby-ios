@@ -42,7 +42,7 @@ struct CurrentJobSheet: View {
               DearbyValueRow(title: "직급", value: model.draft.rank?.name)
             }
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.dearbyPress)
           if let message = model.errorMessage {
             Text(message)
               .dearbyText(.body)
@@ -130,7 +130,7 @@ struct CurrentJobSheet: View {
             .frame(width: 52, height: 52)
             .dearbyControlSurface(cornerRadius: DearbyRadius.cta)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dearbyPress)
         .disabled(isBusy)
         .accessibilityLabel("현직업 지우기")
       }

@@ -21,7 +21,7 @@ struct MyQRPanel: View {
       if let redeemed = model.redeemed {
         redeemedCard(redeemed)
       }
-      Text("상대가 이 QR을 찍으면 내 명함을 받아요. 한 번 찍히면 바로 새 코드로 바뀌어요")
+      Text("이 QR을 찍은 사람이 내 명함을 받아요. 한 번 찍히면 바로 새 코드로 바뀌어요")
         .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))
         .multilineTextAlignment(.center)
@@ -75,7 +75,7 @@ struct MyQRPanel: View {
             .foregroundStyle(Color.accentColor)
         }
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.dearbyPress)
       .accessibilityElement(children: .combine)
       .accessibilityHint("만난 곳으로 남길 활동을 골라요")
       .dearbyControlSurface(cornerRadius: DearbyRadius.section)
@@ -109,7 +109,7 @@ struct MyQRPanel: View {
       Button(action: onZoom) {
         DearbyQRCode(image: model.image)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.dearbyPress)
       .frame(maxWidth: 240)
       .accessibilityLabel("내 QR")
       .accessibilityHint("화면 가득 크게 봐요")
@@ -211,7 +211,7 @@ struct MyQRPanel: View {
           .frame(width: 44, height: 44)
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.dearbyPress)
       .padding(.top, -10)
       .padding(.trailing, -10)
       .accessibilityLabel("닫기")

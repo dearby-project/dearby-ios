@@ -174,10 +174,7 @@ struct QRView: View {
     @Bindable var scan = scan
     return ScrollView {
       VStack(spacing: 12) {
-        Picker("보기", selection: $mode) {
-          ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) }
-        }
-        .pickerStyle(.segmented)
+        DearbySegmentedControl(values: Mode.allCases, selection: $mode) { Text($0.rawValue) }
 
         switch mode {
         case .mine:
@@ -248,7 +245,7 @@ private struct QRZoomView: View {
       .background(Color.white)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.dearbyPress)
     .ignoresSafeArea()
     .accessibilityLabel("내 QR")
     .accessibilityHint("누르면 닫혀요")

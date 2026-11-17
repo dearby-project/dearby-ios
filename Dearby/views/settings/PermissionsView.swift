@@ -23,7 +23,7 @@ struct PermissionsView: View {
             SettingsRow(
               title: "캘린더 접근", systemImage: "calendar", value: statusText, isExternal: true)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.dearbyPress)
           .accessibilityHint("시스템 설정을 엽니다")
         }
         // 카메라는 명함 탭의 찍기에서 처음 묻는다
@@ -36,7 +36,7 @@ struct PermissionsView: View {
             SettingsRow(
               title: "카메라 접근", systemImage: "camera", value: cameraText, isExternal: true)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.dearbyPress)
           .accessibilityHint("시스템 설정을 엽니다")
         }
       }

@@ -111,7 +111,7 @@ private struct TodayTimetableCardView: View {
         }
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.dearbyPress)
       .navigationLinkIndicatorVisibility(.hidden)
       .accessibilityElement(children: .combine)
       if card.current != nil || card.next != nil {
@@ -133,34 +133,37 @@ private struct TodayTimetableCardView: View {
     HStack(alignment: .top, spacing: 10) {
       Chip(label: label)
       if entry.isChoice {
-        NavigationLink(
-          value: ActivityTimetableDestination(
-            activityID: card.block.activityId, startsWithAll: true)
-        ) {
-          HStack(alignment: .top, spacing: 4) {
-            VStack(alignment: .leading, spacing: 1) {
-              Text(TimetableLabels.choiceText(entry.count))
-                .dearbyText(.innerTitle)
-                .foregroundStyle(Color(.textPrimary))
-              if let time {
-                Text("\(time) · 아직 고르지 않음").dearbyText(.caption).monospacedDigit()
-                  .foregroundStyle(Color(.textSecondary))
-              }
+        HStack(alignment: .center, spacing: 4) {
+          VStack(alignment: .leading, spacing: 1) {
+            Text(TimetableLabels.choiceText(entry.count))
+              .dearbyText(.innerTitle)
+              .foregroundStyle(Color(.textPrimary))
+            if let time {
+              Text("\(time) · 아직 고르지 않음").dearbyText(.caption).monospacedDigit()
+                .foregroundStyle(Color(.textSecondary))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          // 카드 전체가 시간표로 가는 링크라 `고르기`는 따로 눌리는 44pt 단추다(전체 시간표에서 고른다)
+          NavigationLink(
+            value: ActivityTimetableDestination(
+              activityID: card.block.activityId, startsWithAll: true)
+          ) {
             HStack(spacing: 1) {
               Text("고르기").dearbyText(.controlLabel)
               Image(systemName: "chevron.right").font(.caption.weight(.bold)).accessibilityHidden(
                 true)
             }
             .foregroundStyle(Color.accentColor)
-            .padding(.top, 2)
+            .padding(.horizontal, 8)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(.rect)
           }
-          .contentShape(.rect)
+          .buttonStyle(.dearbyPress(cornerRadius: 12))
+          .navigationLinkIndicatorVisibility(.hidden)
+          .accessibilityLabel("고르기")
+          .accessibilityHint("전체 시간표에서 골라요")
         }
-        .buttonStyle(.plain)
-        .navigationLinkIndicatorVisibility(.hidden)
-        .accessibilityHint("전체 시간표에서 골라요")
       } else if let item = entry.item {
         VStack(alignment: .leading, spacing: 1) {
           Text(item.isBreak ? "쉬는 시간 · \(item.title)" : item.title)

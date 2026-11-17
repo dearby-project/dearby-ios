@@ -67,7 +67,7 @@ nonisolated enum MyActivityLabels {
     }
     // 화면 읽기: `D-5` 대신 `5일 후`
     let spoken = value.hasPrefix("D-") ? "\(value.dropFirst(2))일 후" : value
-    return NextLine(label: label, value: value, spokenValue: spoken)
+    return NextLine(label: label, value: DayCount.limited(value), spokenValue: spoken)
   }
 
   private static func nextLabel(_ next: MyNextMoment, in item: MyActivity) -> String? {

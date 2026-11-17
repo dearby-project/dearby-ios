@@ -56,12 +56,10 @@ struct RepositoryAddSheet: View {
     ) {
       if showsPick {
         Section {
-          Picker("추가 방법", selection: Binding(get: { activeMode }, set: { chosenMode = $0 })) {
-            Text("GitHub에서 고르기").tag(Mode.pick)
-            Text("직접 입력").tag(Mode.manual)
-          }
-          .pickerStyle(.segmented)
-          .labelsHidden()
+          DearbySegmentedControl(
+            values: [Mode.pick, Mode.manual],
+            selection: Binding(get: { activeMode }, set: { chosenMode = $0 })
+          ) { Text($0 == .pick ? "GitHub에서 고르기" : "직접 입력") }
           .accessibilityLabel("추가 방법")
         }
         .listRowBackground(Color.clear)

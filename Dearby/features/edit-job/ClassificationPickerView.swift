@@ -104,7 +104,7 @@ struct ClassificationNoneRow: View {
           DearbyRadio(isSelected: isSelected)
         }
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.dearbyPress)
       .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
     .padding(.bottom, 12)
@@ -153,7 +153,7 @@ struct ClassificationRowButton: View {
         }
       }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.dearbyPress)
     .disabled(isBlocked)
     .opacity(isBlocked ? 0.4 : 1)
     .accessibilityElement(children: .ignore)

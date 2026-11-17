@@ -32,7 +32,7 @@ struct ActivityTimelineSections: View {
           Button(action: choose) {
             chosenTrackLine(chosen, choice: choice, canChange: true)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.dearbyPress)
           .accessibilityHint("눌러서 트랙을 바꿔요")
         }
       }
@@ -182,6 +182,7 @@ private struct TimelineSelectionSection: View {
               withAnimation(.snappy(duration: 0.25)) { isOpen.toggle() }
             }
             .dearbyText(.controlLabel)
+            .frame(minWidth: 44, minHeight: 44)
             .buttonStyle(.borderless)
             .accessibilityValue(isOpen ? "펼침" : "접힘")
           }

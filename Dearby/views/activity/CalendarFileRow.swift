@@ -40,10 +40,10 @@ struct CalendarFileRow: View {
       }
       .dearbyText(.controlLabel)
       .foregroundStyle(locked ? Color(.textSecondary) : Color.accentColor)
-      .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.dearbyPress)
     .disabled(isLoading)
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(locked ? .isStaticText : [])

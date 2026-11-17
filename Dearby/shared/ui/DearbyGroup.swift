@@ -18,7 +18,7 @@ struct DearbyGroup<Content: View>: View {
       }
     }
     .frame(maxWidth: .infinity)
-    .background(Color(.screenBackground), in: shape)
+    .background(Color(.card), in: shape)
     .clipShape(shape)
     .overlay { shape.strokeBorder(Color(.divider), lineWidth: 1) }
   }

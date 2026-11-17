@@ -62,7 +62,9 @@ nonisolated enum ActivityTimelineLabels {
   static func nextDday(_ selection: TimelineSelection, now: Date) -> String? {
     guard let next = selection.next else { return nil }
     let time = next.at.time ?? (next.isAnnouncement ? .endOfDay : .startOfDay)
-    return countdown(to: next.at.day.date(at: time), now: now)
+    return countdown(to: next.at.day.date(at: time), now: now).map {
+      DayCount.badge($0, what: next.isAnnouncement ? "발표" : "진행")
+    }
   }
 
   /// 화면 읽기의 진행 막대 한 줄: `3단계 중 2단계, 코딩테스트, 결과 대기`
@@ -116,7 +118,11 @@ nonisolated enum ActivityTimelineLabels {
       dday: applicant
         ? nil
         : ActivityLabels.headCountdown(
-          status: activity.recruitmentStatus, recruitment: activity.recruitment, now: now)?.text)
+          status: activity.recruitmentStatus, recruitment: activity.recruitment, now: now
+        ).map {
+          DayCount.badge(
+            $0.text, what: activity.recruitmentStatus == .upcoming ? "시작" : "마감")
+        })
   }
 
   // MARK: 일정 카드

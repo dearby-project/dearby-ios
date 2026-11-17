@@ -23,11 +23,11 @@ enum DearbyTextStyle {
   case controlLabel
   /// 배지 12/700, 줄 높이 1: D-day, 상태, 상태 글리프 줄
   case badge
-  /// 마이크로 11/400, 줄 높이 1.2: 트랙 이름
+  /// 마이크로 12/400, 줄 높이 1.2: 트랙 이름
   case micro
-  /// 마이크로 11/600: 종류 라벨
+  /// 마이크로 12/600: 종류 라벨
   case microSemibold
-  /// 마이크로 11/700: 현재 단계·진행 일수·알림 수
+  /// 마이크로 12/700: 현재 단계·진행 일수·알림 수
   case microBold
 
   fileprivate var fontName: String {
@@ -46,7 +46,7 @@ enum DearbyTextStyle {
     case .innerTitle, .body: 15
     case .caption, .controlLabel: 13
     case .badge: 12
-    case .micro, .microSemibold, .microBold: 11
+    case .micro, .microSemibold, .microBold: 12
     }
   }
 

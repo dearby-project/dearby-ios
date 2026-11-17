@@ -65,8 +65,8 @@ nonisolated enum MyActivityCardLabels {
       let value = countdownText(
         now: Int64(now.timeIntervalSince1970), target: Int64(date.timeIntervalSince1970))
     else { return nil }
-    let spoken = value.hasPrefix("D-") ? "\(value.dropFirst(2))일 후" : value
-    return Badge(text: "\(value) · \(what)", spoken: "\(spoken) \(what)")
+    return Badge(
+      text: DayCount.badge(value, what: what), spoken: DayCount.spoken(value, what: what))
   }
 
   /// 지원 중 카드의 배지 `D-3 · 발표`. 다음 일정이 없거나 이미 지났으면 nil(앱 참여 승인 대기에는 다음 일정이 없다)

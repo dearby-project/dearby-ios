@@ -43,7 +43,7 @@ struct CalendarSubscriptionView: View {
       .padding(.horizontal, DearbyMetrics.screenHorizontal)
       .padding(.bottom, 40)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.dearbyPress)
     .background(Color(.screenBackground))
     .dearbyLeadingTitle("캘린더 구독")
     .toolbarVisibility(.hidden, for: .tabBar)

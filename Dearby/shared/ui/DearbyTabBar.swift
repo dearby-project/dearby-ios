@@ -25,16 +25,23 @@ struct DearbyTabBar: View {
               .frame(height: 26)
             Text(item.title)
               .font(.custom("Pretendard-SemiBold", size: 10, relativeTo: .caption2))
+              .lineLimit(1)
+              .minimumScaleFactor(0.7)
           }
           .foregroundStyle(item.isSelected ? Color.accentColor : Color(.textSecondary))
           .frame(maxWidth: .infinity, minHeight: 49)
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dearbyPress(cornerRadius: 0))
         .accessibilityLabel(item.title)
         .accessibilityAddTraits(item.isSelected ? .isSelected : [])
+        .accessibilityHint(item.isSelected ? "맨 위로 올라가요" : "")
       }
     }
+    // 화면 읽기: 탭 막대로 읽힌다(`탭 막대, 홈, 선택됨, 1/5` 꼴). 큰 글씨에서는 막대가 화면을 먹지 않게 글씨를 키우는 데 한도를 둔다
+    .accessibilityElement(children: .contain)
+    .accessibilityAddTraits(.isTabBar)
+    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     .padding(.top, 2)
     .background(Color(.card).ignoresSafeArea(edges: .bottom))
     .overlay(alignment: .top) { Rectangle().fill(Color(.divider)).frame(height: 1) }

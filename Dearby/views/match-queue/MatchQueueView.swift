@@ -11,6 +11,8 @@ struct MatchQueueView: View {
   @Environment(SessionStore.self) private var session
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isStacked = false
+  /// 끝 화면의 관심 표시한 활동을 눌렀을 때 여는 활동 상세
+  @State private var detailItem: QueueItem?
 
   var body: some View {
     ZStack {
@@ -32,6 +34,12 @@ struct MatchQueueView: View {
             .dearbyDetailDestinations()
         }
         .presentationDetents([.medium, .large])
+      }
+    }
+    .sheet(item: $detailItem) { item in
+      NavigationStack {
+        ActivityDetailView(destination: ActivityDestination(item.activity))
+          .dearbyDetailDestinations()
       }
     }
     .dearbyToast($model.toast)
@@ -130,9 +138,12 @@ struct MatchQueueView: View {
             .containerRelativeFrame(.vertical)
             .id(item.id)
         }
-        QueueEndView(title: model.endTitle)
-          .containerRelativeFrame(.vertical)
-          .id(MatchQueueModel.endID)
+        QueueEndView(
+          title: model.endTitle, liked: model.items.filter(\.liked),
+          onOpen: { detailItem = $0 }
+        )
+        .containerRelativeFrame(.vertical)
+        .id(MatchQueueModel.endID)
       }
       .scrollTargetLayout()
     }
