@@ -12,6 +12,7 @@ struct RootView: View {
   @Environment(CardsStore.self) private var cards
   @Environment(NotificationsStore.self) private var notifications
   @Environment(BlocksStore.self) private var blocks
+  @Environment(MatchQueueModel.self) private var queue
   @State private var push = PushCenter.shared
   @State private var quickActions = QuickActionInbox.shared
   @State private var links = LinkInbox.shared
@@ -68,6 +69,12 @@ struct RootView: View {
     .environment(\.incomingExchange, router.incomingExchange)
     .environment(\.consumeIncomingExchange, consumeIncomingExchange)
     .sheet(item: $router.presentedDetail) { LinkedDetailSheet(detail: $0) }
+    // 맞춤 대기열(홈 · 발견의 카드를 누르면). 환경 값을 모두 이어받도록 위의 `.environment` 뒤에 둔다
+    .fullScreenCover(
+      isPresented: Binding(get: { queue.isOpen }, set: { if !$0 { queue.close() } })
+    ) {
+      MatchQueueView(model: queue)
+    }
     #if DEBUG
       // 가짜 상태: `DEARBY_FIXTURE_LINK=<주소>`로 받은 주소처럼 연다(시스템 확인 창 없이 링크 이동을 보려고)
       .task {
@@ -114,6 +121,7 @@ struct RootView: View {
       }
     }
     .onChange(of: session.userID) { previous, current in
+      queue.reset()
       Task { await sessionChanged(from: previous, to: current) }
     }
     // 시스템 알림을 눌렀다: 읽음으로 하고 열 곳으로 간다(앱이 꺼져 있다가 알림으로 켜졌을 때도 여기서 받는다)

@@ -15,7 +15,6 @@ struct DiscoverView: View {
   @State private var inField = DiscoverFeedStore()
   @State private var browse = DiscoverBrowseStore()
   @State private var search = DiscoverSearchModel()
-  @State private var queue = MatchQueueModel()
   #if DEBUG
     @State private var query = DebugFixtures.value("SEARCH") ?? ""
   #else
@@ -56,11 +55,6 @@ struct DiscoverView: View {
       .dearbyToast($toast)
       .searchable(text: $query, prompt: "활동, 조직 검색")
       .refreshable { await reload() }
-      .fullScreenCover(
-        isPresented: Binding(get: { queue.isOpen }, set: { if !$0 { queue.close() } })
-      ) {
-        MatchQueueView(model: queue)
-      }
       // 로그인 · 로그아웃마다 다시 받아 줄의 "열리면 알림"을 맞춘다. 스택 안쪽이라 상세에서 돌아올 때도 돈다(오래됐을 때만 다시 받는다)
       .task(id: session.userID) {
         async let lines: Void = feed.loadIfNeeded(using: session)
@@ -81,7 +75,6 @@ struct DiscoverView: View {
         _ = await lines
       }
       .task(id: query) { await search.search(query, using: session) }
-      .onChange(of: session.userID) { queue = MatchQueueModel() }
     }
   }
 
@@ -91,12 +84,9 @@ struct DiscoverView: View {
   private var browseSections: some View {
     if session.userID != nil {
       Section {
-        QueueEntryCard(
-          programs: queue.programs, subtitle: "프로그램 \(queue.total)개 중 \(queue.seen)개 봤어요",
-          isSignedIn: true
-        ) { queue.open() }
-        .listRowInsets(.dearbyRow)
-        .listRowSeparator(.hidden)
+        QueueEntryCard(closeTitle: "닫기")
+          .listRowInsets(.dearbyRow)
+          .listRowSeparator(.hidden)
       }
     }
     if !browse.fields.isEmpty {

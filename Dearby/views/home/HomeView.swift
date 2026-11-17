@@ -20,7 +20,6 @@ struct HomeView: View {
   /// 오늘 걸친 내 시간표 칸(없으면 오늘 카드와 "오늘 시간표" 단추가 없다). 앱에 하나이고 잠금 화면의 진행 중 표시와 함께 쓴다
   @Environment(TodayTimetableStore.self) private var today
   @State private var showsMyTimetable = false
-  @State private var queue = MatchQueueModel()
   @State private var toast: ToastMessage?
   @Namespace private var zoomSource
 
@@ -49,8 +48,6 @@ struct HomeView: View {
           await mine.load(using: session)
           await todayCards
         }
-        // 계정이 바뀌면 대기열을 처음 상태로 돌린다(열려 있던 커버도 닫힌다)
-        .onChange(of: session.userID) { queue = MatchQueueModel() }
         // 종 배지: 홈이 보일 때, 앱이 앞으로 올 때, 앱이 앞에 있는 동안 알림이 올 때 다시 센다
         .task(id: session.userID) { await notifications.refreshUnreadCount(using: session) }
         .onChange(of: push.receivedCount) {
@@ -86,20 +83,12 @@ struct HomeView: View {
     }
   }
 
-  /// 맞춤 대기열 카드(시안 ① ②). 로그아웃이면 로그인 안내이고 누르면 로그인 시트가 열린다
+  /// 맞춤 대기열 카드(시안 ① ②). 로그인한 회원에게만 보인다
   private var queueEntry: some View {
-    let signedIn = session.userID != nil
-    return Section {
-      QueueEntryCard(
-        programs: queue.programs,
-        subtitle: signedIn
-          ? "프로그램 \(queue.total)개 중 \(queue.seen)개 봤어요" : "나에게 맞는 활동을 골라 드려요",
-        isSignedIn: signedIn
-      ) {
-        if signedIn { queue.open() } else { openLogin() }
-      }
-      .listRowInsets(.dearbyRow)
-      .listRowSeparator(.hidden)
+    Section {
+      QueueEntryCard()
+        .listRowInsets(.dearbyRow)
+        .listRowSeparator(.hidden)
     }
   }
 
@@ -110,8 +99,8 @@ struct HomeView: View {
         if !today.cards.isEmpty {
           TodayTimetableSection(cards: today.cards) { showsMyTimetable = true }
         }
-        // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 내 활동이 하나도 없을 때만 함께 보인다(로그아웃 상태의 로그인 안내 포함)
-        if session.userID == nil || (mine.status == .loaded && mine.items.isEmpty) {
+        // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 로그인했고 내 활동이 하나도 없을 때만 함께 보인다
+        if session.userID != nil && mine.status == .loaded && mine.items.isEmpty {
           queueEntry
         }
         mySections
@@ -123,11 +112,6 @@ struct HomeView: View {
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
     .refreshable { await refreshAll() }
-    .fullScreenCover(
-      isPresented: Binding(get: { queue.isOpen }, set: { if !$0 { queue.close() } })
-    ) {
-      MatchQueueView(model: queue)
-    }
   }
 
   // MARK: 묶음

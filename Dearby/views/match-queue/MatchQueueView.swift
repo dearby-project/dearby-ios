@@ -1,33 +1,42 @@
 import SwiftUI
 
-/// 맞춤 대기열 전체 화면(시안 ㉒-0 → ㉒ → ㉒-b, 홈 위에 전체 화면 커버로). 흐름은 `MatchQueueModel`이 맡고 이 화면은 그린다.
-/// 쓸어 내려 닫을 수 없는 커버라 모든 단계에 닫기 버튼이 있다. 카드를 넘기면 위로 날아간 뒤 다음 카드가 나온다(동작 줄이기면 바로 바뀐다).
-/// 프로그램 화면은 카드나 ⓘ를 누르면 시트로 올라온다. 로그인 시트처럼 루트에 붙은 화면은 이 커버 위에 뜨지 않으니 여기서 열지 않는다
+/// 맞춤 대기열 전체 화면(시안 ㉒-0 → ㉒ → ㉒-b, 앱 위에 전체 화면 커버로). 흐름은 `MatchQueueModel`이 맡고 이 화면은 그린다.
+/// 카드는 세로 9:16이고 쇼츠처럼 한 장씩 위아래로 넘긴다(계약 "맞춤 대기열 화면"): 상단 줄과 행동 줄 사이가 세로 페이징 스크롤이고 한 장이 그 자리 높이다.
+/// 쓸어 넘기기와 "건너뛰기"가 같은 스크롤로 넘어가고, 마지막 카드 아래 한 장이 끝 화면이다. 시간이 지나 저절로 넘어가는 동작은 없다.
+/// 쓸어 내리면 지난 카드를 다시 본다. 동작 줄이기면 넘길 때 움직임 없이 바로 바뀐다.
+/// 쓸어 내릴 수 없는 커버라 모든 단계에 닫기 버튼이 있다. 프로그램 화면은 카드나 ⓘ를 누르면 시트로 올라온다.
+/// 로그인 시트처럼 루트에 붙은 화면은 이 커버 위에 뜨지 않으니 여기서 열지 않는다
 struct MatchQueueView: View {
   @Bindable var model: MatchQueueModel
+  @Environment(SessionStore.self) private var session
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isStacked = false
 
   var body: some View {
     ZStack {
       background
-      switch model.stage {
-      case .intro:
-        QueueIntroView(programs: model.stack, isStacked: isStacked, onStart: model.startCards)
+      if model.showsIntro {
+        QueueIntroView(
+          items: model.items, isPersonalized: model.isPersonalized, isStacked: isStacked,
+          onStart: model.startCards)
         closeButton.padding(16)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-      case .cards, .end:
+      } else {
         cardsScreen
       }
     }
     .sheet(isPresented: $model.isSheetOpen) {
-      if let program = model.current {
-        QueueProgramSheet(program: program)
-          .presentationDetents([.medium, .large])
+      if let item = model.current {
+        NavigationStack {
+          ProgramDetailView(destination: ProgramDestination(item.program))
+            .dearbyDetailDestinations()
+        }
+        .presentationDetents([.medium, .large])
       }
     }
+    .dearbyToast($model.toast)
     .task {
-      guard model.stage == .intro else { return }
+      guard model.showsIntro else { return }
       try? await Task.sleep(for: .milliseconds(60))
       isStacked = true
     }
@@ -37,7 +46,7 @@ struct MatchQueueView: View {
 
   @ViewBuilder
   private var background: some View {
-    if model.stage == .intro {
+    if model.showsIntro {
       LinearGradient(
         stops: [
           .init(color: Color(.screenBackground), location: 0),
@@ -69,15 +78,9 @@ struct MatchQueueView: View {
   private var cardsScreen: some View {
     VStack(spacing: 0) {
       topBar
-      Group {
-        if model.stage == .end || model.current == nil {
-          QueueEndView()
-        } else if let program = model.current {
-          cardArea(program)
-        }
-      }
-      .padding(.horizontal, DearbyMetrics.screenHorizontal)
-      .padding(.top, 12)
+      pager
+        .padding(.horizontal, DearbyMetrics.screenHorizontal)
+        .padding(.top, 12)
       actionRow
     }
   }
@@ -86,19 +89,24 @@ struct MatchQueueView: View {
     HStack {
       closeButton
       Spacer()
-      Text("\(model.position) / \(model.total)")
+      Text("\(model.displayPosition) / \(model.total)")
         .dearbyText(.controlLabel)
         .monospacedDigit()
         .foregroundStyle(Color(.textPrimary))
         .padding(.horizontal, 14)
         .frame(height: 36)
         .glassEffect(.regular, in: .capsule)
-        .accessibilityLabel("\(model.total)개 중 \(model.position)번째")
+        .accessibilityLabel("\(model.total)개 중 \(model.displayPosition)번째")
       Spacer()
       Menu {
-        Button("관심 없어요") { leave(.dismiss) }
-        Button("이 분야는 덜 보기") { leave(.lessField) }
-        Button("이 프로그램 숨기기") { leave(nil) }
+        if let item = model.current {
+          Button("관심 없어요") { react(.dismiss, to: item) }
+          ForEach(item.fields) { field in
+            Button("\(field.name) 분야 덜 보기") { react(.lessField, to: item, tag: field) }
+          }
+          Button("지원 자격이 안 돼요") { react(.ineligible, to: item) }
+          Button("이 프로그램 숨기기") { react(.hideProgram, to: item) }
+        }
       } label: {
         Image(systemName: "ellipsis")
           .font(.system(size: 16, weight: .semibold))
@@ -106,65 +114,91 @@ struct MatchQueueView: View {
           .frame(width: 44, height: 44)
           .glassEffect(.regular.interactive(), in: .circle)
       }
-      .disabled(model.stage == .end)
+      .disabled(model.isAtEnd)
       .accessibilityLabel("더 보기")
     }
     .padding(.horizontal, 16)
     .padding(.top, 4)
   }
 
-  private func cardArea(_ program: QueueProgram) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      WrappingHStack(spacing: 6) {
-        ForEach(program.reasons, id: \.text) { reason in
-          Label(reason.text, systemImage: reason.kind == .follow ? "sparkles" : "heart")
-            .dearbyText(.controlLabel)
-            .foregroundStyle(Color(.mintForeground))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(Color(.tealSoft), in: .capsule)
+  /// 세로로 한 장씩 넘기는 자리: 카드마다 한 쪽이고 마지막에 끝 화면 한 쪽이 붙는다
+  private var pager: some View {
+    ScrollView(.vertical) {
+      LazyVStack(spacing: 0) {
+        ForEach(model.items) { item in
+          page(item)
+            .containerRelativeFrame(.vertical)
+            .id(item.id)
         }
+        QueueEndView(title: model.endTitle)
+          .containerRelativeFrame(.vertical)
+          .id(MatchQueueModel.endID)
       }
-      ZStack {
-        // 뒤에 살짝 보이는 다음 카드
-        if model.index + 1 < model.total {
-          RoundedRectangle(cornerRadius: DearbyRadius.card, style: .continuous)
-            .fill(Color(.card))
-            .shadow(color: Color(.cardShadow), radius: 7, y: 2)
-            .overlay {
-              RoundedRectangle(cornerRadius: DearbyRadius.card, style: .continuous)
-                .strokeBorder(Color(.cardBorder), lineWidth: 0.5)
-            }
-            .padding(.horizontal, 12)
-            .padding(.top, 14)
-            .padding(.bottom, -14)
-            .accessibilityHidden(true)
-        }
-        QueueProgramCard(
-          program: program, onOpen: { open(program) }, onFollow: { leave(.like) },
-          onSkip: skip, onDismiss: { leave(.dismiss) }
+      .scrollTargetLayout()
+    }
+    .scrollTargetBehavior(.paging)
+    .scrollPosition(id: $model.position)
+    .scrollIndicators(.hidden)
+    .onScrollPhaseChange { _, phase in
+      if phase == .idle { model.settle(using: session) }
+    }
+  }
+
+  /// 이유 칩 한 줄과 세로 9:16 카드 한 장. 카드 폭은 자리의 폭과 (자리 높이 − 칩 줄) × 9/16 가운데 작은 쪽이고 가운데에 둔다
+  private func page(_ item: QueueItem) -> some View {
+    GeometryReader { geometry in
+      let chipsHeight: CGFloat = 32
+      let gap: CGFloat = 12
+      let available = max(geometry.size.height - chipsHeight - gap - 14, 0)
+      let width = min(geometry.size.width, available * 9 / 16)
+      VStack(spacing: gap) {
+        reasonChips(item)
+          .frame(width: width, height: chipsHeight, alignment: .topLeading)
+          .clipped()
+        QueueActivityCard(
+          item: item,
+          onOpen: { open(item) },
+          onLike: { like(item, unlikes: false) },
+          onSkip: skip,
+          onDismiss: { react(.dismiss, to: item) }
         )
-        .id(program.id)
-        .offset(y: model.isLeaving ? -900 : 0)
-        .transition(.opacity)
+        .frame(width: width, height: width * 16 / 9)
       }
-      .padding(.bottom, 14)
+      .frame(width: geometry.size.width, height: geometry.size.height)
+    }
+  }
+
+  /// 서버의 `reasons`를 받은 그대로 칩으로 그린다. 마감 이유("11월 18일 마감")는 깃발, 나머지는 반짝이
+  private func reasonChips(_ item: QueueItem) -> some View {
+    WrappingHStack(spacing: 6) {
+      ForEach(item.reasons, id: \.self) { reason in
+        Label(reason, systemImage: reason.hasSuffix(" 마감") ? "flag" : "sparkles")
+          .dearbyText(.controlLabel)
+          .foregroundStyle(Color(.mintForeground))
+          .padding(.horizontal, 10)
+          .padding(.vertical, 6)
+          .background(Color(.tealSoft), in: .capsule)
+      }
     }
   }
 
   // MARK: 행동 줄
 
-  /// 웹과 같게 같은 폭으로 나눈 높이 52 버튼 줄: 덜 중요한 행동은 선 버튼, 주된 행동은 청록 채움
+  /// 같은 폭으로 나눈 높이 52 버튼 줄: 덜 중요한 행동은 선 버튼, 주된 행동은 청록 채움
   private var actionRow: some View {
     HStack(spacing: 8) {
-      if model.stage == .end {
-        Button("더 받기", action: model.refill)
-          .buttonStyle(.dearby(.outline, size: .large, fillsWidth: true))
-        Button("홈으로", action: model.close)
+      if model.isAtEnd {
+        Button(model.refillFailed ? "다시 받기" : "더 받기") {
+          Task { await model.refill(using: session) }
+        }
+        .buttonStyle(.dearby(.outline, size: .large, fillsWidth: true))
+        .disabled(model.isRefilling)
+        Button(model.closeTitle, action: model.close)
           .buttonStyle(.dearby(size: .large, fillsWidth: true))
       } else {
+        let item = model.current
         Button {
-          leave(.dismiss)
+          if let item { react(.dismiss, to: item) }
         } label: {
           Label("관심 없음", systemImage: "xmark")
         }
@@ -172,11 +206,13 @@ struct MatchQueueView: View {
         Button(action: skip) { Label("건너뛰기", systemImage: "chevron.right") }
           .buttonStyle(.dearby(.outline, size: .large, fillsWidth: true))
         Button {
-          leave(.like)
+          if let item { like(item, unlikes: true) }
         } label: {
-          Label("팔로우", systemImage: "plus.circle")
+          Label("관심", systemImage: item?.liked == true ? "heart.fill" : "heart")
         }
+        .accessibilityLabel("관심 있어요")
         .buttonStyle(.dearby(size: .large, fillsWidth: true))
+        .accessibilityAddTraits(item?.liked == true ? .isSelected : [])
       }
     }
     .labelStyle(.titleAndIcon)
@@ -186,31 +222,42 @@ struct MatchQueueView: View {
 
   // MARK: 카드 넘기기
 
+  /// 다음 쪽으로 넘긴다. 떠나는 카드에는 넘김이 멈춘 뒤 `SKIP_EARLY` · `COMPLETE`가 남는다
   private func skip() {
-    flyAway { model.skip(animated: !reduceMotion) }
+    guard let item = model.current else { return }
+    go(to: model.nextID(after: item.id))
   }
 
-  private func leave(_ signal: QueueSignal?) {
-    flyAway { model.leave(signal, animated: !reduceMotion) }
+  private func react(_ signal: QueueSignal, to item: QueueItem, tag: ProgramTag? = nil) {
+    guard item.id == model.current?.id else { return }
+    if let target = model.react(signal, to: item, tag: tag, leaving: true, using: session) {
+      go(to: target)
+    }
+  }
+
+  /// 관심 있어요: 하트를 채우고 다음 카드로. 이미 채운 카드에서 단추를 누르면 취소하고 넘기지 않는다(두 번 누르기는 남기기만)
+  private func like(_ item: QueueItem, unlikes: Bool) {
+    guard item.id == model.current?.id else { return }
+    if item.liked {
+      if unlikes { model.unlike(item, using: session) }
+    } else {
+      react(.like, to: item)
+    }
   }
 
   /// 두 번 누르기를 기다리느라 늦게 온 누르기가 이미 넘어간 카드의 시트를 열지 않게 한다
-  private func open(_ program: QueueProgram) {
-    guard model.current?.id == program.id else { return }
-    model.openDetail()
+  private func open(_ item: QueueItem) {
+    guard model.current?.id == item.id else { return }
+    model.openDetail(using: session)
   }
 
-  /// 날아가는 동안 두 번 넘기지 않는다. 날아가기가 끝나면 다음 카드로 간다(동작 줄이기면 움직임 없이 바로)
-  private func flyAway(_ change: () -> Void) {
-    guard !model.isLeaving else { return }
+  /// 옮긴다. 동작 줄이기면 움직임 없이 바로 바꾸고 그 자리에서 넘김을 마친다(스크롤이 쉬면 모델이 마친다)
+  private func go(to id: String) {
     if reduceMotion {
-      change()
-      return
-    }
-    withAnimation(.easeIn(duration: 0.2)) {
-      change()
-    } completion: {
-      withAnimation(.easeOut(duration: 0.1)) { model.finishLeaving() }
+      model.position = id
+      model.settle(using: session)
+    } else {
+      withAnimation(.easeInOut(duration: 0.25)) { model.position = id }
     }
   }
 }
