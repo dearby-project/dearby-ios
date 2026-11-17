@@ -1,31 +1,68 @@
 import Foundation
 import Observation
 
-/// 홈의 오늘 카드(`GET /v1/timetables/me/today`). 로그인했을 때만 묻고, 받지 못하면 카드가 없는 것으로 둔다(홈의 다른 묶음을 가리지 않게)
+/// 홈의 오늘 카드와 잠금 화면의 진행 중 표시(`GET /v1/timetables/me/today`). 앱에 하나이고 홈 · 앱(포그라운드)이 함께 부른다.
+/// 로그인했을 때만 묻고, 받지 못하면 보이던 카드를 그대로 둔다(홈의 다른 묶음을 가리지 않게)
 @Observable
 final class TodayTimetableStore {
   private(set) var cards: [TodayTimetableCard] = []
+  /// 카드가 누구의 오늘인지(로그아웃이면 `id`가 nil: "카드 없음"을 안 것이다). 아직 받지 못했으면 nil
+  private(set) var loadedFor: Owner?
   @ObservationIgnored private var generation = 0
+  /// 같은 사용자의 요청이 이미 가고 있으면 새로 보내지 않고 그 결과를 기다린다(앱 시작에 홈과 앱이 함께 부를 때)
+  @ObservationIgnored private var inFlight: (userID: String?, task: Task<Void, Never>)?
 
   func load(using session: SessionStore) async {
+    if let inFlight, inFlight.userID == session.userID {
+      await inFlight.task.value
+      return
+    }
+    let task = Task { await fetch(using: session) }
+    inFlight = (session.userID, task)
+    await task.value
+    if inFlight?.task == task { inFlight = nil }
+  }
+
+  private func fetch(using session: SessionStore) async {
     generation += 1
     let started = generation
     #if DEBUG
       if DebugFixtures.isOn {
-        cards =
-          DebugFixtures.value("TODAY") == "none"
-          ? [] : DebugFixtures.decode(DebugFixtures.todayTimetable, as: TodayTimetable.self).cards
+        if let phase = DebugFixtures.value("LIVE") {
+          // 지금 시각 기준의 오늘(시작 전 · 진행 중 · 끝남): 라이브 액티비티를 시뮬레이터에서 띄워 볼 때
+          cards =
+            DebugFixtures.decode(DebugFixtures.liveToday(phase), as: TodayTimetable.self).cards
+        } else {
+          cards =
+            DebugFixtures.value("TODAY") == "none"
+            ? [] : DebugFixtures.decode(DebugFixtures.todayTimetable, as: TodayTimetable.self).cards
+        }
+        loadedFor = Owner(id: session.userID)
         return
       }
     #endif
     guard let userID = session.userID else {
       cards = []
+      loadedFor = Owner(id: nil)
       return
     }
     let today: TodayTimetable? = try? await session.send(
       APIRequest(method: .get, path: "/v1/timetables/me/today"))
     guard started == generation, session.userID == userID else { return }
-    if let today { cards = today.cards }
+    if let today {
+      cards = today.cards
+      loadedFor = Owner(id: userID)
+    }
+  }
+
+  /// 이 사용자의 오늘을 받았는지. 라이브 액티비티는 받기 전에는 고치지 않는다
+  /// (앱 시작에 요청이 실패했다고, 계정이 바뀐 사이에 앞 사람의 카드로 떠 있던 표시를 바꾸지 않게)
+  func isLoaded(for userID: String?) -> Bool {
+    loadedFor == Owner(id: userID)
+  }
+
+  struct Owner: Equatable {
+    let id: String?
   }
 }
 

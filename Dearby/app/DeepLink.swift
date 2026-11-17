@@ -8,6 +8,7 @@ import Foundation
 /// | `/x#<코드>` | QR 탭에서 바로 받기(받은 뒤 상세는 연락처 탭) |
 /// | `/claim#<코드>` | 웹에서 받아 둔 명함(게스트)을 로그인한 계정으로 옮기기 |
 /// | `/activities/{id}` · `/programs/{id}` · `/organizations/{id}` | 그 상세 화면 |
+/// | `/activities/{id}/timetable` | 그 활동의 오늘 "내 일정"(잠금 화면의 진행 중 표시를 누르면 `dearby://`로 온다) |
 /// | `/users/{handle}` | 그 사람의 프로필 |
 /// | `/verify-affiliation?…oobCode=…` | 소속 인증 메일의 링크(Firebase가 돌려보낸 주소): 소속 추가를 잇는다 |
 /// | `/discover` · `/qr`(옛 `/cards`) · `/contacts` · `/profile` · `/`(`/home`) | 그 탭 |
@@ -21,6 +22,8 @@ enum DeepLink: Equatable {
   /// 게스트 이관 코드(웹의 "앱에서 이어받기"가 만든 10분짜리 코드)
   case claim(code: String)
   case activity(id: String)
+  /// 활동의 오늘 "내 일정"
+  case activityTimetable(id: String)
   case program(id: String)
   case organization(id: String)
   case profile(handle: String)
@@ -75,7 +78,12 @@ enum DeepLink: Equatable {
       }
       return .tab(.contacts)
     case "activities":
-      if let id = second, isID(id) { return .activity(id: id.lowercased()) }
+      if let id = second, isID(id) {
+        if segments.count > 2, segments[2].lowercased() == "timetable" {
+          return .activityTimetable(id: id.lowercased())
+        }
+        return .activity(id: id.lowercased())
+      }
       return .tab(.home)
     case "programs":
       if let id = second, isID(id) { return .program(id: id.lowercased()) }

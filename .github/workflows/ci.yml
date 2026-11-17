@@ -20,7 +20,7 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64, dearby-ios]
     steps:
       - uses: actions/checkout@v7
-      - run: xcrun swift-format lint --strict --recursive --parallel Dearby
+      - run: xcrun swift-format lint --strict --recursive --parallel Dearby DearbyWidgets
       # 기기·서명 없이 컴파일만 확인한다. DerivedData는 작업 폴더의 build/에 둔다
       - run: >-
           xcodebuild -project Dearby.xcodeproj -scheme Dearby

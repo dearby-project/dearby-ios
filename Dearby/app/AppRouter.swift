@@ -11,6 +11,8 @@ struct ProfileTarget: Identifiable, Equatable {
 /// 링크로 연 상세 화면 하나(활동 · 프로그램 · 조직). 루트가 시트로 띄운다
 enum LinkedDetail: Identifiable, Equatable {
   case activity(String)
+  /// 활동의 오늘 "내 일정"(잠금 화면의 진행 중 표시를 눌렀을 때)
+  case timetable(String)
   /// 활동 상세와 그 위의 과제 시트(과제 알림)
   case assignment(activityID: String, assignmentID: String)
   case program(String)
@@ -19,6 +21,7 @@ enum LinkedDetail: Identifiable, Equatable {
   var id: String {
     switch self {
     case .activity(let id): "activity-\(id)"
+    case .timetable(let id): "timetable-\(id)"
     case .assignment(let id, let assignmentID): "assignment-\(id)-\(assignmentID)"
     case .program(let id): "program-\(id)"
     case .organization(let id): "organization-\(id)"
@@ -97,6 +100,7 @@ final class AppRouter {
       selectedTab = .qr
     case .claim(let code): incomingClaim = IncomingClaim(code: code)
     case .activity(let id): presentedDetail = .activity(id)
+    case .activityTimetable(let id): presentedDetail = .timetable(id)
     case .program(let id): presentedDetail = .program(id)
     case .organization(let id): presentedDetail = .organization(id)
     case .profile(let handle): openProfile(handle: handle)

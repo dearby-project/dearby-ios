@@ -14,6 +14,8 @@ struct DearbyApp: App {
   @State private var notifications = NotificationsStore()
   /// 내 차단 목록(⋯ 메뉴의 차단하기 · 차단 풀기, 설정 › 차단한 사람)
   @State private var blocks = BlocksStore()
+  /// 오늘 걸친 내 시간표 칸(홈의 오늘 카드와 잠금 화면의 진행 중 표시가 함께 쓴다)
+  @State private var today = TodayTimetableStore()
   @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
   init() {
@@ -50,6 +52,8 @@ struct DearbyApp: App {
   var body: some Scene {
     WindowGroup {
       root
+        // 아래 `.environment`보다 안쪽에 둔다(바깥에 붙인 수정자는 안쪽의 환경 값을 읽지 못한다)
+        .todayLiveActivitySync()
         .environment(router)
         .environment(session)
         .environment(profile)
@@ -58,6 +62,7 @@ struct DearbyApp: App {
         .environment(received)
         .environment(notifications)
         .environment(blocks)
+        .environment(today)
         .onOpenURL { url in
           // Google SDK가 돌려받는 주소는 SDK가 처리하고 나머지만 라우터로 보낸다
           if !GIDSignIn.sharedInstance.handle(url) { router.open(url) }
