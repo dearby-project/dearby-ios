@@ -13,6 +13,8 @@ struct MyProfileView: View {
   @State private var toast: ToastMessage?
   @State private var activities = MyActivitiesStore(query: .profile)
   @State private var tab = ProfileTab.activities
+  /// 고치는 개인 기록(지난 활동 추가에서 직접 적은 것)
+  @State private var editingPast: PersonalRecordValue?
 
   /// 분할 전환. `팔로우`는 서버 API가 생기면 가운데에 더한다(#23)
   private enum ProfileTab: String, CaseIterable {
@@ -36,6 +38,9 @@ struct MyProfileView: View {
       }
       .dearbyLeadingTitle("내 프로필")
       .dearbyToast($toast)
+      .sheet(
+        item: $editingPast, onDismiss: { Task { await activities.load(using: session) } }
+      ) { PastActivityFormSheet(original: $0) }
       // 활동 탭의 행이 활동 상세로 가고, 거기서 프로그램 · 조직 화면으로 이어진다
       .dearbyDetailDestinations()
       .dearbyCardDestinations()
@@ -145,8 +150,9 @@ struct MyProfileView: View {
           switch tab {
           case .activities:
             ProfileActivitiesSections(
-              status: activities.status, items: activities.items,
-              failureMessage: activities.failureMessage
+              status: activities.status, items: activities.entries,
+              failureMessage: activities.failureMessage,
+              onEditPersonal: { editingPast = $0 }
             ) { Task { await activities.load(using: session) } }
           case .projects:
             ProjectListSection(status: projects.status) { Task { await projects.load() } }

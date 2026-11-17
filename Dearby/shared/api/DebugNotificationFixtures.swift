@@ -4,6 +4,23 @@
   extension DebugFixtures {
     static let notifications = #"""
       {"items": [
+        {"id": "26d5b2c0-d5e9-4fd7-9576-e459ab810013", "type": "PAST_ACTIVITY_REQUEST_RESULT",
+         "subject": "서울시 청년 창업 아카데미",
+         "message": "서울시 청년 창업 아카데미 등록 요청이 반려됐어요: 같은 이름의 활동이 이미 있어요",
+         "iconUrl": null, "thumbnailUrl": null, "activityId": null,
+         "data": {"pastActivityRequestId": "pr-2", "result": "REJECTED"},
+         "createdAt": "2026-11-17T12:00:00+09:00", "readAt": null},
+        {"id": "26d5b2c0-d5e9-4fd7-9576-e459ab810012", "type": "CONFIRMATION_RESULT", "subject": "멋쟁이사자처럼 12기",
+         "message": "멋쟁이사자처럼 12기 참여와 수료가 확인됐어요", "iconUrl": null, "thumbnailUrl": null,
+         "activityId": "ac000000-0000-4000-8000-000000000001",
+         "data": {"result": "APPROVED", "completed": "true"},
+         "createdAt": "2026-11-17T11:45:00+09:00", "readAt": null},
+        {"id": "26d5b2c0-d5e9-4fd7-9576-e459ab810011", "type": "PAST_ACTIVITY_REQUEST_RESULT",
+         "subject": "코드잇 해커톤 2024",
+         "message": "코드잇 해커톤 2024 기록이 코드잇 해커톤 2024에 이어졌어요", "iconUrl": null,
+         "thumbnailUrl": null, "activityId": "ac000000-0000-4000-8000-000000000008",
+         "data": {"pastActivityRequestId": "pr-1", "result": "LINKED", "confirmationRequested": "false"},
+         "createdAt": "2026-11-17T11:40:00+09:00", "readAt": null},
         {"id": "26d5b2c0-d5e9-4fd7-9576-e459ab810010", "type": "NEW_RECRUITMENT", "subject": "SW 마에스트로",
          "message": "SW 마에스트로의 새 모집이 시작됐어요: SW 마에스트로 18기", "iconUrl": null, "thumbnailUrl": null,
          "activityId": "ac000000-0000-4000-8000-000000000004",
@@ -53,7 +70,7 @@
          "message": "대학생 연합 IT 창업 동아리에서 겨울 정기 모집: 아주 긴 이름의 회차가 두 줄을 넘어가는 경우를 본다 모집을 열었어요",
          "iconUrl": null, "thumbnailUrl": null, "activityId": "ac000000-0000-4000-8000-000000000006",
          "data": {}, "createdAt": "2026-11-02T09:00:00+09:00", "readAt": "2026-11-02T12:00:00+09:00"}],
-       "totalCount": 10}
+       "totalCount": 13}
       """#
 
     static let notificationSettings = """

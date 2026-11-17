@@ -99,6 +99,8 @@ nonisolated enum NotificationTarget: Equatable, Sendable {
   case organization(String)
   /// 설정 › 소속의 내 동아리 등록 요청(거절됨, 또는 조직을 모를 때)
   case clubRequests
+  /// 지난 활동 추가 화면(`PAST_ACTIVITY_REQUEST_RESULT`가 반려됐다: 내 등록 요청의 반려 사유가 거기 보인다)
+  case pastActivityRequests
   /// 누를 곳이 없다
   case none
 
@@ -108,6 +110,16 @@ nonisolated enum NotificationTarget: Equatable, Sendable {
         self = .organization(id)
       } else {
         self = .clubRequests
+      }
+      return
+    }
+    // 지난 활동 추가(서버 notification.md): 이어졌으면 그 활동의 상세, 반려면 내 등록 요청 목록.
+    // `CONFIRMATION_REQUESTED`(호스트용, 앱에 호스트 화면이 없다) · `CONFIRMATION_RESULT`는 활동 상세다(아래 기본 규칙)
+    if type == "PAST_ACTIVITY_REQUEST_RESULT" {
+      if data["result"] == "LINKED", let activityID, !activityID.isEmpty {
+        self = .activity(activityID)
+      } else {
+        self = .pastActivityRequests
       }
       return
     }

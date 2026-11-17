@@ -58,6 +58,8 @@ final class AppRouter {
   var presentsAffiliationAdd = false
   /// 설정 › 소속을 시트로 연다(동아리 등록 요청 결과 알림)
   var presentsAffiliations = false
+  /// 지난 활동 추가를 시트로 연다(지난 활동 등록 요청 반려 알림)
+  var presentsPastActivityAdd = false
 
   /// QR 교환을 열 때마다 올린다. QR 탭이 이 값이 바뀐 것을 보고 탭의 첫 화면 · 내 QR로 돌아간다
   var qrExchangeRequest = 0

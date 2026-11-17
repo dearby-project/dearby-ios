@@ -198,6 +198,15 @@ nonisolated struct MyActivity: Decodable, Hashable, Identifiable, Sendable {
   /// 팀으로 지원한 신청이면 그 팀(서버 team.md "팀으로 지원하기"). 개인 신청 · 활동 안에서 든 팀은 nil
   let teamId: String?
 
+  /// 본인이 남긴 기록인가("본인이 기록함"): 앱 참여 신청이 아닌 기록(서버 participation.md "지난 활동 추가")
+  let selfRecorded: Bool
+  /// 수집한 활동에 "참여했어요"를 누른 때(본인 기록의 참가 확정). 누르지 않았으면 nil
+  let attendedAt: Date?
+  /// 호스트가 연 활동에 "참여했어요"로 낸 참여 확인 요청이다. 상태는 `approvalStatus`(`PENDING`이면 "확인 기다리는 중")
+  let confirmationRequest: Bool
+  /// 참여 확인 요청에서 수료했다고 했는지
+  let requestedCompletion: Bool
+
   var id: String { activityId }
 
   init(from decoder: any Decoder) throws {
@@ -223,12 +232,22 @@ nonisolated struct MyActivity: Decodable, Hashable, Identifiable, Sendable {
     activity = try container.decode(ActivitySummary.self, forKey: .activity)
     completion = try container.decodeIfPresent(MyCompletion.self, forKey: .completion)
     teamId = try container.decodeIfPresent(String.self, forKey: .teamId)
+    selfRecorded = try container.decodeIfPresent(Bool.self, forKey: .selfRecorded) ?? false
+    attendedAt = try container.decodeIfPresent(Date.self, forKey: .attendedAt)
+    confirmationRequest =
+      try container.decodeIfPresent(Bool.self, forKey: .confirmationRequest) ?? false
+    requestedCompletion =
+      try container.decodeIfPresent(Bool.self, forKey: .requestedCompletion) ?? false
   }
 
   private enum CodingKeys: String, CodingKey {
     case activityId, saveType, trackIds, savedAt, status, selectionStatus, endReason
     case currentStageId, next, date, resolved, approvalStatus, activity, completion, teamId
+    case selfRecorded, attendedAt, confirmationRequest, requestedCompletion
   }
+
+  /// 호스트의 확인을 기다리는 참여 확인 요청("확인 기다리는 중")
+  var isAwaitingConfirmation: Bool { confirmationRequest && approvalStatus == .pending }
 }
 
 /// 수료 표시: 호스트가 표시했거나(`HOST`) 수집한 활동에서 본인이 남겼다(`SELF`, 화면은 "본인이 기록함")
@@ -239,8 +258,17 @@ nonisolated struct MyCompletion: Decodable, Hashable, Sendable {
   var isSelfRecorded: Bool { recordedBy == "SELF" }
 }
 
-/// `GET /v1/my-activities`의 한 쪽
+/// `GET /v1/my-activities`의 한 쪽. 개인 기록(`kind: PERSONAL`)이 활동 줄 사이에 섞여 온다
 nonisolated struct MyActivityPage: Decodable, Sendable {
-  let items: [MyActivity]
+  /// 서버 순서 그대로의 활동 줄과 개인 기록
+  let entries: [MyActivityEntry]
   let totalCount: Int
+
+  /// 활동 줄만(개인 기록은 뺀다)
+  var items: [MyActivity] { entries.compactMap(\.activity) }
+
+  private enum CodingKeys: String, CodingKey {
+    case entries = "items"
+    case totalCount
+  }
 }

@@ -48,24 +48,27 @@ nonisolated struct MetActivity: Decodable, Hashable, Identifiable, Sendable {
   }
 }
 
-/// 받은 명함의 활동 기록 한 줄. `selfRecorded`는 주최 측이 승인한 신청이 아니라 본인이 남긴 기록이다(화면의 "본인이 기록함")
+/// 받은 명함의 활동 기록 한 줄. `selfRecorded`는 주최 측이 승인한 신청이 아니라 본인이 남긴 기록이다(화면의 "본인이 기록함").
+/// 목록에 없는 지난 활동의 개인 기록(`kind: PERSONAL`, 서버 card-exchange.md "지난 활동 추가")은 `activity`가 null이고 `personal`에 값이 있다
 nonisolated struct ReceivedActivityRecord: Decodable, Hashable, Identifiable, Sendable {
-  let activity: MetActivity
+  let activity: MetActivity?
+  let personal: PersonalRecordValue?
   let selfRecorded: Bool
   /// 수료 표시(서버 card-exchange.md, 2026-11-17). 수료가 아니면 nil. `SELF`면 본인이 남긴 수료다
   let completion: MyCompletion?
 
-  var id: String { activity.id }
+  var id: String { activity?.id ?? personal.map { "personal-\($0.id)" } ?? "" }
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
-    activity = try container.decode(MetActivity.self, forKey: .activity)
+    activity = try? container.decodeIfPresent(MetActivity.self, forKey: .activity)
+    personal = try? container.decodeIfPresent(PersonalRecordValue.self, forKey: .personal)
     selfRecorded = try container.decodeIfPresent(Bool.self, forKey: .selfRecorded) ?? false
     completion = try container.decodeIfPresent(MyCompletion.self, forKey: .completion)
   }
 
   private enum CodingKeys: String, CodingKey {
-    case activity, selfRecorded, completion
+    case activity, personal, selfRecorded, completion
   }
 }
 

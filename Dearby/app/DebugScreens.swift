@@ -58,10 +58,39 @@
     /// 팀: 활동 상세의 `팀` 묶음만(`teamSection`) · 팀 화면(`team`) · 팀 찾기(`teamFind`).
     /// `DEARBY_FIXTURE_TEAM=leader|member|applied|formation`, `DEARBY_FIXTURE_TEAMINVITE=1`(받은 초대)
     case teamSection, team, teamFind
+    /// 지난 활동 추가(`DEARBY_FIXTURE_PAST=records`, 검색어는 `DEARBY_FIXTURE_PASTQUERY=SSAFY`) · 그 안의 `목록에 없는 활동 추가` 시트
+    /// (`DEARBY_FIXTURE_PASTFORM=edit`이면 반려된 개인 기록을 고치는 모습)
+    case pastActivityAdd, pastActivityForm
+    /// 내 프로필 활동 탭의 두 섹션만(`DEARBY_FIXTURE_PAST=records`, 스크롤 없이 보려고 따로 띄운다)
+    case profileActivities
   }
 
   nonisolated private struct TimelineFixtureList: Decodable {
     let items: [Activity]
+  }
+
+  /// 내 프로필 활동 탭의 섹션만
+  private struct ProfileActivitiesPreview: View {
+    @Environment(SessionStore.self) private var session
+    @State private var store = MyActivitiesStore(query: .profile)
+
+    var body: some View {
+      NavigationStack {
+        List {
+          ProfileActivitiesSections(
+            status: store.status, items: store.entries, failureMessage: nil,
+            onEditPersonal: { _ in }
+          ) {}
+          .dearbyRowSurface()
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color(.screenBackground))
+        .dearbyLeadingTitle("내 프로필")
+        .dearbyDetailDestinations()
+      }
+      .task { await store.load(using: session) }
+    }
   }
 
   /// 챕터와 과제 묶음만(머리 아래라 스크롤 없이 보려고 따로 띄운다)
@@ -304,6 +333,12 @@
         NavigationStack { BookmarkedActivitiesView().dearbyDetailDestinations() }
       case .applySheet, .myApplication: JoinPreview(showsApplication: screen == .myApplication)
       case .teamSection, .team, .teamFind: TeamPreview(screen: screen)
+      case .pastActivityAdd: NavigationStack { PastActivityAddView() }
+      case .profileActivities: ProfileActivitiesPreview()
+      case .pastActivityForm:
+        PastActivityFormSheet(
+          original: DebugFixtures.value("PASTFORM") == "edit"
+            ? DebugPastActivityFixtures.requests().first { $0.status == .rejected }?.record : nil)
       case .curriculum, .assignment: CurriculumPreview(showsSheet: screen == .assignment)
       case .trackSheet:
         if let timeline = fixtureTimeline {
