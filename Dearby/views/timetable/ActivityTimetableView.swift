@@ -12,7 +12,7 @@ struct ActivityTimetableDestination: Hashable {
 /// 활동 시간표(서버 timetable.md, 계약 02 "활동의 시간표", 시안 Grid · Mine):
 /// * `전체`(고르는 화면): 호스트의 기본 보기(`view`)로 격자 또는 목록. 격자는 일간 타임라인이고 트랙 머리와 시간 열이 고정된다.
 ///   칸을 누르면 항목 시트에서 담기 · 빼기(담은 항목이 다른 항목과 겹치면 `겹쳐요`)
-/// * `내 일정`(확정된 참가자만): 공통 · 내 구분 · 담은 항목과 고를 것이 남은 시간대(`고를 항목 n개 · 고르기`, 제목 없이). 고르기를 누르면 전체의 그 시간으로
+/// * `내 일정`(확정된 참가자만): 타임라인(`TimetableMineList`). 공통 · 내 구분 · 담은 항목과 고를 것이 남은 시간대(`아직 고르지 않았어요 · 고르기`, 제목 없이). 고르기를 누르면 전체의 그 시간으로
 /// * 여러 날 · 여러 일정이면 위의 칩으로 그날을 고른다
 /// * 반복 일정의 앞으로의 회차 예외(바뀐 일정 · 취소)나 쉬는 날이 있으면 위에 `바뀐 일정 · 쉬는 날 보기` 줄이 있고 누르면 그 목록 시트
 ///   (시간표는 묶음에 한 번 적어 모든 회차에 같으므로 회차마다 다른 것은 이 목록으로 알린다)
@@ -54,6 +54,17 @@ struct ActivityTimetableView: View {
       .dearbyLeadingTitle("시간표")
       .toolbarVisibility(.hidden, for: .tabBar)
       .dearbyToast($toast)
+      .toolbar {
+        // 내용은 같고 모양만 바뀌는 격자 · 목록 전환은 제목 줄 오른쪽 아이콘 단추다(2026-11-18 결정)
+        if let layout = layoutChoice {
+          DearbyViewModeToolbar(
+            options: [
+              .init(value: Layout.grid, systemImage: "square.grid.3x3", label: "격자로 보기"),
+              .init(value: Layout.list, systemImage: "list.bullet", label: "목록으로 보기"),
+            ], selection: layout
+          ) { self.layout = $0 }
+        }
+      }
       .task(id: session.userID) {
         async let changed: Void = changes.load(
           [.init(activityID: store.activityID)], using: session)
@@ -118,10 +129,23 @@ struct ActivityTimetableView: View {
       || (repeats && !ScheduleChangeLabels.upcoming(changes.holidays, today: today).isEmpty)
   }
 
+  /// 전체 보기에서 격자도 될 수 있을 때만 격자 · 목록 전환이 있고, 그때의 지금 모양
+  private var layoutChoice: Layout? {
+    guard store.status == .loaded, store.hasItems, let timetable = store.timetable,
+      currentMode(timetable) == .all, let page = currentPage(Self.pages(timetable)),
+      TimetableLabels.gridGroup(store.activity?.trackGroups ?? [], items: page.items) != nil
+    else { return nil }
+    return currentLayout(timetable, canGrid: true)
+  }
+
+  private func currentPage(_ pages: [Page]) -> Page? {
+    pages.indices.contains(pageIndex) ? pages[pageIndex] : pages.first
+  }
+
   private func loaded(_ timetable: ActivityTimetable) -> some View {
     let mode = currentMode(timetable)
     let pages = Self.pages(timetable)
-    let page = pages.indices.contains(pageIndex) ? pages[pageIndex] : pages.first
+    let page = currentPage(pages)
     let groups = store.activity?.trackGroups ?? []
     let gridGroup = page.flatMap { TimetableLabels.gridGroup(groups, items: $0.items) }
     let layout = currentLayout(timetable, canGrid: gridGroup != nil)
@@ -154,19 +178,7 @@ struct ActivityTimetableView: View {
           ) { Text($0 == .mine ? "내 일정" : "전체") }
         }
         if mode == .all {
-          HStack(spacing: 8) {
-            if pages.count > 1 { pageChips(pages) }
-            Spacer(minLength: 0)
-            if gridGroup != nil {
-              DearbySegmentedControl(
-                values: [Layout.grid, Layout.list],
-                selection: Binding(get: { layout }, set: { self.layout = $0 }), fillsWidth: false
-              ) {
-                Image(systemName: $0 == .grid ? "square.grid.3x3" : "list.bullet")
-                  .accessibilityLabel($0 == .grid ? "격자" : "목록")
-              }
-            }
-          }
+          if pages.count > 1 { pageChips(pages) }
         } else {
           Text("공통 항목과 내 트랙 · 내가 담은 항목만 보여요.")
             .dearbyText(.caption)
@@ -176,7 +188,9 @@ struct ActivityTimetableView: View {
       .padding(.horizontal, DearbyMetrics.screenHorizontal)
       .padding(.bottom, 12)
       if mode == .mine {
-        TimetableMineList(blocks: store.mine?.blocks ?? [], groups: groups) { block, entry in
+        TimetableMineList(
+          blocks: store.mine?.blocks ?? [], groups: groups, open: { opened = $0 }
+        ) { block, entry in
           choose(block: block, entry: entry, pages: pages)
         }
       } else if let page {
@@ -367,51 +381,10 @@ struct TimetableAllList: View {
 
 // MARK: 내 일정
 
-/// 내 일정(서버 "내 일정"의 `blocks`): 전체 시간마다 줄기 하나. `ITEM`은 시각 · 제목 · 메타(겹치면 `겹쳐요`),
-/// `CHOICE`는 제목 없이 `고를 항목 n개 · 고르기`(누르면 전체의 그 시간)
-struct TimetableMineList: View {
-  let blocks: [TimetableBlock]
-  let groups: [ActivityTrackGroup<TrackChoiceTrack>]
-  let choose: (TimetableBlock, TimetableEntry) -> Void
-
-  var body: some View {
-    if blocks.allSatisfy({ $0.entries.isEmpty }) {
-      ContentUnavailableView("아직 내 일정이 없어요", systemImage: "calendar")
-    } else {
-      List {
-        ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-          Section {
-            ForEach(Array(block.entries.enumerated()), id: \.offset) { _, entry in
-              TimetableEntryRow(entry: entry, groups: groups) { choose(block, entry) }
-                .listRowInsets(.dearbyRow)
-                .dearbyRowSurface()
-            }
-          } header: {
-            if blocks.count > 1 {
-              Text(
-                ActivityTimelineLabels.join([
-                  block.title, block.from.map { $0.day.text(.parenthesized, today: .today()) },
-                ])
-              )
-              .dearbyText(.headline)
-              .foregroundStyle(Color(.textPrimary))
-              .textCase(nil)
-            }
-          }
-        }
-      }
-      .listStyle(.plain)
-      .scrollContentBackground(.hidden)
-    }
-  }
-}
-
-/// 내 일정 · 내 시간표의 한 줄
+/// 내 시간표(주간)의 내 일정 줄. 활동 시간표의 `내 일정`은 타임라인(`TimetableMineList`)이다
 struct TimetableEntryRow: View {
   let entry: TimetableEntry
   let groups: [ActivityTrackGroup<TrackChoiceTrack>]
-  /// 줄 전체가 링크인 곳(내 시간표)에서는 끄고 시스템 꺾쇠만 둔다
-  var showsChevron = true
   let choose: () -> Void
   @ScaledMetric(relativeTo: .caption) private var timeWidth: CGFloat = 48
 
@@ -430,7 +403,6 @@ struct TimetableEntryRow: View {
           HStack(spacing: 4) {
             Text("\(TimetableLabels.choiceText(entry.count)) · 고르기")
               .dearbyText(.innerTitle)
-            if showsChevron { DearbyChevron() }
           }
           .foregroundStyle(Color.accentColor)
           .frame(maxWidth: .infinity, alignment: .leading)
