@@ -179,7 +179,7 @@ struct MyTimetableView: View {
                     value: ActivityTimetableDestination(
                       activityID: block.activityId, startsWithAll: entry.isChoice)
                   ) {
-                    TimetableEntryRow(entry: entry, groups: [], showsChevron: false) {}
+                    TimetableEntryRow(entry: entry, groups: []) {}
                       .allowsHitTesting(false)
                   }
                   .listRowInsets(.dearbyRow)
