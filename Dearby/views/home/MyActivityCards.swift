@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 시안 14 "홈의 내 활동"의 구역 소제목: 17/600 제목과 13 보조 글이 한 줄(밑줄 맞춤). 오늘 · 지원 중 · 참가 중이 쓴다
+/// 구역 소제목(시안 14): 17/600 제목과 13 보조 글이 한 줄(밑줄 맞춤). 오늘 · 지원 중 · 참가 중이 쓴다
 struct HomeSectionHeader: View {
   let title: String
   var sub: String?
@@ -23,50 +23,175 @@ struct HomeSectionHeader: View {
   }
 }
 
-/// 카드 머리(시안 14): 위에서부터 `종류 · 주최`(11, 보조) · 활동 이름(15) · 보조 줄(13)이 왼쪽에, 배지가 오른쪽 위에 온다
-struct MyActivityCardHead<Trailing: View>: View {
-  let kindLine: String?
-  let title: String
-  var meta: String?
-  @ViewBuilder var trailing: Trailing
-
-  var body: some View {
-    HStack(alignment: .top, spacing: 12) {
-      VStack(alignment: .leading, spacing: 1) {
-        if let kindLine {
-          Text(kindLine).dearbyText(.micro).foregroundStyle(Color(.textSecondary))
-        }
-        Text(title)
-          .dearbyText(.innerTitle)
-          .foregroundStyle(Color(.textPrimary))
-          .multilineTextAlignment(.leading)
-        if let meta {
-          Text(meta)
-            .dearbyText(.caption)
-            .monospacedDigit()
-            .foregroundStyle(Color(.textSecondary))
-            .multilineTextAlignment(.leading)
-        }
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      trailing.padding(.top, 2)
-    }
+extension View {
+  /// 내 활동 카드의 면(시안 23, 2026-11-17 결정 "그림자 · 유리 없이 평평한 면 + 얇은 테두리"): 카드 면 + 1pt 구분선 테두리, 모서리 16, 안쪽 14
+  func homeActivityCard() -> some View {
+    let shape = RoundedRectangle(cornerRadius: DearbyRadius.section, style: .continuous)
+    return
+      self
+      .padding(14)
+      .background(Color(.card), in: shape)
+      .overlay { shape.strokeBorder(Color(.divider), lineWidth: 1) }
   }
 }
 
 extension MyActivity {
-  /// 카드 위 줄 `부트캠프 · 주최 이름`. 종류 · 주최 가운데 아는 것만 쓰고 둘 다 없으면 nil
-  var kindHostLine: String? { MyActivity.kindHostLine(for: activity.program) }
+  /// 카드 왼쪽 위 종류 글(`부트캠프`). 모르는 종류면 nil
+  var kindLabel: String? { ProgramKind.label(for: activity.program.kind) }
+}
 
-  static func kindHostLine(for program: Program) -> String? {
-    let parts = [ProgramKind.label(for: program.kind), program.hostName].compactMap {
-      ActivityLabels.nonEmpty($0)
+/// 카드의 두 열(시안 23): 왼쪽 64 폭 열(위 종류 11/600, 64×64 썸네일 모서리 12, 오늘 진행 중이면 아래 LIVE 알약 56×24)과
+/// 오른쪽 글 열(16 조직 로고와 `조직 · 시리즈` 한 줄, 오른쪽 위 배지, 이름 15, 정보 줄). 진행 막대는 글 열 아래(왼쪽 76 들여쓰기)에 온다.
+/// 썸네일은 프로그램 커버가 있으면 커버, 없거나 못 받으면 조직 로고 · 첫 글자(`ProgramThumbnail`). 프로그램을 모르면 이름 첫 글자 타일이다
+struct MyActivityCardLayout<Trailing: View, Info: View>: View {
+  let program: Program?
+  let title: String
+  var kindLabel: String?
+  var isLive = false
+  var cells: [MyActivityCardLabels.StageCell]?
+  @ViewBuilder var trailing: Trailing
+  @ViewBuilder var info: Info
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(alignment: .top, spacing: 12) {
+        leftColumn
+        VStack(alignment: .leading, spacing: 2) {
+          HStack(alignment: .top, spacing: 8) {
+            if let program {
+              OrganizationLine(program: program)
+            } else {
+              Spacer(minLength: 0)
+            }
+            trailing
+          }
+          Text(title)
+            .dearbyText(.innerTitle)
+            .foregroundStyle(Color(.textPrimary))
+            .multilineTextAlignment(.leading)
+          info
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      if let cells {
+        StageBar(cells: cells).padding(.leading, 76)
+      }
     }
-    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+  }
+
+  private var leftColumn: some View {
+    VStack(spacing: 6) {
+      if let kindLabel {
+        Text(kindLabel).dearbyText(.microSemibold).foregroundStyle(Color(.textSecondary))
+          .lineLimit(1)
+      }
+      CardThumbnail(program: program, name: title)
+      if isLive { LivePill() }
+    }
+    .frame(width: 64)
   }
 }
 
-/// 지원 중 카드(시안 14): 오른쪽 위 `D-3 · 발표` 배지, 선발 단계가 여럿이면 가로 막대(지난 단계 채움, 지금 단계 빗금, 남은 단계 옅게)와 아래 이름 줄,
+/// 64×64 썸네일 모서리 12
+private struct CardThumbnail: View {
+  let program: Program?
+  let name: String
+
+  var body: some View {
+    Group {
+      if let program {
+        ZStack {
+          ProgramThumbnail(program: program, size: 64)
+          if let cover = URL.web(program.cover?.url) {
+            AsyncImage(url: cover) { phase in
+              if let image = phase.image {
+                image.resizable().scaledToFill()
+              }
+            }
+          }
+        }
+      } else {
+        DearbyLogoTile(logoURL: nil, tint: nil, initial: String(name.prefix(1)), size: 64)
+      }
+    }
+    .frame(width: 64, height: 64)
+    .clipShape(.rect(cornerRadius: 12, style: .continuous))
+    .accessibilityHidden(true)
+  }
+}
+
+/// 16 조직 로고(모서리 6, 없으면 민트 면에 첫 글자)와 `조직 · 시리즈` 13 보조색 한 줄
+private struct OrganizationLine: View {
+  let program: Program
+
+  var body: some View {
+    HStack(spacing: 6) {
+      AsyncImage(
+        url: URL.web(program.organization?.logoUrl) ?? URL.web(program.host?.logoUrl)
+      ) { phase in
+        if let image = phase.image {
+          image.resizable().scaledToFit().background(Color(.logoTile))
+        } else {
+          Text(initial)
+            .dearbyText(.microBold)
+            .foregroundStyle(Color(.mintForeground))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(.tealSoft))
+        }
+      }
+      .frame(width: 16, height: 16)
+      .clipShape(.rect(cornerRadius: 6, style: .continuous))
+      Text(ActivityLabels.hostLine(program))
+        .dearbyText(.caption)
+        .foregroundStyle(Color(.textSecondary))
+        .lineLimit(1)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityHidden(true)
+  }
+
+  private var initial: String {
+    program.organization?.initial ?? program.host?.initial
+      ?? String((program.hostName ?? program.name).prefix(1))
+  }
+}
+
+/// 진행 중 알약(시안 23): 청록 면 56×24, 흰 막대 셋 + `LIVE` 11/700
+private struct LivePill: View {
+  var body: some View {
+    HStack(spacing: 5) {
+      DearbyLiveBars()
+      Text("LIVE").dearbyText(.microBold)
+    }
+    .foregroundStyle(.white)
+    .frame(width: 56, height: 24)
+    .background(Color(.tealFill), in: .capsule)
+    .accessibilityLabel("진행 중")
+  }
+}
+
+/// 정보 줄(시안 23): 아이콘 + 굵은 이름표(`과제`) + 값(보조색)
+struct CardInfoLine: View {
+  let systemImage: String
+  let label: String
+  let value: String
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 5) {
+      Image(systemName: systemImage)
+        .font(.system(size: 11, weight: .semibold))
+        .foregroundStyle(Color(.textPrimary))
+        .frame(width: 13)
+        .accessibilityHidden(true)
+      (Text(label).font(.dearby(.controlLabel)).foregroundStyle(Color(.textPrimary))
+        + Text(" \(value)").font(.dearby(.caption)).foregroundStyle(Color(.textSecondary)))
+        .monospacedDigit()
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+/// 지원 중 카드: 오른쪽 위 `D-3 · 적성진단` 배지(다음 일정의 남은 시간과 일정 이름), 정보 줄 `적성진단 11월 21일 (토) · 온라인`, 선발 일정이 둘 이상이면 가로 막대(글 열 아래),
 /// 하나뿐이거나 앱 참여 승인 대기면 `승인 대기` 알약과 "결과가 나오면 알려 드려요."
 struct ApplyingActivityCard: View {
   let item: MyActivity
@@ -74,38 +199,33 @@ struct ApplyingActivityCard: View {
   var body: some View {
     let badge = MyActivityCardLabels.applyingBadge(item)
     let progress = MyActivityCardLabels.progress(item)
-    VStack(alignment: .leading, spacing: 12) {
-      MyActivityCardHead(kindLine: item.kindHostLine, title: item.activity.name) {
-        switch progress {
-        case .stages:
-          if let badge {
-            DearbyBadge(badge.text).accessibilityLabel(badge.spoken)
-          }
-        case .pending:
-          if item.approvalStatus == .pending {
-            DearbyBadge("승인 대기", kind: .muted)
-          } else if let badge {
-            DearbyBadge(badge.text).accessibilityLabel(badge.spoken)
-          }
-        }
+    let next = MyActivityCardLabels.nextInfo(item)
+    MyActivityCardLayout(
+      program: item.activity.program, title: item.activity.name, kindLabel: item.kindLabel,
+      cells: { if case .stages(let cells) = progress { cells } else { nil } }()
+    ) {
+      if item.approvalStatus == .pending {
+        DearbyBadge("승인 대기", kind: .muted)
+      } else if let badge {
+        DearbyBadge(badge.text).accessibilityLabel(badge.spoken)
       }
+    } info: {
       switch progress {
-      case .stages(let cells):
-        StageBar(cells: cells)
+      case .stages:
+        if let next { CardInfoLine(systemImage: "calendar", label: next.label, value: next.value) }
       case .pending:
         Text("결과가 나오면 알려 드려요.")
           .dearbyText(.caption)
           .foregroundStyle(Color(.textSecondary))
       }
     }
-    .padding(16)
-    .dearbyCardSurface(cornerRadius: DearbyRadius.section)
+    .homeActivityCard()
     .accessibilityElement(children: .combine)
   }
 }
 
 /// 선발 단계 가로 막대(높이 6, 칸 사이 4)와 아래 단계 이름 줄(11, 지금 단계는 굵게). 화면 읽기에는 `선발 3단계 중 2단계, 코딩테스트`
-private struct StageBar: View {
+struct StageBar: View {
   let cells: [MyActivityCardLabels.StageCell]
 
   var body: some View {
@@ -169,28 +289,31 @@ private struct HatchedCapsule: View {
   }
 }
 
-/// 참가 중 카드(시안 14): 오른쪽 위 `D-4 · 과제` 배지(없으면 다음 일정의 `D-n · 이름`)와 아래 한 줄 "3주차 과제 4개 중 1개를 냈어요"(과제가 없으면 다음 일정)
+/// 참가 중 카드: 오른쪽 위 `D-4 · 과제` 배지(없으면 다음 일정의 `D-n · 이름`), 정보 줄 `과제 3주차 4개 중 1개를 냈어요` · `다음 일정 11월 21일 (토) 14:00`(과제가 없으면 과제 줄 없음),
+/// 글 열 아래에 진행 막대(지원 · 선발 · 활동 일정 가운데 보이는 칸)
 struct ParticipatingActivityCard: View {
   let item: MyActivity
   let tasks: ActivityTasks?
 
   var body: some View {
     let badge = MyActivityCardLabels.participatingBadge(item, tasks: tasks)
-    let line = MyActivityCardLabels.participatingLine(item, tasks: tasks)
-    VStack(alignment: .leading, spacing: 12) {
-      MyActivityCardHead(kindLine: item.kindHostLine, title: item.activity.name) {
-        if let badge {
-          DearbyBadge(badge.text).accessibilityLabel(badge.spoken)
-        }
+    let next = MyActivityCardLabels.nextInfo(item, genericSchedule: true)
+    MyActivityCardLayout(
+      program: item.activity.program, title: item.activity.name, kindLabel: item.kindLabel,
+      cells: MyActivityCardLabels.participatingCells(item)
+    ) {
+      if let badge {
+        DearbyBadge(badge.text).accessibilityLabel(badge.spoken)
       }
-      if let line {
-        Text(line)
-          .dearbyText(.caption)
-          .foregroundStyle(Color(.textSecondary))
+    } info: {
+      if let tasks {
+        CardInfoLine(
+          systemImage: "checkmark.square", label: "과제",
+          value: MyActivityCardLabels.taskValue(tasks))
       }
+      if let next { CardInfoLine(systemImage: "calendar", label: next.label, value: next.value) }
     }
-    .padding(16)
-    .dearbyCardSurface(cornerRadius: DearbyRadius.section)
+    .homeActivityCard()
     .accessibilityElement(children: .combine)
   }
 }
