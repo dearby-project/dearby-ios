@@ -142,7 +142,8 @@
           completed: true),
         personalRecords[0],
         recordJSON(
-          courses[2], status: "ENDED", approval: "PENDING", attended: false, confirmation: true,
+          courses[2], status: "AWAITING_CONFIRMATION", approval: "PENDING", attended: false,
+          confirmation: true,
           completed: false, requestedCompletion: true),
         personalRecords[1],
         personalRecords[2],

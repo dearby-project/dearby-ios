@@ -5,9 +5,9 @@ import Foundation
 /// 값은 서버가 응답을 만든 시각에 계산한 것이다
 nonisolated enum MyActivityCardLabels {
   /// 지원 중: 선발 중인 활동(승인 대기 포함)을 발표(다음 일정)가 가까운 순으로. 다음 일정이 없는 것은 뒤.
-  /// 지난 활동에 낸 참여 확인 요청은 지원이 아니라 활동 기록이라 홈에 넣지 않는다
+  /// 지난 활동에 낸 참여 확인 요청(`AWAITING_CONFIRMATION`)은 지원이 아니라 활동 기록이라 홈에 넣지 않는다
   static func applying(_ items: [MyActivity]) -> [MyActivity] {
-    items.filter { $0.status == .selecting && !$0.confirmationRequest }
+    items.filter { $0.status == .selecting }
       .sorted { nextDate($0) < nextDate($1) }
   }
 

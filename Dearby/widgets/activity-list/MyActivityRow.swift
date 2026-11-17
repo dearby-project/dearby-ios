@@ -61,7 +61,7 @@ extension MyActivityLabels.Glyph.Kind {
   var symbol: String {
     switch self {
     case .bookmarked: "circle"
-    case .selecting: "circle.lefthalf.filled"
+    case .selecting, .awaitingConfirmation: "circle.lefthalf.filled"
     case .waiting: "circle.inset.filled"
     case .participating, .ended: "circle.fill"
     }
@@ -72,7 +72,7 @@ extension MyActivityLabels.Glyph.Kind {
   var tint: Color {
     switch self {
     case .bookmarked, .ended: Color(.textSecondary)
-    case .selecting: Color(.amber)
+    case .selecting, .awaitingConfirmation: Color(.amber)
     case .waiting, .participating: Color.accentColor
     }
   }
