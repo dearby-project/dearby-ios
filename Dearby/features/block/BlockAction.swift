@@ -66,12 +66,14 @@ private struct BlockConfirmation: ViewModifier {
       .sheet(item: $reporting) { reported in
         ReportSheet(target: reported) {
           toast = ToastMessage("신고했어요. 운영팀이 살펴볼게요")
-          guard !blocks.isBlocked(reported.handle) else { return }
+          // 핸들을 모르는 보낸 사람(메시지 신고)은 차단을 묻지 않는다
+          guard !reported.handle.isEmpty, !blocks.isBlocked(reported.handle) else { return }
           Task {
             // 신고 시트가 내려간 뒤에 묻는다(시트와 알림창이 겹치지 않게)
             try? await Task.sleep(for: .milliseconds(600))
             var next = reported
             next.followsReport = true
+            next.message = nil
             target = next
           }
         }

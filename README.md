@@ -346,8 +346,10 @@ Dearby/
   * 팀으로 지원: 신청 시트의 `extraSections`에 `지원 방식` 묶음(`TeamApplyChoice`: `혼자 지원` · `○○ 팀으로 지원`, 팀으로만 받으면 팀 줄 하나)을 붙이고 `POST /v1/teams/{id}/application`. 참여 막대는 팀으로만 받는 활동에서 팀이 없으면 `팀 만들기`, 팀장이면 `팀으로 지원`, 지원 전 팀의 팀원이면 누를 수 없는 `팀장이 지원해요`. 팀으로 낸 신청의 트랙 · 답은 팀장만 바꾼다.
   * 트랙 정원(#277): 활동 한 건의 `tracks[].full`이면 신청 시트 · 머리의 구분 메뉴에서 미리 `정원이 찼어요`로 막는다(지금 내 트랙은 그대로). 409 `TRACK_CHANGE_CLOSED` `모집이 끝나서 트랙을 바꿀 수 없어요. 바꾸려면 호스트에게 요청해 주세요`, `TEAM_APPLICATION` `팀으로 낸 신청은 팀장이 바꿔요`.
   * 관리하는 활동(`GET /v1/activities/{id}/my-permissions`에 `activity.edit`, 웹과 같은 판정)이면 참여 막대 대신 `내가 관리하는 활동이에요. 신청자 관리는 웹에서 해요`.
+  * 초대 메시지 신고(서버 report.md "팀 초대", #282): 받은 초대 · 내 팀에 온 합류 요청 줄의 `⋯` › `메시지 신고하기`(메시지가 있을 때만). 신고 시트(`ReportSheet`)를 같이 쓰고 안내는 `○○님이 보낸 팀 초대 메시지를 신고하는 까닭을 골라 주세요. 운영팀이 살펴봐요`, `POST /v1/reports/team-invitations {invitationId, reason, detail?}`. 되면 토스트 `신고했어요. 운영팀이 살펴볼게요`와, 핸들을 아는 보낸 사람을 아직 차단하지 않았으면 `○○님도 차단할까요`. 409 `REPORT_ALREADY_PENDING` `이미 신고한 메시지예요. 운영팀이 살펴보고 있어요`, 404 `INVITATION_NOT_FOUND` `초대를 찾을 수 없어요. 팀이 해체됐을 수 있어요`. 신고해도 초대는 그대로다.
+  * `팀` 묶음의 시트(답하기 · 팀 만들기 · 신고)와 알림창은 묶음(`Section`)이 아니라 묶음 머리에 단다. 묶음에 달면 줄마다 붙어 서로 막아 시트가 열리지 않았다(가짜 상태에서 확인).
   * 알림 `TEAM_INVITED` · `TEAM_JOIN_REQUESTED` · `TEAM_ASSIGNED` · `TEAM_BELOW_MIN`은 기본 규칙대로 활동 상세를 열고, 받은 초대는 그 상세의 `팀` 묶음에 보인다(`invitationId`로 시트를 바로 띄우지는 않는다).
-  * 가짜 상태: `DEARBY_FIXTURE_SCREEN=teamSection|team|teamFind`(+ `DEARBY_FIXTURE_TEAM=leader|member|applied|formation`, `DEARBY_FIXTURE_TEAMINVITE=1`. 팀원 하린은 연락처와 받은 명함이 있고 민지는 없다), 관리자 막대 `activityOpen` + `DEARBY_FIXTURE_JOIN=approval DEARBY_FIXTURE_HOST=1`.
+  * 가짜 상태: `DEARBY_FIXTURE_SCREEN=teamSection|team|teamFind`(+ `DEARBY_FIXTURE_TEAM=leader|member|applied|formation`, `DEARBY_FIXTURE_TEAMINVITE=1`(+ `DEARBY_FIXTURE_TEAMREPORT=sheet|afterReport|answer`: 메시지 신고 시트 · 신고 뒤 차단 묻기 · 답하기 시트). 팀원 하린은 연락처와 받은 명함이 있고 민지는 없다), 관리자 막대 `activityOpen` + `DEARBY_FIXTURE_JOIN=approval DEARBY_FIXTURE_HOST=1`.
 * 그리지 않는 것: 소개 글(서버에 칸이 없음), 분야 태그(분야 화면은 서버가 없음), 내 활동에 추가 · 캘린더 연동 · 겹침 확인 · 지도(#19), 선발 결과 선택지(`statusOptions`, 내 활동).
 
 ## 프로그램 화면

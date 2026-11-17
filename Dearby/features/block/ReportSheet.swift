@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// 신고 시트(웹 docs/flows/cards.md "신고와 차단"과 같은 글): 안내 → 까닭 하나(라디오 줄) → 자세한 내용(선택, 기타면 필수, 500자) → `신고하기`.
-/// 보내는 동안은 닫히지 않는다. 되면 `onSent`(부르는 쪽이 토스트와 "차단도 할까요"를 잇는다)
+/// 보내는 동안은 닫히지 않는다. 되면 `onSent`(부르는 쪽이 토스트와 "차단도 할까요"를 잇는다).
+/// `target.message`가 있으면 사람 대신 그 사람이 보낸 팀 초대 · 합류 요청 메시지를 신고한다(서버 report.md "팀 초대")
 struct ReportSheet: View {
   let target: BlockTarget
   let onSent: () -> Void
@@ -19,12 +20,20 @@ struct ReportSheet: View {
     reason != nil && !(reason == .other && trimmed.isEmpty) && !isTooLong && !isSending
   }
 
+  private var intro: String {
+    guard let message = target.message else {
+      return "@\(target.handle) 님을 신고하는 까닭을 골라 주세요. 운영팀이 살펴봐요"
+    }
+    let kind = message.isJoinRequest ? "합류 요청" : "팀 초대"
+    return "\(target.name)님이 보낸 \(kind) 메시지를 신고하는 까닭을 골라 주세요. 운영팀이 살펴봐요"
+  }
+
   var body: some View {
     NavigationStack {
       List {
         Group {
           Section {
-            Text("@\(target.handle) 님을 신고하는 까닭을 골라 주세요. 운영팀이 살펴봐요")
+            Text(intro)
               .dearbyText(.body)
               .foregroundStyle(Color(.textSecondary))
               .listRowSeparator(.hidden)
@@ -101,9 +110,15 @@ struct ReportSheet: View {
     failure = nil
     Task {
       defer { isSending = false }
-      if let message = await ReportText.send(
-        handle: target.handle, reason: reason, detail: detail, using: session)
-      {
+      let problem =
+        if let message = target.message {
+          await ReportText.sendInvitation(
+            message.invitationID, reason: reason, detail: detail, using: session)
+        } else {
+          await ReportText.send(
+            handle: target.handle, reason: reason, detail: detail, using: session)
+        }
+      if let message = problem {
         failure = message
       } else {
         dismiss()
