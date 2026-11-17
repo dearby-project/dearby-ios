@@ -24,6 +24,8 @@ nonisolated enum MyActivityStatus: String, Hashable, Sendable {
   case participating = "PARTICIPATING"
   case waiting = "WAITING"
   case selecting = "SELECTING"
+  /// 호스트가 연 활동에 "참여했어요"로 낸 참여 확인 요청이 호스트의 확인을 기다리는 중(서버 participation.md "화면 상태"). 선발 과정에 서지 않는다
+  case awaitingConfirmation = "AWAITING_CONFIRMATION"
   case bookmarked = "BOOKMARKED"
   case ended = "ENDED"
   case unknown = "UNKNOWN"
@@ -247,7 +249,7 @@ nonisolated struct MyActivity: Decodable, Hashable, Identifiable, Sendable {
   }
 
   /// 호스트의 확인을 기다리는 참여 확인 요청("확인 기다리는 중")
-  var isAwaitingConfirmation: Bool { confirmationRequest && approvalStatus == .pending }
+  var isAwaitingConfirmation: Bool { status == .awaitingConfirmation }
 }
 
 /// 수료 표시: 호스트가 표시했거나(`HOST`) 수집한 활동에서 본인이 남겼다(`SELF`, 화면은 "본인이 기록함")

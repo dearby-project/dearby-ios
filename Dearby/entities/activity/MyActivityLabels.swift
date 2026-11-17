@@ -8,7 +8,7 @@ nonisolated enum MyActivityLabels {
   /// 썸네일 아래 한 줄: 모양 + 이름. 찜 · 끝남은 회색, 선발 중은 호박색, 대기 중 · 참여 중은 청록으로 그린다
   struct Glyph: Hashable, Sendable {
     enum Kind: Sendable {
-      case bookmarked, selecting, waiting, participating, ended
+      case bookmarked, selecting, awaitingConfirmation, waiting, participating, ended
     }
 
     let kind: Kind
@@ -25,12 +25,10 @@ nonisolated enum MyActivityLabels {
     case .waiting: Glyph(kind: .waiting, title: "대기 중")
     case .selecting:
       Glyph(kind: .selecting, title: selectingTitle(item))
+    // 호스트가 열어 둔 활동에 낸 "참여했어요" 요청: 선발 과정에 서지 않는다(서버 `AWAITING_CONFIRMATION`)
+    case .awaitingConfirmation: Glyph(kind: .awaitingConfirmation, title: "확인 대기")
     case .bookmarked: Glyph(kind: .bookmarked, title: "찜")
-    case .ended:
-      Glyph(
-        kind: .ended,
-        title: item.isAwaitingConfirmation
-          ? "확인 대기" : item.approvalStatus == .rejected ? "거절됨" : "끝남")
+    case .ended: Glyph(kind: .ended, title: item.approvalStatus == .rejected ? "거절됨" : "끝남")
     case .unknown, nil: nil
     }
   }
@@ -46,8 +44,6 @@ nonisolated enum MyActivityLabels {
   }
 
   private static func selectingTitle(_ item: MyActivity) -> String {
-    // 호스트가 연 활동에 "참여했어요"로 낸 요청은 호스트가 확인할 때까지 이 글이다(서버 participation.md "참여했어요")
-    if item.isAwaitingConfirmation { return "확인 대기" }
     if item.approvalStatus == .pending { return "승인 대기" }
     // 첫 선발 단계가 시작하기 전(모집 마감 전)은 일정이 아니라 `지원` 단계다
     if [.open, .upcoming].contains(item.activity.recruitmentStatus) { return "지원" }
