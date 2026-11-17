@@ -193,7 +193,7 @@ struct HomeView: View {
     if !today.cards.isEmpty {
       TodayTimetableSection(
         cards: today.cards,
-        kindLine: { id in mine.items.first { $0.activityId == id }?.kindHostLine },
+        activity: { id in mine.items.first { $0.activityId == id } },
         openMyTimetable: { showsMyTimetable = true })
     }
     // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 오늘 · 지원 중 · 참가 중이 모두 비었을 때만 함께 보인다

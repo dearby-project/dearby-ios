@@ -8,8 +8,8 @@ import SwiftUI
 /// 취소된 회차는 오늘 응답에 오지 않는다(서버 기본값)
 struct TodayTimetableSection: View {
   let cards: [TodayTimetableCard]
-  /// 활동 id로 찾은 `종류 · 주최` 줄(내 활동에 없으면 nil)
-  let kindLine: (String) -> String?
+  /// 활동 id로 찾은 내 활동(종류 · 썸네일 · 조직은 서버 오늘 응답에 없어 여기서 가져온다. 없으면 nil)
+  let activity: (String) -> MyActivity?
   /// 내 시간표를 연다(목록 줄 안의 `NavigationLink`는 단추 모양을 받지 않아 단추로 두고 홈이 push한다)
   let openMyTimetable: () -> Void
 
@@ -29,7 +29,7 @@ struct TodayTimetableSection: View {
       HomeSectionHeader(
         title: "오늘", sub: CalendarDay.today().text(.full, today: .today()))
       ForEach(Array(cards.prefix(2).enumerated()), id: \.offset) { _, card in
-        TodayTimetableCardView(card: card, kindLine: kindLine(card.block.activityId))
+        TodayTimetableCardView(card: card, mine: activity(card.block.activityId))
           .listRowInsets(.dearbyRow)
           .listRowSeparator(.hidden)
       }
@@ -85,29 +85,28 @@ private struct TodayLivePinRow: View {
 
 private struct TodayTimetableCardView: View {
   let card: TodayTimetableCard
-  let kindLine: String?
+  /// 같은 활동의 내 활동(없으면 종류 · 조직 줄 없이 이름 첫 글자 타일)
+  let mine: MyActivity?
 
   var body: some View {
     let block = card.block
     VStack(alignment: .leading, spacing: 12) {
       NavigationLink(value: ActivityTimetableDestination(activityID: block.activityId)) {
-        // 바꾼 제목 · 시각 · 장소는 칸에 이미 들어 있다
-        let meta = ActivityTimelineLabels.join([
-          block.title, TimetableLabels.momentRange(block.from, block.to),
-          ActivityLabels.placeLine(block.place),
-        ])
-        VStack(alignment: .leading, spacing: 4) {
-          MyActivityCardHead(
-            kindLine: kindLine, title: block.activityName, meta: meta.isEmpty ? nil : meta
-          ) {
-            if card.isLive {
-              LiveBadge()
-            } else if card.state == "ENDED" {
-              DearbyBadge("끝났어요", kind: .muted)
-            }
-          }
+        MyActivityCardLayout(
+          program: mine?.activity.program, title: block.activityName, kindLabel: mine?.kindLabel,
+          isLive: card.isLive
+        ) {
           if block.changed || block.makeup {
             HStack(spacing: 6) { TimetableBlockBadges(block: block) }
+          } else if card.state == "ENDED" {
+            DearbyBadge("끝났어요", kind: .muted)
+          }
+        } info: {
+          if let time = TimetableLabels.momentRange(block.from, block.to) {
+            CardInfoLine(systemImage: "clock", label: "오늘", value: time)
+          }
+          if let place = ActivityLabels.placeLine(block.place) {
+            CardInfoLine(systemImage: "mappin", label: "장소", value: place)
           }
         }
         .contentShape(.rect)
@@ -115,14 +114,16 @@ private struct TodayTimetableCardView: View {
       .buttonStyle(.plain)
       .navigationLinkIndicatorVisibility(.hidden)
       .accessibilityElement(children: .combine)
-      VStack(alignment: .leading, spacing: 10) {
-        if let current = card.current { line("지금", current) }
-        if let next = card.next { line("다음", next) }
+      if card.current != nil || card.next != nil {
+        Rectangle().fill(Color(.divider)).frame(height: 0.5)
+        VStack(alignment: .leading, spacing: 10) {
+          if let current = card.current { line("지금", current) }
+          if let next = card.next { line("다음", next) }
+        }
       }
       if card.state != "ENDED" { TodayLivePinRow(activityID: block.activityId) }
     }
-    .padding(16)
-    .dearbyCardSurface(cornerRadius: DearbyRadius.section)
+    .homeActivityCard()
   }
 
   @ViewBuilder
@@ -180,23 +181,6 @@ private struct TodayTimetableCardView: View {
   }
 }
 
-/// 진행 중 배지(시안 14): 청록 면 + 흰 막대 셋 + `LIVE` 12/700
-private struct LiveBadge: View {
-  var body: some View {
-    HStack(spacing: 5) {
-      DearbyLiveBars()
-      Text("LIVE")
-    }
-    .font(.dearby(.badge))
-    .foregroundStyle(.white)
-    .padding(.horizontal, 10)
-    .frame(minHeight: 24)
-    .background(Color(.tealFill), in: .capsule)
-    .fixedSize()
-    .accessibilityLabel("LIVE")
-  }
-}
-
 /// `지금`(민트 면) · `다음`(선) 칩: 너비 36, 12/700
 private struct Chip: View {
   let label: String
@@ -206,7 +190,7 @@ private struct Chip: View {
     Text(label)
       .dearbyText(.badge)
       .foregroundStyle(Color(isNow ? .mintForeground : .textSecondary))
-      .frame(width: 40, height: 24)
+      .frame(width: 36, height: 24)
       .background(isNow ? Color(.tealSoft) : .clear, in: .capsule)
       .overlay {
         if !isNow { Capsule().strokeBorder(Color(.divider), lineWidth: 1) }

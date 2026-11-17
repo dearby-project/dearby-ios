@@ -14,7 +14,7 @@
       let items = [
         item(
           "02", status: "SELECTING", selection: "REMAINING", currentStage: "h-announce",
-          recruiting: false,
+          recruiting: false, place: "온라인",
           next:
             #"{"type": "SCHEDULE", "scheduleId": "h-announce", "at": {"date": "2026-11-20", "time": null}}"#,
           schedules: [
@@ -27,25 +27,37 @@
           schedules: []),
         item(
           "01", status: "PARTICIPATING", selection: "DONE",
-          next: #"{"type": "PERIOD_END", "at": {"date": "2026-12-23", "time": "22:00"}}"#,
-          schedules: []),
+          next:
+            #"{"type": "SCHEDULE", "scheduleId": "h-main", "at": {"date": "2026-11-21", "time": "14:00"}}"#,
+          schedules: [
+            schedule("h-doc2", "면접", "2026-10-28"),
+            schedule("h-ot", "OT", "2026-11-02", phase: "ACTIVITY"),
+            schedule("h-main", "활동", "2026-11-09", phase: "ACTIVITY"),
+          ]),
         item(
           "08", status: "PARTICIPATING", selection: "DONE",
           next: #"{"type": "PERIOD_START", "at": {"date": "2026-12-23", "time": "22:00"}}"#,
-          schedules: []),
+          schedules: [schedule("h-kick", "개강", "2026-12-23", phase: "ACTIVITY")]),
         item("05", status: "PARTICIPATING", selection: "DONE", next: nil, schedules: []),
       ]
       return #"{"items": [\#(items.joined(separator: ","))], "totalCount": \#(items.count)}"#
     }
 
-    private static func schedule(_ id: String, _ title: String, _ date: String) -> String {
-      #"{"id": "\#(id)", "phase": "SELECTION", "title": "\#(title)", "from": {"date": "\#(date)", "time": null}, "to": null, "dateLabel": null, "statusOptions": [], "record": null}"#
+    private static func schedule(
+      _ id: String, _ title: String, _ date: String, phase: String = "SELECTION"
+    ) -> String {
+      #"{"id": "\#(id)", "phase": "\#(phase)", "title": "\#(title)", "from": {"date": "\#(date)", "time": null}, "to": null, "dateLabel": null, "statusOptions": [], "record": null}"#
     }
 
     private static func item(
       _ number: String, status: String, selection: String, approval: String? = nil,
-      currentStage: String? = nil, recruiting: Bool = true, next: String?, schedules: [String]
+      currentStage: String? = nil, recruiting: Bool = true, place: String? = nil, next: String?,
+      schedules: [String]
     ) -> String {
+      let place =
+        place.map {
+          #"{"name": "\#($0)", "address": null, "short": "\#($0)", "lat": null, "lng": null}"#
+        } ?? "null"
       let id = "ac000000-0000-4000-8000-0000000000\(number)"
       guard
         let root = try? JSONSerialization.jsonObject(with: Data(discoverLines.utf8))
@@ -63,7 +75,7 @@
          "status": "\(status)", "selectionStatus": "\(selection)", "endReason": null,
          "currentStageId": \(currentStage.map { "\"\($0)\"" } ?? "null"), "next": \(next ?? "null"),
          "date": "2026-11-19", "completion": null,
-         "resolved": {"place": null, "eligibility": [], "preferredEligibility": [], "fee": null, "benefits": [],
+         "resolved": {"place": \(place), "eligibility": [], "preferredEligibility": [], "fee": null, "benefits": [],
            "period": {"from": null, "to": null}, "schedules": [\(schedules.joined(separator: ","))]},
          "approvalStatus": \(approval.map { "\"\($0)\"" } ?? "null"), "activity": \(activityJSON)}
         """
