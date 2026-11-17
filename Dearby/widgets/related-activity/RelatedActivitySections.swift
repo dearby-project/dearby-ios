@@ -75,6 +75,33 @@ struct RelatingActivitiesSection: View {
   }
 }
 
+/// `RelatingActivitiesSection`의 카드 판(프로그램 화면의 `이 시리즈와 관련된 활동`): `ScrollView` 안의 `DearbySectionCard`에 행을 담는다
+struct RelatingActivitiesCard: View {
+  let title: String
+  let items: [RelatingActivity]
+
+  var body: some View {
+    if !items.isEmpty {
+      DearbySectionCard(title: title) {
+        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+          if index > 0 { DearbyCardRowDivider() }
+          NavigationLink(value: ActivityDestination(item.activity)) {
+            VStack(alignment: .leading, spacing: 8) {
+              ActivityRow(activity: item.activity, style: .countdown)
+              if !item.sameHost {
+                DearbyBadge("회원이 연 활동", kind: .muted)
+                  .padding(.leading, 76)
+                  .accessibilityLabel("회원이 연 활동. 이 페이지의 호스트가 운영하지 않아요")
+              }
+            }
+          }
+          .dearbyCardRowLink()
+        }
+      }
+    }
+  }
+}
+
 /// 회원이 연 활동 안내 한 줄: 배지와 글
 private struct MemberHostedNote: View {
   let text: String

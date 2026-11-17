@@ -73,28 +73,21 @@ struct OrganizationDetailView: View {
 
   private var list: some View {
     let today = CalendarDay.today()
-    return List {
-      Group {
+    return ScrollView {
+      // 묶음은 카드이고 사이는 28(시안 `.sect`)이다
+      LazyVStack(alignment: .leading, spacing: DearbyMetrics.sectionSpacing) {
         if let head {
-          Section {
-            OrganizationHeadView(
-              summary: head, ancestors: detail.value?.ancestors, counts: counts, follow: follow,
-              toast: $toast
-            ) { ancestor = PushedOrganization(destination: OrganizationDestination($0)) }
-            .listRowInsets(.dearbyRow)
-            .listRowSeparator(.hidden)
-          }
+          OrganizationHeadView(
+            summary: head, ancestors: detail.value?.ancestors, counts: counts, follow: follow,
+            toast: $toast
+          ) { ancestor = PushedOrganization(destination: OrganizationDestination($0)) }
         }
         if !detail.isNotFound {
           switch detail.status {
           case .loading where summary == nil:
-            Section {
-              ProgressView()
-                .frame(maxWidth: .infinity)
-                .listRowSeparator(.hidden)
-                .accessibilityLabel("불러오는 중")
-            }
-            .listRowInsets(.dearbyRow)
+            ProgressView()
+              .frame(maxWidth: .infinity)
+              .accessibilityLabel("불러오는 중")
           default:
             EmptyView()
           }
@@ -103,11 +96,9 @@ struct OrganizationDetailView: View {
           childSections
         }
       }
-      // 줄의 면도 화면 바탕색이다(시스템 기본은 다크에서 순검정이라 바탕과 어긋난다)
-      .dearbyRowSurface()
+      .padding(.horizontal, DearbyMetrics.screenHorizontal)
+      .padding(.bottom, 24)
     }
-    .listStyle(.plain)
-    .scrollContentBackground(.hidden)
     .navigationDestination(item: $ancestor) {
       OrganizationDetailView(destination: $0.destination)
     }
@@ -126,26 +117,25 @@ struct OrganizationDetailView: View {
   private func programSections(today: CalendarDay) -> some View {
     switch programs.status {
     case .loading:
-      Section {
+      DearbySectionCard {
         ForEach(0..<3, id: \.self) { index in
-          ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
+          ActivityRowPlaceholder(announcesLoading: index == 0)
         }
       }
     case .failed(let message):
-      DearbySectionTitleRow(title: "프로그램")
-      Section {
+      DearbySectionCard(title: "프로그램") {
         DearbyFailureRow(message: message) { Task { await programs.refresh(using: session) } }
       }
     case .loaded where programs.items.isEmpty:
       EmptyView()
     case .loaded:
-      DearbySectionTitleRow(title: "프로그램")
-      Section {
-        ForEach(programs.items) { program in
+      DearbySectionCard(title: "프로그램") {
+        ForEach(Array(programs.items.enumerated()), id: \.element.id) { index, program in
+          if index > 0 { DearbyCardRowDivider() }
           NavigationLink(value: ProgramDestination(program)) {
             OrganizationProgramRow(program: program, today: today)
           }
-          .listRowInsets(.dearbyRow)
+          .dearbyCardRowLink()
           .onAppear {
             if program.id == programs.items.last?.id {
               Task { await programs.loadMore(using: session) }
@@ -165,18 +155,16 @@ struct OrganizationDetailView: View {
   @ViewBuilder
   private func registeredSections(today: CalendarDay) -> some View {
     if let registered, !registered.isEmpty {
-      DearbySectionTitleRow(title: "이 조직에 등록된 활동")
-      Section {
+      DearbySectionCard(title: "이 조직에 등록된 활동") {
         Text("소속 회원이 연 활동이에요. 조직이 공식으로 주최한 것은 아니에요")
           .dearbyText(.caption)
           .foregroundStyle(Color(.textSecondary))
-          .listRowInsets(.dearbyRow)
-          .listRowSeparator(.hidden)
-        ForEach(registered) { program in
+        ForEach(Array(registered.enumerated()), id: \.element.id) { index, program in
+          if index > 0 { DearbyCardRowDivider() }
           NavigationLink(value: ProgramDestination(program)) {
             OrganizationProgramRow(program: program, today: today)
           }
-          .listRowInsets(.dearbyRow)
+          .dearbyCardRowLink()
         }
       }
     }
@@ -190,20 +178,19 @@ struct OrganizationDetailView: View {
     case .loading:
       EmptyView()
     case .failed(let message):
-      DearbySectionTitleRow(title: "하위 조직")
-      Section {
+      DearbySectionCard(title: "하위 조직") {
         DearbyFailureRow(message: message) { Task { await children.load(using: session) } }
       }
     case .loaded where children.items.isEmpty:
       EmptyView()
     case .loaded:
-      DearbySectionTitleRow(title: "하위 조직")
-      Section {
-        ForEach(children.items) { child in
+      DearbySectionCard(title: "하위 조직") {
+        ForEach(Array(children.items.enumerated()), id: \.element.id) { index, child in
+          if index > 0 { DearbyCardRowDivider() }
           NavigationLink(value: OrganizationDestination(child)) {
             ChildOrganizationRow(organization: child)
           }
-          .listRowInsets(.dearbyRow)
+          .dearbyCardRowLink()
         }
       }
     }

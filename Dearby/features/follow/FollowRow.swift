@@ -44,7 +44,7 @@ struct FollowRow: View {
         Text(store.isFollowing ? "팔로잉" : "팔로우")
       }
     }
-    .buttonStyle(.dearby(store.isFollowing ? .outline : .primary, size: .small))
+    .buttonStyle(.dearby(store.isFollowing ? .outline : .mint, size: .small))
     .accessibilityLabel(store.isFollowing ? "팔로잉" : "팔로우")
     .accessibilityHint(
       store.isFollowing ? "누르면 팔로우를 취소해요" : "새 모집이 시작되면 알림을 받아요")

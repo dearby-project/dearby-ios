@@ -17,6 +17,7 @@ struct ActivityHeadView: View {
       VStack(alignment: .leading, spacing: 4) {
         if let kind = ProgramKind.label(for: head.program.kind) {
           Label(kind, systemImage: ProgramKind.symbol(for: head.program.kind))
+            .labelStyle(.dearbyInline)
             .dearbyText(.caption)
             .foregroundStyle(Color(.textSecondary))
         }

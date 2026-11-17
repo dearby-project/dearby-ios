@@ -92,7 +92,9 @@ struct ActivityDetailView: View {
       }
     }
     .background(Color(.screenBackground))
-    .dearbyLeadingTitle("활동")
+    // 시안 ③: 제목 없이 유리 뒤로 가기(시스템)와 오른쪽 위 단추만 둔다
+    .navigationTitle("")
+    .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
     .task {
       async let others: Void = relating.load(using: session)
