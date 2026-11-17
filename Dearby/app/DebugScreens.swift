@@ -10,6 +10,8 @@
     case bookmarkedActivities
     case profileEdit, settings
     case openActivities
+    /// 내 활동 참여 이력(`DEARBY_FIXTURE_MINE=home`이면 여러 상태의 행)
+    case myActivityHistory
     /// 프로그램(시리즈) 화면: SW 마에스트로(이 시리즈와 관련된 활동이 있다)
     case program
     /// 조직 화면(삼성전자 모양, 팔로우 줄 확인용). `DEARBY_FIXTURE_FOLLOW=on|anon`
@@ -299,6 +301,8 @@
       case .activityUpcoming: activityDetail(index: 4)
       case .activityOpen: activityDetail(index: 0)
       case .openActivities: NavigationStack { OpenActivitiesView().dearbyDetailDestinations() }
+      case .myActivityHistory:
+        NavigationStack { MyActivityHistoryView().dearbyDetailDestinations() }
       case .related: RelatedPreview()
       case .organization:
         NavigationStack {
