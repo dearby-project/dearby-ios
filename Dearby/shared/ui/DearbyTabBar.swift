@@ -43,7 +43,7 @@ struct DearbyTabBar: View {
     .accessibilityAddTraits(.isTabBar)
     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     .padding(.top, 2)
-    .background(Color(.card).ignoresSafeArea(edges: .bottom))
+    .background(Color(.elevated).ignoresSafeArea(edges: .bottom))
     .overlay(alignment: .top) { Rectangle().fill(Color(.divider)).frame(height: 1) }
   }
 }

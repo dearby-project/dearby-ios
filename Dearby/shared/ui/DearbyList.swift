@@ -21,7 +21,7 @@ extension View {
   /// 회색 면 대신 선으로 칸의 경계를 낸다. 입력 글자는 웹 입력과 같은 17(`bodyLarge`)이다. 줄 구분선은 숨긴다. 좌우 8은 `insetGrouped` 줄이 모서리를 크게 깎아
   /// 상자 테두리 모서리가 잘리는 것을 피하는 여백이다
   func dearbyFieldRow() -> some View {
-    DearbyGroup {
+    DearbyGroup(isField: true) {
       self
         .dearbyText(.bodyLarge)
         .padding(.horizontal, 16)

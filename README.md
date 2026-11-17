@@ -808,3 +808,9 @@ LINE · WhatsApp이 요구하는 MIT 고지는 `Dearby/shared/assets/BootstrapIc
 내 프로필 탭의 `내 명함` 줄 아래 `찜한 활동` 줄(북마크 아이콘)이 여는 화면입니다(`views/profile/BookmarkedActivitiesView.swift`, 계약 02: 찜과 관심 있어요는 북마크 "찜" 하나이고 다시 볼 곳은 이 화면 하나). 서버 `GET /v1/bookmarks/me?size=20&cursor=`(찜한 때 `bookmarkedAt` 최근 순, `nextCursor`를 그대로 돌려보내 이어 받음, 겹친 줄은 id로 거름)를 `BookmarksStore`(`entities/queue`)가 받습니다. 한 줄은 발견 목록의 줄(`ActivityRow`, 모집이 끝난 활동도 남아 줄이 상태를 말함)이고 누르면 활동 상세, 줄을 왼쪽으로 밀면(또는 화면 읽기 동작 `찜 취소`) `DELETE /v1/bookmarks/{activityId}`로 취소하며 실패하면 제자리에 되돌리고 토스트를 띄웁니다. 비었으면 "아직 찜한 활동이 없어요"와 안내 한 줄, 받지 못하면 다시 시도 줄입니다. 가짜 상태: `DEARBY_FIXTURE_SCREEN=bookmarkedActivities`(+ `DEARBY_FIXTURE_BOOKMARKS=empty|fail`, 둘째 쪽까지 열 개). 옛 길(`recommendation-signals` `LIKE`, `GET /v1/me/liked-activities`)은 쓰지 않습니다.
 
 * 대기열의 이유 칩은 서버 이유가 근거형으로 길어져(최대 약 22자, 예: `찜한 'Spring 백엔드 스터디'와 비슷해요`) 한 줄로 그리고(`lineLimit(1)`) 카드 폭을 넘는 칩은 가립니다. 가짜 데이터에 긴 이유를 넣어 확인했습니다.
+
+## 흰 바탕과 옅은 면(2026-11-17 결정, 회색 바탕을 되돌림)
+
+* 라이트 화면 바탕 `ScreenBackground`는 흰색입니다. 카드 · 줄 묶음(`DearbyGroup`) · 칩 · 분할 전환 · 대기열 진입 카드 · 조작 면은 테두리 없는 옅은 면 `Card` · `Control`(라이트 `#F4F6F6`, 다크는 이전 그대로 `#171A1B` · `#1F2325`)입니다. 다크는 카드에 가는 테두리(`CardBorder`, 흰색 8%)를 두고 라이트는 투명입니다(`CardBorder` · `Elevated` asset을 새로 둠).
+* 입력 칸(`dearbyFieldRow` → `DearbyGroup(isField: true)`)과 시트 · 팝오버는 흰 면 + 1pt 선입니다. 직접 그린 탭 막대(`DearbyTabBar`)는 흰 면(`Elevated`, 다크 `#171A1B`) + 위 1pt 선입니다. 채움 버튼 가운데 민트는 테두리 없이, `outline`만 1pt 선을 둡니다.
+* 대비(WCAG 1.4.3, 계산): 보조 글자 `#6E6E73` / 옅은 면 `#F4F6F6` 4.68:1, 청록 글자 `#007172` / 옅은 면 5.37:1, 민트 면 `#E2F1F0` 위 청록 5.01:1, 보조 글자 / 흰 5.07:1. 보조 글자가 민트 면 위에 놓이면 4.36:1이라 그 자리(분할 전환의 안 고른 칸)는 옅은 면 위에 둡니다.

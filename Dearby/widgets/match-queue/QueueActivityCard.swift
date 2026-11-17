@@ -99,7 +99,7 @@ struct QueueActivityCard: View {
     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     .overlay {
       RoundedRectangle(cornerRadius: 20, style: .continuous)
-        .strokeBorder(Color(.divider), lineWidth: 1)
+        .strokeBorder(Color(.cardBorder), lineWidth: 1)
     }
     .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     .onTapGesture(count: 2, perform: onLike)

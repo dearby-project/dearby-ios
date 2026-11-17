@@ -33,10 +33,10 @@ struct DearbySegmentedControl<Value: Hashable, Label: View>: View {
     }
     .padding(4)
     .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: 44)
-    .background(Color(.control), in: .rect(cornerRadius: DearbyRadius.control, style: .continuous))
+    .background(Color(.card), in: .rect(cornerRadius: DearbyRadius.control, style: .continuous))
     .overlay {
       RoundedRectangle(cornerRadius: DearbyRadius.control, style: .continuous)
-        .strokeBorder(Color(.divider), lineWidth: 1)
+        .strokeBorder(Color(.cardBorder), lineWidth: 1)
     }
     .accessibilityElement(children: .contain)
   }
