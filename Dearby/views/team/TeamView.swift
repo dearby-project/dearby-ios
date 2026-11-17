@@ -4,7 +4,8 @@ import SwiftUI
 /// 기다리는 초대(팀장은 `거두기`) → 팀장의 일(초대하기 · 팀 고치기 · 팀으로 지원 · 팀 지원 취소 · 해체) → 나가기.
 /// * 팀원 줄의 ⋯(팀장, 고칠 수 있을 때): `팀장 넘기기` · `내보내기`
 /// * 팀장이 나갈 때는 팀장을 넘길 사람을 고른다(혼자면 팀이 해체된다)
-/// * 지원 전 팀은 서로 연락처를 나눈 사이라 연락처는 받은 명함에서 보고, 활동 안 · 호스트가 나눈 팀은 연락처가 자동으로 공개되지 않는다고 알린다
+/// * 지원 전 팀은 서로 연락처를 나눈 사이라 팀원 줄 아래에 그 팀원의 연락처(공개한 것과 내게 건넨 명함에 담은 것, 서버 team.md "팀원의 연락처")를 두고,
+///   받은 명함이 없으면 QR로 명함을 주고받기를 권한다. 활동 안 · 호스트가 나눈 팀은 연락처가 자동으로 공개되지 않는다고 알린다
 struct TeamView: View {
   let activity: Activity
   let store: TeamStore
@@ -14,6 +15,8 @@ struct TeamView: View {
   @Environment(SessionStore.self) private var session
   @Environment(ReceivedCardsStore.self) private var received
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.openQRExchange) private var openQRExchange
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var toast: ToastMessage?
   @State private var isEditing = false
   @State private var isInviting = false
@@ -140,13 +143,16 @@ struct TeamView: View {
     Section {
       ForEach(team.members) { member in
         memberRow(member, team: team)
+        if member.sharesContacts {
+          memberContacts(member)
+        }
       }
     } header: {
       DearbyListCaption("팀원 \(team.members.count)명")
     } footer: {
       DearbyListCaption(
         team.origin == .preApply
-          ? "지원 전에 꾸린 팀은 서로 연락처를 나눈 사이예요. 팀원을 누르면 받은 명함을 볼 수 있어요"
+          ? "지원 전에 꾸린 팀이라 팀원이 공개한 연락처와 내게 건넨 명함의 연락처가 보여요"
           : "이 팀의 팀원끼리는 연락처가 자동으로 공개되지 않아요. QR 교환이나 참가자 목록에서 연락처를 나눠 보세요")
     }
   }
@@ -154,7 +160,10 @@ struct TeamView: View {
   private func memberRow(_ member: TeamMember, team: Team) -> some View {
     HStack(spacing: 4) {
       NavigationLink {
-        if let card = received.items.first(where: { $0.profile.handle == member.handle }) {
+        if let cardID = member.receivedCardId {
+          ReceivedCardDetailView(
+            id: cardID, initial: received.items.first { $0.id == cardID }, store: received)
+        } else if let card = received.items.first(where: { $0.profile.handle == member.handle }) {
           ReceivedCardDetailView(id: card.id, initial: card, store: received)
         } else if let handle = member.handle {
           PublicProfileView(handle: handle)
@@ -197,6 +206,42 @@ struct TeamView: View {
         .buttonStyle(.borderless)
         .accessibilityLabel("\(member.displayName)님 더 보기")
       }
+    }
+  }
+
+  /// 팀원 줄 아래의 연락처: 이메일 · 전화 줄과 메신저 로고 줄. 받은 명함이 없으면 명함 주고받기를 권한다
+  @ViewBuilder
+  private func memberContacts(_ member: TeamMember) -> some View {
+    // 큰 글씨에서는 사진 열만큼 들이지 않는다(값이 잘리지 않게)
+    let indent: CGFloat = typeSize.isAccessibilitySize ? 0 : 52
+    let contacts = member.contacts ?? []
+    ForEach(ProfileLinks.contactRows(contacts)) { row in
+      ProfileContactLine(row: row, toast: $toast)
+        .padding(.leading, indent)
+        .listRowSeparator(.hidden)
+    }
+    let messengers = ProfileLinks.groups(socialLinks: [], contacts: contacts, links: [])
+    ForEach(messengers) { group in
+      ProfileLinkGroupView(group: group)
+        .padding(.leading, indent)
+        .padding(.bottom, 4)
+        .listRowSeparator(.hidden)
+    }
+    if member.receivedCardId == nil {
+      VStack(alignment: .leading, spacing: 8) {
+        Text(
+          contacts.isEmpty
+            ? "\(member.displayName)님에게 받은 명함이 없어요. 명함을 주고받으면 연락처가 여기 보여요"
+            : "\(member.displayName)님에게 받은 명함이 없어요. 명함을 주고받으면 담긴 연락처도 보여요"
+        )
+        .dearbyText(.caption)
+        .foregroundStyle(Color(.textSecondary))
+        Button("QR로 명함 주고받기", systemImage: "qrcode") { openQRExchange() }
+          .buttonStyle(.dearby(.mint, size: .small))
+      }
+      .padding(.leading, indent)
+      .padding(.bottom, 4)
+      .listRowSeparator(.hidden)
     }
   }
 

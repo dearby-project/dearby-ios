@@ -29,7 +29,7 @@ nonisolated struct ProfileLink: Decodable, Equatable, Sendable {
 
 /// 연락처 한 개(서버 profile.md "연락처"). `externalId`는 디스코드 사용자 id다.
 /// `verified`는 이메일 · 전화만 true · false이고(인증을 거친 값인지) 다른 종류는 null이다
-nonisolated struct Contact: Decodable, Equatable, Sendable {
+nonisolated struct Contact: Decodable, Hashable, Sendable {
   let type: String
   let value: String?
   let externalId: String?
