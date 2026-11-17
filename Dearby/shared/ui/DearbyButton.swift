@@ -39,7 +39,7 @@ struct DearbyButtonStyle: ButtonStyle {
       .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: height)
       .background(fill, in: shape)
       .overlay {
-        if kind != .primary { shape.strokeBorder(Color(.divider), lineWidth: 1) }
+        if kind == .outline { shape.strokeBorder(Color(.divider), lineWidth: 1) }
       }
       .frame(minHeight: 44)
       .contentShape(.rect)

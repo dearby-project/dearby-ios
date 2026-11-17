@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// 목록 묶음(웹 디자인 시스템 ListGroup): 회색 채움 없이 화면 바탕과 같은 면에 1pt 선, 모서리 12, 줄 사이는 0.5pt 선.
+/// 목록 묶음(웹 디자인 시스템 ListGroup): 옅은 면(`Card`)에 테두리 없이(다크는 가는 선), 모서리 12, 줄 사이는 0.5pt 선.
 /// 줄은 `DearbyGroupRow`처럼 폭을 채우는 뷰를 그대로 넣는다. 누르는 줄은 부르는 쪽이 `Button`으로 감싼다
 struct DearbyGroup<Content: View>: View {
+  /// 입력 칸 상자: 흰 면 + 1pt 선(2026-11-17 결정: 입력칸은 흰 면 + 테두리). 아니면 옅은 면에 테두리 없음(다크는 가는 선)
+  var isField = false
   @ViewBuilder let content: Content
 
   var body: some View {
@@ -18,9 +20,9 @@ struct DearbyGroup<Content: View>: View {
       }
     }
     .frame(maxWidth: .infinity)
-    .background(Color(.card), in: shape)
+    .background(Color(isField ? .screenBackground : .card), in: shape)
     .clipShape(shape)
-    .overlay { shape.strokeBorder(Color(.divider), lineWidth: 1) }
+    .overlay { shape.strokeBorder(Color(isField ? .divider : .cardBorder), lineWidth: 1) }
   }
 }
 

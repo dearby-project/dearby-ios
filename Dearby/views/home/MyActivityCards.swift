@@ -24,14 +24,14 @@ struct HomeSectionHeader: View {
 }
 
 extension View {
-  /// 내 활동 카드의 면(시안 23, 2026-11-17 결정 "그림자 · 유리 없이 평평한 면 + 얇은 테두리"): 카드 면 + 1pt 구분선 테두리, 모서리 16, 안쪽 14
+  /// 내 활동 카드의 면(시안 23, 2026-11-17 결정 "그림자 · 유리 없이 평평한 면 + 얇은 테두리"): 옅은 카드 면(라이트 `#F4F6F6` 테두리 없음, 다크는 가는 테두리), 모서리 16, 안쪽 14
   func homeActivityCard() -> some View {
     let shape = RoundedRectangle(cornerRadius: DearbyRadius.section, style: .continuous)
     return
       self
       .padding(14)
       .background(Color(.card), in: shape)
-      .overlay { shape.strokeBorder(Color(.divider), lineWidth: 1) }
+      .overlay { shape.strokeBorder(Color(.cardBorder), lineWidth: 1) }
   }
 }
 

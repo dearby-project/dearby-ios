@@ -74,7 +74,7 @@ struct QueueEndView: View {
       .background(Color(.card), in: .rect(cornerRadius: DearbyRadius.section, style: .continuous))
       .overlay {
         RoundedRectangle(cornerRadius: DearbyRadius.section, style: .continuous)
-          .strokeBorder(Color(.divider), lineWidth: 1)
+          .strokeBorder(Color(.cardBorder), lineWidth: 1)
       }
       .clipShape(.rect(cornerRadius: DearbyRadius.section, style: .continuous))
     }

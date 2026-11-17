@@ -53,7 +53,7 @@ struct QueueIntroView: View {
       .clipShape(RoundedRectangle(cornerRadius: DearbyRadius.card, style: .continuous))
       .overlay {
         RoundedRectangle(cornerRadius: DearbyRadius.card, style: .continuous)
-          .strokeBorder(Color(.divider), lineWidth: 1)
+          .strokeBorder(Color(.cardBorder), lineWidth: 1)
       }
       .scaleEffect(1 - Double(n) * 0.045)
       .rotationEffect(.degrees(Self.rotations[n % Self.rotations.count]))

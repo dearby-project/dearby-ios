@@ -278,7 +278,7 @@ extension View {
   /// 대기열 화면의 둥근 단추 · 알약 면: 유리 대신 카드 면 + 1pt 구분선 테두리(그림자 없음)
   fileprivate func flatChip(in shape: some InsettableShape) -> some View {
     background(Color(.card), in: shape).overlay {
-      shape.strokeBorder(Color(.divider), lineWidth: 1)
+      shape.strokeBorder(Color(.cardBorder), lineWidth: 1)
     }
   }
 }
