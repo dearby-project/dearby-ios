@@ -7,6 +7,11 @@ struct StageRecordSection: View {
   let schedules: [MyActivitySchedule]
   let today: CalendarDay
   let isBusy: Bool
+  /// 머리와 아래 안내(팀 화면의 "팀 기록 남기기"가 바꿔 쓴다)
+  var title = "선발 결과"
+  var note = "결과는 내가 남겨요. 주최 측이 확인한 것은 아니에요"
+  /// 남긴 단계의 배지(팀 기록은 `팀 기록`)
+  var recordedLabel = "본인이 기록함"
   /// 선택지 id를 남기거나(nil이면 지운다)
   let record: (_ scheduleID: String, _ optionID: String?) -> Void
 
@@ -15,12 +20,12 @@ struct StageRecordSection: View {
       ForEach(schedules) { schedule in
         row(schedule)
       }
-      Text("결과는 내가 남겨요. 주최 측이 확인한 것은 아니에요")
+      Text(note)
         .dearbyText(.caption)
         .foregroundStyle(Color(.textSecondary))
         .listRowSeparator(.hidden)
     } header: {
-      Text("선발 결과")
+      Text(title)
         .dearbyText(.headline)
         .foregroundStyle(Color(.textPrimary))
         .textCase(nil)
@@ -45,7 +50,7 @@ struct StageRecordSection: View {
         if let record = schedule.record {
           // 합격 · 불합격이 아닌 선택지(예비 합격 등)는 그 이름을 함께 적는다
           let other = record.kind != "PASSED" && record.kind != "FAILED"
-          DearbyBadge(other ? "\(record.label) · 본인이 기록함" : "본인이 기록함", kind: .muted)
+          DearbyBadge(other ? "\(record.label) · \(recordedLabel)" : recordedLabel, kind: .muted)
         }
       }
       .accessibilityElement(children: .combine)

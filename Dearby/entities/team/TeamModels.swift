@@ -153,6 +153,8 @@ nonisolated struct Team: Decodable, Hashable, Identifiable, Sendable {
   let maxMembers: Int?
   /// 지금 팀원이 팀을 고칠 수 있다(모집 마감 전 · 활동 안 팀 꾸리기 기간)
   let editable: Bool
+  /// 바깥에서 지원하는 활동(수집한 활동)의 팀이다. 앱으로 지원하지 않고 팀장이 팀의 기록을 남긴다(서버 team.md "수집한 활동의 팀")
+  let selfRecorded: Bool
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -169,11 +171,12 @@ nonisolated struct Team: Decodable, Hashable, Identifiable, Sendable {
     minMembers = try container.decodeIfPresent(Int.self, forKey: .minMembers)
     maxMembers = try container.decodeIfPresent(Int.self, forKey: .maxMembers)
     editable = try container.decodeIfPresent(Bool.self, forKey: .editable) ?? false
+    selfRecorded = try container.decodeIfPresent(Bool.self, forKey: .selfRecorded) ?? false
   }
 
   private enum CodingKeys: String, CodingKey {
     case id, activityId, name, intro, origin, status, leaderId, members, invitations
-    case minMembers, maxMembers, editable
+    case minMembers, maxMembers, editable, selfRecorded
   }
 
   var isFull: Bool { maxMembers.map { members.count >= $0 } ?? false }
@@ -183,6 +186,14 @@ nonisolated struct Team: Decodable, Hashable, Identifiable, Sendable {
     (minMembers.map { members.count >= $0 } ?? true)
       && (maxMembers.map { members.count <= $0 } ?? true)
   }
+}
+
+/// 팀 기록 결과(`PUT /v1/teams/{id}/record` · `…/stage-records`): 팀장 자신의 내 활동과 남긴 사람 · 건너뛴 사람.
+/// 건너뛴 팀원은 지원함으로 담지 않았거나 그 단계가 그 사람의 트랙에 없다
+nonisolated struct TeamRecordResult: Decodable, Sendable {
+  let myActivity: MyActivity
+  let appliedUserIds: [String]
+  let skippedUserIds: [String]
 }
 
 /// 팀 목록(`GET /v1/activities/{id}/teams`)
@@ -243,4 +254,13 @@ nonisolated struct TeamMessageBody: Encodable, Sendable {
 
 nonisolated struct TeamLeaderBody: Encodable, Sendable {
   let userId: String
+}
+
+nonisolated struct TeamRecordBody: Encodable, Sendable {
+  let trackIds: [String]?
+}
+
+nonisolated struct TeamStageRecordBody: Encodable, Sendable {
+  let scheduleId: String
+  let statusOptionId: String
 }

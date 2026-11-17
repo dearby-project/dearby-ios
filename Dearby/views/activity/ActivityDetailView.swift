@@ -212,11 +212,10 @@ struct ActivityDetailView: View {
           if let contactShare, contactShare.opensList {
             participantSection(contactShare, selfRecorded: activity.joinMode == .external)
           }
-          if activity.joinMode != .external {
-            TeamSection(
-              activity: activity, store: teams, join: join, saving: saving,
-              isParticipant: saving.record?.approvalStatus == .approved, toast: $toast)
-          }
+          // 수집한 활동(바깥 신청)도 팀 설정 없이 지원 전 팀을 꾸린다(서버 team.md "수집한 활동의 팀")
+          TeamSection(
+            activity: activity, store: teams, join: join, saving: saving,
+            isParticipant: saving.record?.approvalStatus == .approved, toast: $toast)
           if curriculum.isLoaded, !curriculum.isEmpty {
             CurriculumSection(store: curriculum, schedules: activity.schedules) {
               openedAssignment = $0
