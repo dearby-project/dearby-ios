@@ -53,7 +53,9 @@ struct DiscoverView: View {
       .dearbyLeadingTitle("발견")
       .dearbyDetailDestinations()
       .dearbyToast($toast)
+      // 검색은 탭 막대 바로 위 하단 유리 캡슐이고 스크롤하면 돋보기로 줄어든다(시안 ⑬ · ⑬-s, iOS 26 `searchToolbarBehavior(.minimize)`)
       .searchable(text: $query, prompt: "활동, 조직 검색")
+      .searchToolbarBehavior(.minimize)
       .refreshable { await reload() }
       // 로그인 · 로그아웃마다 다시 받아 줄의 "열리면 알림"을 맞춘다. 스택 안쪽이라 상세에서 돌아올 때도 돈다(오래됐을 때만 다시 받는다)
       .task(id: session.userID) {
@@ -352,6 +354,7 @@ private struct DiscoverOrganizationRow: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
+    .dearbyCompactRow()
     .accessibilityElement(children: .combine)
   }
 }

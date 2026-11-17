@@ -39,10 +39,7 @@ struct ActivityRowFrame<Lines: View>: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    // 시안 `.row.cz`: 위 4 · 아래 6을 더해 목록 줄의 위아래 6과 합쳐 10 · 12가 되고, 줄 사이 선은 글 열(왼쪽 76)부터 시작한다
-    .padding(.top, 4)
-    .padding(.bottom, 6)
-    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 76 }
+    .dearbyCompactRow()
   }
 }
 
@@ -108,7 +105,10 @@ struct ActivityRow: View {
         if let line {
           DearbyMetaLine(
             systemImage: "calendar", label: line.label, value: line.value ?? "",
-            accent: line.remaining.map { DayCount.limited($0) })
+            // 14일을 넘게 남으면 D-n 대신 날짜가 오는데 값에 이미 같은 날짜가 있으면 한 번만 쓴다
+            accent: line.remaining.map { DayCount.limited($0) }.flatMap {
+              $0 == line.value ? nil : $0
+            })
         }
         if ActivityLabels.showsPlace(with: line) {
           if let place = ActivityLabels.rowPlace(activity) {

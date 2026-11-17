@@ -37,6 +37,15 @@ extension View {
     listRowBackground(Color(.screenBackground))
   }
 
+  /// 간결 행(시안 `row.cz`)의 위아래 여백과 줄 사이 선: 위 4 · 아래 6을 더해 목록 줄의 위아래 6과 합쳐 10 · 12가 되고,
+  /// 선은 글 열(썸네일 64 + 간격 12 = 왼쪽 76)부터 시작한다. 활동 행 · 조직 행 · 프로그램 행이 같이 쓴다
+  func dearbyCompactRow() -> some View {
+    self
+      .padding(.top, 4)
+      .padding(.bottom, 6)
+      .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 76 }
+  }
+
   /// 시트 아래에 붙는 청록 고정 CTA 한 개
   func dearbyBottomCTA(_ title: String, isEnabled: Bool, action: @escaping () -> Void)
     -> some View
