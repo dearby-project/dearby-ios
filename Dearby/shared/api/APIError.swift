@@ -9,6 +9,9 @@ nonisolated struct ProblemDetail: Decodable, Equatable, Sendable {
   let detail: String?
   let instance: String?
   let code: String?
+  /// 409 `TRACK_FULL`이 가리키는 트랙의 id와 이름(서버 team.md "팀의 선발", 2026-11-17). 다른 오류와 옛 서버에는 없다
+  let trackId: String?
+  let trackName: String?
 }
 
 nonisolated enum APIError: Error, Sendable {
@@ -24,6 +27,11 @@ nonisolated enum APIError: Error, Sendable {
   /// 상태 코드(`http`일 때만)
   var status: Int? {
     if case .http(let status, _) = self { status } else { nil }
+  }
+
+  /// 서버의 오류 본문(`http`이고 본문이 ProblemDetail일 때만)
+  var problem: ProblemDetail? {
+    if case .http(_, let problem) = self { problem } else { nil }
   }
 
   /// 서버가 붙인 `code`(`http`이고 본문이 있을 때만)

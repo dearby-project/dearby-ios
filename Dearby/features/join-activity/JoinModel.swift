@@ -112,8 +112,7 @@ final class JoinModel {
     #if DEBUG
       if DebugFixtures.isOn {
         if let full = trackIDs.first(where: { DebugFixtures.fullTrackIDs.contains($0) }) {
-          fullTrackIDs.insert(full)
-          failure = ApplicationText.trackFull
+          handle(DebugFixtures.trackFullError(full), trackIDs: trackIDs)
           return nil
         }
         return DebugFixtures.appliedActivity(activityID: activityID, trackIDs: trackIDs)
@@ -131,27 +130,32 @@ final class JoinModel {
     } catch is CancellationError {
       return nil
     } catch let error as APIError {
-      switch error.code {
-      case "ANSWER_REQUIRED":
-        if let id = ApplicationText.trailingID(error),
-          questions?.contains(where: { $0.id == id }) == true
-        {
-          fieldErrors[id] = "꼭 답해 주세요"
-        } else {
-          failure = ApplicationText.failure(error)
-        }
-      case "TRACK_FULL":
-        if let id = ApplicationText.trailingID(error), trackIDs.contains(id) {
-          fullTrackIDs.insert(id)
-        }
-        failure = ApplicationText.trackFull
-      default:
-        failure = ApplicationText.failure(error)
-      }
+      handle(error, trackIDs: trackIDs)
       return nil
     } catch {
       failure = ApplicationText.failure(error)
       return nil
+    }
+  }
+
+  /// 신청 실패를 그 자리에 둔다: 필수 답은 그 칸, 찬 트랙은 고를 수 없게 표시하고 시트 아래 한 줄
+  private func handle(_ error: APIError, trackIDs: [String]) {
+    switch error.code {
+    case "ANSWER_REQUIRED":
+      if let id = ApplicationText.trailingID(error),
+        questions?.contains(where: { $0.id == id }) == true
+      {
+        fieldErrors[id] = "꼭 답해 주세요"
+      } else {
+        failure = ApplicationText.failure(error)
+      }
+    case "TRACK_FULL":
+      if let id = ApplicationText.fullTrackID(error), trackIDs.contains(id) {
+        fullTrackIDs.insert(id)
+      }
+      failure = ApplicationText.trackFull(error)
+    default:
+      failure = ApplicationText.failure(error)
     }
   }
 }

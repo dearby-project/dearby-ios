@@ -139,8 +139,18 @@ nonisolated enum ApplicationText {
   /// 팀으로 낸 신청의 트랙을 혼자 바꾸려 했다(409 `TEAM_APPLICATION`)
   static let teamApplication = "팀으로 낸 신청은 팀장이 바꿔요"
 
-  /// 고른 트랙의 정원이 찼다(409 `TRACK_FULL`)
-  static let trackFull = "고른 트랙은 정원이 찼어요. 다른 트랙을 골라 주세요"
+  /// 고른 트랙의 정원이 찼다(409 `TRACK_FULL`). 본문의 `trackName`이 있으면 그 이름을 넣는다(웹 join-flow와 같은 글)
+  static func trackFull(_ error: APIError?) -> String {
+    if let name = error?.problem?.trackName?.trimmingCharacters(in: .whitespaces), !name.isEmpty {
+      return "\(name) 정원이 찼어요. 다른 트랙을 골라 주세요"
+    }
+    return "고른 트랙의 정원이 찼어요. 다른 트랙을 골라 주세요"
+  }
+
+  /// 409 `TRACK_FULL`이 가리키는 트랙: 본문의 `trackId`, 옛 서버는 `detail` 끝의 id
+  static func fullTrackID(_ error: APIError) -> String? {
+    error.problem?.trackId ?? trailingID(error)
+  }
 
   /// 신청이 실패했을 때 시트 아래에 보일 글. 칸 하나를 짚는 400(필수 답 · 형식)과 `TRACK_FULL`은 부르는 쪽이 그 자리에 따로 보인다
   static func failure(_ error: Error) -> String {
@@ -151,7 +161,7 @@ nonisolated enum ApplicationText {
       case "ANSWER_REQUIRED": return "꼭 답해야 하는 질문이 있어요"
       case "APPLICATION_DECIDED": return "개설자가 결정한 신청은 답을 고칠 수 없어요"
       case "FULL": return "정원이 찼어요"
-      case "TRACK_FULL": return trackFull
+      case "TRACK_FULL": return trackFull(error)
       case "RECRUITMENT_NOT_OPEN": return "모집 중이 아니에요"
       case "APPLICATION_REJECTED": return "이 활동에는 다시 참여할 수 없어요"
       case "TRACK_CHANGE_CLOSED": return trackChangeClosed

@@ -287,7 +287,7 @@ nonisolated enum TeamText {
       case "RECRUITMENT_NOT_OPEN": return "모집 중이 아니에요"
       case "ACTIVITY_STARTED": return "활동이 시작돼 팀 지원을 취소할 수 없어요"
       case "FULL": return "정원이 찼어요"
-      case "TRACK_FULL": return ApplicationText.trackFull
+      case "TRACK_FULL": return ApplicationText.trackFull(error)
       case "TRACK_CHANGE_CLOSED": return ApplicationText.trackChangeClosed
       case "NOT_PARTICIPANT": return "참여가 확정된 사람만 할 수 있어요"
       case "CANNOT_INVITE": return "이 사람은 지금 초대를 받지 않아요"
