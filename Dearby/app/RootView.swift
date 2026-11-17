@@ -276,6 +276,7 @@ struct RootView: View {
     .environment(ReceivedCardsStore())
     .environment(NotificationsStore())
     .environment(BlocksStore())
+    .environment(TodayTimetableStore())
 }
 
 #Preview("다크") {
@@ -289,6 +290,7 @@ struct RootView: View {
     .environment(ReceivedCardsStore())
     .environment(NotificationsStore())
     .environment(BlocksStore())
+    .environment(TodayTimetableStore())
     .preferredColorScheme(.dark)
 }
 
@@ -302,6 +304,11 @@ private struct LinkedDetailSheet: View {
       Group {
         switch detail {
         case .activity(let id): ActivityDetailView(destination: ActivityDestination(id: id))
+        case .timetable(let id):
+          // 잠금 화면의 진행 중 표시를 눌렀다: 그 활동의 오늘 "내 일정"
+          ActivityTimetableView(
+            destination: ActivityTimetableDestination(
+              activityID: id, startsWithAll: false, opensToday: true))
         case .assignment(let id, let assignmentID):
           ActivityDetailView(destination: ActivityDestination(id: id, assignmentID: assignmentID))
         case .program(let id): ProgramDetailView(destination: ProgramDestination(id: id))

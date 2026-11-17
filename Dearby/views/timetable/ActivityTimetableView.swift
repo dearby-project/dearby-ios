@@ -3,8 +3,10 @@ import SwiftUI
 /// 활동 상세 · 홈의 오늘 카드에서 여는 활동 시간표로 가는 값
 struct ActivityTimetableDestination: Hashable {
   let activityID: String
-  /// 처음 보일 보기. nil이면 확정된 참가자가 하나라도 담았을 때 "내 일정", 아니면 "전체"(계약)
+  /// 처음 보일 보기. nil이면 확정된 참가자가 하나라도 담았을 때 "내 일정", 아니면 "전체"(계약). false면 "내 일정"(확정된 참가자일 때)
   var startsWithAll: Bool?
+  /// 여러 날이면 오늘의 쪽을 먼저 연다(잠금 화면의 진행 중 표시를 눌렀을 때)
+  var opensToday = false
 }
 
 /// 활동 시간표(서버 timetable.md, 계약 02 "활동의 시간표", 시안 Grid · Mine):
@@ -34,6 +36,7 @@ struct ActivityTimetableView: View {
   @State private var opened: TimetableItem?
   @State private var toast: ToastMessage?
   private let startsWithAll: Bool?
+  private let opensToday: Bool
 
   enum Mode: Hashable { case mine, all }
   enum Layout: Hashable { case grid, list }
@@ -41,6 +44,7 @@ struct ActivityTimetableView: View {
   init(destination: ActivityTimetableDestination) {
     _store = State(initialValue: ActivityTimetableStore(activityID: destination.activityID))
     startsWithAll = destination.startsWithAll
+    opensToday = destination.opensToday
   }
 
   var body: some View {
@@ -54,6 +58,14 @@ struct ActivityTimetableView: View {
         async let changed: Void = changes.load(
           [.init(activityID: store.activityID)], using: session)
         await store.load(using: session)
+        if opensToday, let timetable = store.timetable {
+          let today = CalendarDay.today()
+          if let index = Self.pages(timetable).firstIndex(where: { page in
+            page.items.contains { $0.startAt?.day == today }
+          }) {
+            pageIndex = index
+          }
+        }
         await changed
       }
       .sheet(isPresented: $showsChanges) {
@@ -202,7 +214,7 @@ struct ActivityTimetableView: View {
   private func currentMode(_ timetable: ActivityTimetable) -> Mode {
     guard timetable.participant else { return .all }
     if let mode { return mode }
-    if startsWithAll == true { return .all }
+    if let startsWithAll { return startsWithAll ? .all : .mine }
     return timetable.pickedCount > 0 ? .mine : .all
   }
 

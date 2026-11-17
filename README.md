@@ -17,9 +17,9 @@ open Dearby.xcodeproj
 
 | 명령 | 하는 일 |
 | --- | --- |
-| `xcrun swift-format lint --strict --recursive --parallel Dearby` | 줄 맞춤·린트 검사. 하나라도 걸리면 실패 |
-| `xcrun swift-format format --in-place --recursive --parallel Dearby` | 고칠 수 있는 것을 고친다 |
-| `xcodebuild -project Dearby.xcodeproj -scheme Dearby -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build` | 기기·서명 없이 컴파일만 확인 |
+| `xcrun swift-format lint --strict --recursive --parallel Dearby DearbyWidgets` | 줄 맞춤·린트 검사. 하나라도 걸리면 실패 |
+| `xcrun swift-format format --in-place --recursive --parallel Dearby DearbyWidgets` | 고칠 수 있는 것을 고친다 |
+| `xcodebuild -project Dearby.xcodeproj -scheme Dearby -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build` | 기기·서명 없이 컴파일만 확인(위젯 확장도 함께 빌드된다) |
 | `xcodebuild -list -project Dearby.xcodeproj` | 타깃·스킴 목록 |
 
 * swift-format은 Xcode에 든 것(6.4.x)을 씁니다. 규칙은 기본값이고 `.swift-format`에는 줄 길이(100)만 적었습니다. 줄 길이를 바꿀 때는 이 파일 한 곳만 고칩니다.
@@ -49,6 +49,8 @@ open Dearby.xcodeproj
 | 푸시 | `Config/Dearby.entitlements`의 `aps-environment`, `FirebaseAppDelegateProxyEnabled` NO(`Config/Info.plist`) | [알림과 푸시](#알림과-푸시) |
 | 로그인 client id | `DEARBY_GOOGLE_CLIENT_PREFIX` · `DEARBY_DISCORD_CLIENT_ID`(xcconfig) | [로그인](#로그인) |
 | App Store 앱 id | `DEARBY_APP_STORE_ID`(xcconfig, 지금 비어 있음) | [설정 화면](#설정-화면) |
+| 라이브 액티비티 | `INFOPLIST_KEY_NSSupportsLiveActivities` = YES(빌드 설정) | [라이브 액티비티](#라이브-액티비티) |
+| 위젯 확장 | 타깃 `DearbyWidgets`, 번들 id `io.wid.dearby.widgets`, Info.plist `Config/DearbyWidgets-Info.plist`(확장 지점 · 글꼴), 앱에 넣어 배포(Embed Foundation Extensions) | [라이브 액티비티](#라이브-액티비티) |
 
 ## 서버 주소
 
@@ -90,7 +92,8 @@ SDK·서명에 쓰는 파일은 `secrets/`(커밋하지 않음)에 둡니다. �
 ```
 Config/             서버 주소 · 로그인 · GitHub client id(Debug·Release xcconfig), 부분 Info.plist(URL 스킴·글꼴·설정 값 치환·로컬 네트워크), entitlements(Sign in with Apple). 앱 리소스가 아니다
 Vendor/DearbyCore/  공용 코어(dearby-core)의 SwiftPM 꾸러미: xcframework와 생성된 Swift. 손으로 고치지 않는다([공용 코어](#공용-코어))
-Dearby.xcodeproj/   프로젝트. Dearby 폴더를 통째로 앱 타깃에 연결한다(폴더 동기화)
+Dearby.xcodeproj/   프로젝트. Dearby 폴더를 통째로 앱 타깃에, DearbyWidgets 폴더를 위젯 확장 타깃에 연결한다(폴더 동기화)
+DearbyWidgets/      위젯 확장(io.wid.dearby.widgets): 라이브 액티비티의 잠금 화면 · 다이나믹 아일랜드(TodayLiveActivityWidget), 글자 계층 · 첫 글자 원 · 시점 배지(WidgetStyle), 쓰는 색 asset의 복사본
 Dearby/
   app/              진입점(DearbyApp), 루트 탭(RootView·AppTab), 이동 상태(AppRouter), 딥 링크(DeepLink), 앱 아이콘 바로가기(QuickAction: 장면 대리자와 눌린 바로가기를 맡아 두는 곳)
   views/            탭 루트 화면 다섯 개(home·discover·qr·contacts·profile). discover에 발견 탭(DiscoverView · 이름 검색 DiscoverSearchModel), home에 지원할 수 있는 활동의 전체 목록(OpenActivitiesView), qr에 QR 탭(QRView: 내 QR · 찍기), contacts에 연락처 탭(ContactsView: 받은 명함 목록), cards에 명함 화면으로 가는 길(CardsRoute · `dearbyCardDestinations`, QR · 연락처 · 내 프로필 탭이 함께 쓴다)·받은 명함 상세(ReceivedCardDetailView)·내 명함 관리(MyCardsView), home에 홈(HomeView), activity에 활동 상세(ActivityDetailView · 머리 ActivityHeadView · 묶음 ActivityDetailSections), program에 프로그램 화면(ProgramDetailView · 머리 ProgramHeadView)과 상세 도착지 셋을 한 번에 다는 `dearbyDetailDestinations`(DetailDestinations), organization에 조직 화면(OrganizationDetailView · 머리 OrganizationHeadView · 프로그램 행과 하위 조직 행 OrganizationRows), profile에 내 프로필(MyProfileView)과 다른 사람 프로필(PublicProfileView·PublicProfileSheet)이 있다. profile-edit에 프로필 수정(ProfileEditView · 항목 묶음 ProfileEntrySections), profile-job에 직업 화면(ProfileJobView), settings에 설정 화면들(알림 설정 NotificationSettingsView 포함), notifications에 알림 목록(NotificationsView)
@@ -114,6 +117,7 @@ Dearby/
     inquiry/        지원팀 문의 시트(InquirySheet)
     affiliation/    소속 추가 단계(AffiliationAddModel)·Firebase 이메일 링크 REST(EmailLink)
     calendar-file/  활동의 일정을 캘린더 파일(ics)로 받아 임시 파일로 두기(CalendarFile)
+    live-activity/  오늘 카드로 라이브 액티비티를 띄우기 · 고치기 · 끝내기(TodayLiveActivityController)
     theme-mode/     화면 모드 값(ThemeMode)
   entities/
     notification/   알림 모델 · 누르면 열 곳(NotificationModels)·안 읽은 수와 목록(NotificationsStore, 앱에 하나)
@@ -128,6 +132,7 @@ Dearby/
     project/        내 프로젝트 목록 상태(ProjectsStore)·모델(ProjectModels)·폼 값과 요청 본문(ProjectEdit)·조회(ProjectLookups)·GitHub 저장소 목록(GitHubRepositoryCatalog)·기여 수 세기(ContributionCounter)·실패 문구(ProjectFailure)·글(ProjectLabels)·줄 내용(ProjectRowLabels)·관련 앱 아이콘(RelatedAppIcon)
   shared/
     api/            서버 주소(AppConfig)·API 클라이언트(APIClient)·오류(APIError, ProblemDetail)·불러오기 실패 문구(LoadFailure)
+    live-activity/  앱과 위젯 확장이 함께 컴파일하는 라이브 액티비티 값과 시점 계산(TodayActivityAttributes)
     lib/            바깥으로 여는 웹 주소 검사(WebURL, 링크 줄의 호스트 `displayHost` 포함)·유니코드 문자 수로 자르기(StringClamp)·OAuth 인가 요청(OAuthAuthorization)과 인증 브라우저로 코드 받기(WebAuthorize)·연 · 월(YearMonth)·서울 달력의 날짜와 시각(CalendarDay · ClockTime)·화면 밝기 올렸다 되돌리기(ScreenBrightness)
     ui/             목록 묶음(DearbyGroup: 선 묶음 · 줄 · 라디오 DearbyRadio)·글자 계층과 줄 간격(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·채움 버튼 모양(DearbyButton)·배지(DearbyBadge)·목록 틀과 고정 CTA(DearbyList)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)·`#RRGGBB` 색(HexColor)·메타 줄(DearbyMetaLine)·로고 또는 첫 글자 썸네일(DearbyLogoTile)·개수 줄(DearbyCountLine)·태그 칩(DearbyTagChips)·바깥 링크 줄(DearbyLinkRow)·목록 큰 제목 · 날짜 소제목 · 실패 줄 · 이어 받기 줄(DearbyListRows)·QR 그림(DearbyQRCode)
     assets/fonts/   Pretendard 글꼴과 라이선스
@@ -286,6 +291,35 @@ Dearby/
   * 알림 `OCCURRENCE_CANCELLED` · `OCCURRENCE_SKIPPED`는 `activityId`의 활동 상세를 엽니다(기본 규칙, 일정 카드에 위 표시가 있다).
   * 가짜 상태: 개발 부트캠프의 정규 수업은 11월 18일이 바뀌고 11월 20일과 오늘이 취소, 11월 19일 · 12월 24~25일이 쉬는 날, 11월 21일에 보강(`shared/api/DebugScheduleChangeFixtures.swift`, 내 시간표의 칸은 `DebugTimetableFixtures.swift`). `DEARBY_FIXTURE_SCREEN=activityTimeline`(+ `DEARBY_FIXTURE_TIMELINE=confirmed`) · `myTimetable`(+ `DEARBY_FIXTURE_DAY=2026-11-20`) · `timetableChanges`(+ `DEARBY_FIXTURE_CHANGES=open`) · `notifications`, 홈.
   * 넣지 않은 것: 활동 시간표 `내 일정`의 칸 배지(`makeup` · `holiday`는 오지만 일정마다 한 칸이라 회차 예외는 내 시간표로 본다), 활동 상세의 옛 일정 묶음(타임라인이 없는 서버)의 표시.
+
+## 라이브 액티비티
+
+계약 02 "잠금 화면의 진행 중 표시"(2026-11-17). 홈의 오늘 카드와 같은 데이터(`GET /v1/timetables/me/today`, 칸의 `changed` · `cancelled` · `makeup` · `holiday` 포함)로 오늘 대상 활동 하나를 잠금 화면과 다이나믹 아일랜드에 띄웁니다.
+
+* 구조: 값과 시점 계산은 `shared/live-activity/TodayActivityAttributes.swift` 하나이고 앱과 위젯 확장이 함께 컴파일합니다(프로젝트의 동기화 폴더 예외 `membershipExceptions`, Pretendard 글꼴 세 파일도 같은 방법으로 확장에 들어갑니다). 확장은 앱 모듈을 쓰지 못해 이 파일은 앱의 다른 타입을 쓰지 않습니다. 색은 확장의 `Assets.xcassets`에 앱의 색 asset을 복사해 두었으니 값을 바꿀 때 두 곳을 함께 고칩니다.
+* `TodayActivityAttributes`: 활동 id · 이름(바뀌지 않음). `ContentState`: 오늘의 항목 목록(제목 · 시작 · 끝 · 장소 · 온라인 여부, 고를 것이 남은 시간대는 제목 없이 개수, 쉬는 시간)과 "끝났어요". 항목을 상태에 둔 것은 담기 · 시간표 바뀜으로 항목이 바뀌어도 끝내지 않고 고치려고입니다. 시간표가 없는 칸은 전체 시간과 장소가 한 항목입니다.
+* 시점(시작 전 · 진행 중 · 끝남)은 위젯이 그릴 때의 시각과 항목 시각으로 스스로 정합니다(`ContentState.snapshot(at:)`). 남은 시간은 `Text(timerInterval:)`이라 다시 그리지 않아도 흐르고, 앱이 넣는 `staleDate`(지금 항목의 끝 · 다음 시작 가운데 이른 것)가 지나면 시스템이 다시 그려 지금 · 다음이 바뀝니다. `staleDate`는 한 번뿐이라 앱이 오래 열리지 않으면 그다음 시점부터는 남은 시간이 0에서 멈춘 채 다음에 앱이 열릴 때까지 기다립니다(원격 갱신이 없어서).
+* 잠금 화면: 첫 글자 원 · 활동 이름 · 시점 배지(`LIVE` 청록 채움, `시작 전` · `끝났어요` 선 배지), 지금 항목과 장소(시작 전에는 `첫 항목`과 시작 시각), 다음 항목과 시작 시각, 오른쪽에 `다음까지`(시작 전은 `시작까지`, 다음이 없으면 `끝까지`) 남은 시간. 끝나면 `오늘 일정이 모두 끝났어요`.
+* 다이나믹 아일랜드: 좁게는 활동 이름 첫 글자 원과 남은 시간, 가장 작게는 첫 글자 원, 넓게는 위 줄에 첫 글자 · 활동 이름(길면 카메라 아래로)과 시점 배지, 아래에 지금 · 다음을 한 줄씩과 남은 시간. 끝난 표시는 시스템이 잠금 화면에만 둡니다.
+* 고를 것이 남은 시간대는 제목 대신 `고를 항목 n개`(계약). 시각은 서울 시각 24시간제입니다.
+* 누르면 `dearby://activities/{id}/timetable` → 그 활동의 오늘 "내 일정"(루트 시트, [딥 링크](#딥-링크)).
+* 앱(`TodayLiveActivityController`, `app/TodayLiveActivitySync.swift`): 앱 시작 · 계정 바뀜 · 포그라운드에 오늘을 다시 받고(`TodayTimetableStore`는 앱에 하나이고 홈과 함께 쓴다. 같은 사용자의 요청이 가고 있으면 합친다) 오늘 카드가 바뀔 때마다 맞춥니다. 오늘을 받기 전(요청 실패 · 계정 바뀌는 중)에는 떠 있는 표시를 건드리지 않습니다.
+  * 대상: 지금 진행 중인 활동, 없으면 가장 먼저 시작하는 활동 하나. 같은 활동의 칸이 여럿이면 항목을 합칩니다.
+  * 첫 일정 1시간 전부터 마지막 일정 끝까지 보입니다. 앱이 그보다 일찍 열리면 1시간 전에 뜨도록 예약합니다(`Activity.request(…start:)`, iOS 26. 예약한 시작은 시스템이 `1시간 뒤 시작해요 · 첫 항목` 알림과 함께 띄웁니다).
+  * 앱이 떠 있는 동안에는 다음 시점마다 다시 맞춥니다. 마지막 일정이 끝난 것을 보면 "끝났어요"로 끝내고 마지막 끝에서 10분 뒤 사라지게 합니다(`dismissalPolicy: .after`). 대상이 바뀌거나 오늘 카드에서 빠지면(회차 취소 · 로그아웃) 바로 끝냅니다.
+  * 끄는 곳은 시스템 설정(앱의 실시간 현황)입니다. 앱 안의 설정은 두지 않았습니다.
+* 하지 않은 것: 원격 푸시(APNs)로 시작 · 갱신하기(서버에 아직 없음). 그래서 앱이 오래 열리지 않는 동안의 시간표 변경 · 취소는 다음에 앱이 열릴 때 고쳐지고(계약과 같음), 예약하지 않은 날(앱을 열지 않은 날)에는 뜨지 않습니다. 시스템은 라이브 액티비티를 8시간 뒤 끝내고(잠금 화면에는 최대 4시간 더 남김) 하루가 그보다 길면 중간에 끝날 수 있습니다.
+* **Debug 가짜 데이터로 띄우기**: `DEARBY_FIXTURES=1 DEARBY_FIXTURE_LIVE=<값>`으로 실행하면 지금 시각 기준의 오늘(키노트 40분 → 고를 항목 3개 → 점심 → 담은 세션)이 홈의 오늘 카드와 라이브 액티비티에 함께 들어갑니다(`shared/api/DebugLiveActivityFixtures.swift`).
+
+  | 값 | 보이는 것 |
+  | --- | --- |
+  | `before` | 40분 뒤 시작: 시작 전(1시간 안이라 바로 뜬다) |
+  | `scheduled` | 1시간 2분 뒤 시작: 2분 뒤로 시작을 예약한다 |
+  | `live` | 20분 전 시작: 진행 중(지금 키노트, 다음 고를 항목 3개) |
+  | `ended` | 2분 전에 끝남: 떠 있던 표시를 "끝났어요"로 끝낸다(먼저 `live`나 `before`로 띄운 뒤 실행) |
+
+  시뮬레이터(iPhone 17 Pro 계열)에서: `SIMCTL_CHILD_DEARBY_FIXTURES=1 SIMCTL_CHILD_DEARBY_FIXTURE_LIVE=live xcrun simctl launch <기기> io.wid.dearby`. 앱이 앞에 있어야 띄울 수 있고 처음 한 번 잠금 화면에서 "실시간 현황 허용"을 묻습니다. 다른 앱을 앞으로 올리면 좁은 아일랜드, 아일랜드를 길게 누르면 넓은 아일랜드, 위 왼쪽에서 아래로 쓸면 잠금 화면 모양(알림 센터)이 보입니다. `xcrun simctl io <기기> screenshot --mask=black`이어야 아일랜드가 캡처에 들어갑니다. 상태를 바꿔 다시 띄울 때는 `xcrun simctl terminate`로 앱을 끈 뒤 다른 값으로 실행합니다(이미 떠 있는 앱은 `launch`가 환경 변수를 새로 받지 않습니다). 앱을 다시 설치하면 떠 있던 라이브 액티비티는 시스템이 지웁니다.
+* 시뮬레이터(iOS 27.2)에서 본 것(2026-11-17): 시작 전 · 진행 중 · 끝남의 잠금 화면, 좁은 · 넓은 아일랜드, 누르면 오늘 내 일정이 열리는 것. 잠금 화면 카드는 시스템 라이트 모드에서도 어두운 모양으로 그려졌습니다(시스템이 잠금 화면의 라이브 액티비티를 어둡게 그림). 실기기에서 라이트 잠금 화면을 다시 봅니다.
 
 ## 캘린더 구독
 
@@ -474,6 +508,7 @@ Dearby/
 | `/x#<코드>`(명함 QR) | QR 탭으로 옮겨 찍은 뒤와 같이 바로 받고 연락처 탭의 상세로 간다. 로그아웃이면 로그인한 뒤, 프로필이 없으면 만든 뒤에 이어 뜬다. 코드 모양은 공용 코어 `exchangeCodeFromUrl`이 본다 |
 | `/claim#<코드>` | 웹에서 가입하지 않고 받아 둔 명함(게스트)을 계정으로 옮긴다: 로그아웃이면 로그인 시트 → 프로필이 없으면 프로필 만들기 → `POST /v1/guest/claims` `{code}` → 연락처 탭에서 `받아 둔 명함 n장을 연락처함으로 옮겼어요`(0장이면 토스트 없이 탭만). 옮기는 동안 `받아 둔 명함을 연락처함으로 옮기고 있어요`, 실패(400 `GUEST_CLAIM_INVALID` 등) `받아 둔 명함을 옮기지 못했어요. 웹의 받은 명함 화면에서 다시 눌러 주세요`. 코드는 메모리에만 두고(로그 · 저장소에 남기지 않는다) 로그인 시트를 로그인하지 않고 닫거나 프로필 만들기를 닫으면 버린다(`GuestClaimCoordinator`). 가짜 상태에서는 `fail`로 시작하는 코드가 실패, `none`으로 시작하면 0장이다 |
 | `/activities/{id}` · `/programs/{id}` · `/organizations/{id}` | 그 상세를 루트의 시트로(닫기 버튼, 그 안에서 이어지는 상세는 시트 안에서 push) |
+| `/activities/{id}/timetable` | 그 활동의 오늘 "내 일정"(시간표를 루트의 시트로, 여러 날이면 오늘의 쪽). 라이브 액티비티를 누르면 `dearby://`로 온다 |
 | `/users/{handle}` | 그 사람의 프로필 시트 |
 | `/discover` · `/qr`(옛 `/cards`) · `/contacts` · `/profile` · `/`(`/home`) | 그 탭(QR · 연락처 · 내 프로필은 로그아웃이면 로그인 시트) |
 | 그 밖(`/cards/…`, 모르는 경로, 모양이 틀린 id) | 가장 가까운 탭의 첫 화면. Safari로 넘기지 않는다(웹이 다시 앱을 열어 왕복하지 않게) |

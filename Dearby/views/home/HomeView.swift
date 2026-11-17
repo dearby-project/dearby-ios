@@ -17,8 +17,8 @@ struct HomeView: View {
   /// 지금 모집 중인 줄(프로그램마다 대표 회차 하나). 홈은 처음 다섯 줄만 받고 나머지는 "모두 보기"의 전체 목록이 받는다
   @State private var open = DiscoverFeedStore(recruitmentStatus: .open, pageSize: Self.openPreview)
   @State private var mine = MyActivitiesStore()
-  /// 오늘 걸친 내 시간표 칸(없으면 오늘 카드와 "오늘 시간표" 단추가 없다)
-  @State private var today = TodayTimetableStore()
+  /// 오늘 걸친 내 시간표 칸(없으면 오늘 카드와 "오늘 시간표" 단추가 없다). 앱에 하나이고 잠금 화면의 진행 중 표시와 함께 쓴다
+  @Environment(TodayTimetableStore.self) private var today
   @State private var showsMyTimetable = false
   @State private var queue = MatchQueueModel()
   @State private var toast: ToastMessage?
@@ -254,4 +254,5 @@ struct HomeView: View {
     .environment(session)
     .environment(MyProfileStore(session: session))
     .environment(NotificationsStore())
+    .environment(TodayTimetableStore())
 }
