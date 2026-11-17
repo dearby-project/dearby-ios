@@ -60,6 +60,21 @@ struct RootView: View {
           }
       }
     }
+    // 지난 활동 등록 요청이 반려됐다는 알림: 지난 활동 추가(내 등록 요청의 반려 사유)
+    .sheet(isPresented: $router.presentsPastActivityAdd) {
+      NavigationStack {
+        PastActivityAddView()
+          .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+              Button {
+                router.presentsPastActivityAdd = false
+              } label: {
+                DearbyToolbarLabel("닫기")
+              }
+            }
+          }
+      }
+    }
     // 소속 인증 메일의 링크로 앱이 열렸다: 보낸 상태가 이 기기에 있으면 시트가 이어서 인증한다
     .sheet(isPresented: $router.presentsAffiliationAdd) {
       if let userID = session.userID {
@@ -276,6 +291,7 @@ struct RootView: View {
     case .qr: router.selectedTab = .qr
     case .organization(let id): router.presentedDetail = .organization(id)
     case .clubRequests: router.presentsAffiliations = true
+    case .pastActivityRequests: router.presentsPastActivityAdd = true
     case .none: break
     }
   }

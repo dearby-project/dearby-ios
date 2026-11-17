@@ -11,10 +11,12 @@ struct MyActivityHistoryView: View {
   @State private var model = MyActivityHistoryModel()
   @State private var answers = StageAnswerModel()
   @State private var toast: ToastMessage?
+  /// 고치는 개인 기록(지난 활동 추가에서 직접 적은 것)
+  @State private var editing: PersonalRecordValue?
 
   var body: some View {
     let today = CalendarDay.today()
-    let groups = MyActivityLabels.groupByDate(store.items)
+    let groups = MyActivityLabels.groupByDate(store.entries)
     ScrollViewReader { proxy in
       List {
         Group {
@@ -22,16 +24,36 @@ struct MyActivityHistoryView: View {
           case .loaded where groups.isEmpty:
             Section {
               DearbyEmptyLine(text: "아직 담은 활동이 없어요", systemImage: "person.crop.rectangle.stack")
+              NavigationLink {
+                PastActivityAddView()
+              } label: {
+                Label("지난 활동 추가", systemImage: "plus.circle")
+                  .dearbyText(.bodyLarge)
+                  .foregroundStyle(Color.accentColor)
+                  .frame(minHeight: 44)
+              }
             }
           case .loaded:
             ForEach(groups) { group in
               Section {
                 MyActivityDayHeader(day: group.day, today: today).id(group.id)
-                ForEach(group.items) { item in
-                  MyActivityLinkRow(
-                    item: item, answers: answers, onAnswered: { store.replace($0) },
-                    onFailure: { toast = $0 }
-                  )
+                ForEach(group.items) { entry in
+                  Group {
+                    switch entry {
+                    case .activity(let item):
+                      MyActivityLinkRow(
+                        item: item, answers: answers, onAnswered: { store.replace($0) },
+                        onFailure: { toast = $0 }
+                      )
+                    case .personal(let record):
+                      // 개인 기록은 활동 상세가 없다: 누르면 고치기 시트
+                      Button {
+                        editing = record.value
+                      } label: {
+                        PersonalRecordRow(record: record)
+                      }
+                    }
+                  }
                   .listRowInsets(.dearbyRow)
                   .onAppear { model.rowAppeared(in: group.id) }
                   .onDisappear { model.rowDisappeared(in: group.id) }
@@ -67,7 +89,7 @@ struct MyActivityHistoryView: View {
         }
       }
       .refreshable { await store.load(using: session) }
-      .onChange(of: store.items, initial: true) { model.update(groups: groups) }
+      .onChange(of: store.entries, initial: true) { model.update(groups: groups) }
       .onChange(of: store.status, initial: true) {
         if store.status == .loaded { model.scrollToTodayOnce(in: groups, today: today) }
       }
@@ -85,6 +107,20 @@ struct MyActivityHistoryView: View {
     .dearbyLeadingTitle("내 활동")
     .dearbyToast($toast)
     .toolbarVisibility(.hidden, for: .tabBar)
+    // 지난 활동 추가(계약 05): Dearby를 쓰기 전에 참여한 활동을 활동 기록에 넣는다
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        NavigationLink {
+          PastActivityAddView()
+        } label: {
+          Image(systemName: "plus")
+        }
+        .accessibilityLabel("지난 활동 추가")
+      }
+    }
+    .sheet(
+      item: $editing, onDismiss: { Task { await store.load(using: session) } }
+    ) { PastActivityFormSheet(original: $0) }
     // 캘린더 구독(계약 "캘린더로 내보내기"): 담은 활동이 캘린더 앱에 들어가는 주소. 시안 `fab`처럼 오른쪽 아래에 떠 있는 청록 알약이다
     .overlay(alignment: .bottomTrailing) {
       NavigationLink {

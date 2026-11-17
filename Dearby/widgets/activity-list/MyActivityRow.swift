@@ -36,6 +36,14 @@ struct MyActivityRow: View {
       if let completion = MyActivityLabels.completionValue(item) {
         DearbyMetaLine(systemImage: "checkmark.seal", label: "수료", value: completion)
       }
+      // 지난 활동 추가의 "참여했어요"(본인 기록)
+      if item.attendedAt != nil {
+        DearbyMetaLine(systemImage: "person.fill.checkmark", label: "참여", value: "본인이 기록함")
+      }
+      // 호스트가 연 활동에 "참여했어요"로 낸 요청: 호스트가 확인할 때까지
+      if item.isAwaitingConfirmation {
+        DearbyMetaLine(systemImage: "hourglass", label: "참여 확인", value: "확인 기다리는 중")
+      }
       ForEach(MyActivityLabels.trackLines(item)) { line in
         DearbyMetaLine(systemImage: line.symbol, label: line.name, value: line.values)
       }

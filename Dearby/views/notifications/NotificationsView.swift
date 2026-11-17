@@ -13,6 +13,7 @@ struct NotificationsView: View {
   @State private var openedActivity: PushedActivity?
   @State private var openedOrganization: PushedOrganization?
   @State private var opensClubRequests = false
+  @State private var opensPastActivityRequests = false
   /// 선발 결과 묻기에 이 화면에서 답한 알림(id → 남긴 글. `아직 몰라요`는 빈 글)
   @State private var answered: [String: String] = [:]
   @State private var answering: String?
@@ -47,6 +48,7 @@ struct NotificationsView: View {
         OrganizationDetailView(destination: $0.destination)
       }
       .navigationDestination(isPresented: $opensClubRequests) { AffiliationsView() }
+      .navigationDestination(isPresented: $opensPastActivityRequests) { PastActivityAddView() }
       .task { await notifications.load(using: session) }
   }
 
@@ -145,6 +147,7 @@ struct NotificationsView: View {
     case .organization(let id):
       openedOrganization = PushedOrganization(destination: OrganizationDestination(id: id))
     case .clubRequests: opensClubRequests = true
+    case .pastActivityRequests: opensPastActivityRequests = true
     case .none: break
     }
   }

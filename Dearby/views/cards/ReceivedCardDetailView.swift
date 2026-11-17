@@ -397,21 +397,36 @@ struct ReceivedCardSections: View {
   }
 
   @ViewBuilder
-  private func activitySection(_ title: String, _ records: [ReceivedActivityRecord]) -> some View {
+  private func activitySection(_ title: String, _ all: [ReceivedActivityRecord]) -> some View {
+    let records = all.filter { $0.activity != nil || $0.personal != nil }
     if !records.isEmpty {
       Section {
         ForEach(records) { record in
           HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
-              Text(record.activity.programName ?? record.activity.name)
-                .dearbyText(.innerTitle)
-                .foregroundStyle(Color(.textPrimary))
-                .lineLimit(2)
-              if record.activity.programName != nil, !record.activity.name.isEmpty {
-                Text(record.activity.name)
-                  .dearbyText(.caption)
-                  .foregroundStyle(Color(.textSecondary))
-                  .lineLimit(1)
+              if let personal = record.personal {
+                // 목록에 없는 지난 활동의 개인 기록(활동이 없다): 이름 → 조직 · 종류 · 기간
+                Text(personal.name)
+                  .dearbyText(.innerTitle)
+                  .foregroundStyle(Color(.textPrimary))
+                  .lineLimit(2)
+                if let caption = PersonalRecordLabels.caption(personal) {
+                  Text(caption)
+                    .dearbyText(.caption)
+                    .foregroundStyle(Color(.textSecondary))
+                    .lineLimit(2)
+                }
+              } else if let activity = record.activity {
+                Text(activity.programName ?? activity.name)
+                  .dearbyText(.innerTitle)
+                  .foregroundStyle(Color(.textPrimary))
+                  .lineLimit(2)
+                if activity.programName != nil, !activity.name.isEmpty {
+                  Text(activity.name)
+                    .dearbyText(.caption)
+                    .foregroundStyle(Color(.textSecondary))
+                    .lineLimit(1)
+                }
               }
               // 수료(본인 기록이면 `본인이 기록함`, 주최 측이면 날짜만)
               if let completion = MyActivityLabels.completionValue(record.completion) {

@@ -24,15 +24,31 @@ nonisolated enum MyActivityLabels {
     case .participating: Glyph(kind: .participating, title: "참여 중")
     case .waiting: Glyph(kind: .waiting, title: "대기 중")
     case .selecting:
-      Glyph(
-        kind: .selecting, title: item.approvalStatus == .pending ? "승인 대기" : selectingTitle(item))
+      Glyph(kind: .selecting, title: selectingTitle(item))
     case .bookmarked: Glyph(kind: .bookmarked, title: "찜")
-    case .ended: Glyph(kind: .ended, title: item.approvalStatus == .rejected ? "거절됨" : "끝남")
+    case .ended:
+      Glyph(
+        kind: .ended,
+        title: item.isAwaitingConfirmation
+          ? "확인 대기" : item.approvalStatus == .rejected ? "거절됨" : "끝남")
     case .unknown, nil: nil
     }
   }
 
+  /// 개인 기록(서버가 기간으로 정한 `PARTICIPATING` · `WAITING` · `ENDED`)의 글리프
+  static func glyph(_ record: PersonalRecord) -> Glyph? {
+    switch record.status {
+    case .participating: Glyph(kind: .participating, title: "참여 중")
+    case .waiting: Glyph(kind: .waiting, title: "대기 중")
+    case .ended: Glyph(kind: .ended, title: "끝남")
+    default: nil
+    }
+  }
+
   private static func selectingTitle(_ item: MyActivity) -> String {
+    // 호스트가 연 활동에 "참여했어요"로 낸 요청은 호스트가 확인할 때까지 이 글이다(서버 participation.md "참여했어요")
+    if item.isAwaitingConfirmation { return "확인 대기" }
+    if item.approvalStatus == .pending { return "승인 대기" }
     // 첫 선발 단계가 시작하기 전(모집 마감 전)은 일정이 아니라 `지원` 단계다
     if [.open, .upcoming].contains(item.activity.recruitmentStatus) { return "지원" }
     let stage = item.resolved.schedules.first { $0.id == item.currentStageId }
@@ -145,16 +161,16 @@ nonisolated enum MyActivityLabels {
 
   // MARK: 참여 이력 묶음
 
-  /// 같은 `date`(서버가 정한 참여 이력의 날짜)끼리 한 묶음
+  /// 같은 `date`(서버가 정한 참여 이력의 날짜)끼리 한 묶음. 활동 줄과 개인 기록이 함께 든다
   struct DayGroup: Identifiable, Sendable {
     let day: CalendarDay
-    var items: [MyActivity]
+    var items: [MyActivityEntry]
 
     var id: String { day.isoDate }
   }
 
   /// 서버 순서(날짜 오름차순, 과거가 위)를 지키며 같은 날짜끼리 모은다
-  static func groupByDate(_ items: [MyActivity]) -> [DayGroup] {
+  static func groupByDate(_ items: [MyActivityEntry]) -> [DayGroup] {
     var groups: [DayGroup] = []
     var indexByDay: [CalendarDay: Int] = [:]
     for item in items {
@@ -195,6 +211,8 @@ nonisolated enum MyActivityLabels {
     }
     if let place = placeLine(item) { parts.append("장소 \(place)") }
     if let completion = completionValue(item) { parts.append("수료 \(completion)") }
+    if item.attendedAt != nil { parts.append("참여, 본인이 기록함") }
+    if item.isAwaitingConfirmation { parts.append("확인 기다리는 중") }
     parts += trackLines(item).map { "\($0.name) \($0.values)" }
     if let track = MyActivityTrack.track(item, now: now) {
       parts.append(MyActivityTrack.spoken(track))

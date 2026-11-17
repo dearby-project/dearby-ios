@@ -12,17 +12,10 @@ struct ActivityRowFrame<Lines: View>: View {
   @ViewBuilder let lines: Lines
 
   var body: some View {
-    // 썸네일의 세로 가운데를 글 열의 세로 가운데에 맞춘다(사용자 지시 2026-11-17). 종류 라벨 · 상태 글리프는 썸네일 위아래에 붙어 간다
-    HStack(alignment: .dearbyRowThumbnail, spacing: 12) {
-      VStack(spacing: 6) {
-        ProgramKindLabel(kind: program.kind)
-        ProgramThumbnail(program: program, size: 64)
-          .alignmentGuide(.dearbyRowThumbnail) { $0[VerticalAlignment.center] }
-        if let glyph { glyph }
-        if isLive { DearbyLivePill().padding(.top, 2) }
-      }
-      .frame(width: 64)
-      VStack(alignment: .leading, spacing: 3) {
+    ActivityRowShell(
+      kind: program.kind, name: name, glyph: glyph, isLive: isLive,
+      thumbnail: { ProgramThumbnail(program: program, size: 64) },
+      host: {
         HStack(spacing: 6) {
           RowHostLogo(program: program)
           Text(ActivityLabels.hostLine(program))
@@ -30,6 +23,36 @@ struct ActivityRowFrame<Lines: View>: View {
             .foregroundStyle(Color(.textSecondary))
             .lineLimit(1)
         }
+      },
+      lines: { lines })
+  }
+}
+
+/// 행의 뼈대: 활동이 없는 행(개인 기록)도 같은 모양을 쓰도록 썸네일과 조직 줄을 받는다.
+/// `host`는 조직 줄 전체(16 로고 + 13 보조색 한 줄 글)다
+struct ActivityRowShell<Thumbnail: View, Host: View, Lines: View>: View {
+  /// 종류 라벨(`BOOTCAMP` 같은 서버 열거 값)
+  let kind: String
+  let name: String
+  var glyph: DearbyStateGlyph?
+  var isLive = false
+  @ViewBuilder let thumbnail: Thumbnail
+  @ViewBuilder let host: Host
+  @ViewBuilder let lines: Lines
+
+  var body: some View {
+    // 썸네일의 세로 가운데를 글 열의 세로 가운데에 맞춘다(사용자 지시 2026-11-17). 종류 라벨 · 상태 글리프는 썸네일 위아래에 붙어 간다
+    HStack(alignment: .dearbyRowThumbnail, spacing: 12) {
+      VStack(spacing: 6) {
+        ProgramKindLabel(kind: kind)
+        thumbnail
+          .alignmentGuide(.dearbyRowThumbnail) { $0[VerticalAlignment.center] }
+        if let glyph { glyph }
+        if isLive { DearbyLivePill().padding(.top, 2) }
+      }
+      .frame(width: 64)
+      VStack(alignment: .leading, spacing: 3) {
+        host
         Text(name)
           .dearbyText(.headline)
           .foregroundStyle(Color(.textPrimary))

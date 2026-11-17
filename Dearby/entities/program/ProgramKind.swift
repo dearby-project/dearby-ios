@@ -2,6 +2,12 @@ import Foundation
 
 /// 프로그램 종류의 화면 이름과 아이콘(서버 program.md "종류"의 표). 서버가 종류를 늘리면 모르는 값은 글을 그리지 않는다
 nonisolated enum ProgramKind {
+  /// 고르는 화면의 순서(지난 활동 추가). 기타가 맨 끝이다
+  static let choices = [
+    "BOOTCAMP", "CLUB", "CONTEST", "HACKATHON", "STUDY", "CONFERENCE", "MEETUP", "LECTURE",
+    "WORKSHOP", "OTHER",
+  ]
+
   /// 화면 이름. 모르는 종류면 nil
   static func label(for kind: String) -> String? {
     switch kind {

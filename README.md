@@ -273,6 +273,18 @@ Dearby/
 * 오른쪽 아래에 떠 있는 청록 알약 `캘린더 연동`(시안 `fab`)은 [캘린더 구독](#캘린더-구독)입니다. 시안의 `내 활동 | 팔로우` 전환(팔로우한 곳의 활동을 날짜별로 모음)은 서버에 그런 목록 API가 없고(`GET /v1/follows/me`는 팔로우한 조직 · 시리즈만 주고 계약상 그 목록은 내 프로필 설정에 있음), 오른쪽 위 지도 버튼(여러 활동의 장소를 한 지도에)은 계약 02 "장소"가 두지 않는다고 해서 그리지 않았습니다.
 * 아직 없는 것: 행 밀기로 캘린더에 추가(후속 이슈) · `내 활동 | 팔로우` 전환(#23, 서버 #107) · 지도 버튼(#22). 자리는 고정 헤더 아래 `safeAreaInset`과 화면 우상단 툴바입니다.
 
+## 지난 활동 추가
+
+계약 05 "지난 활동 추가"(DECISIONS 2026-11-17), 서버 [참가 기록 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/participation.md) "지난 활동 추가". Dearby를 쓰기 전에 참여한 활동을 활동 기록에 넣습니다.
+
+* **들어가는 곳**: 참여 이력 오른쪽 위 `+`(활동이 없을 때는 빈 표시 아래 `지난 활동 추가` 줄), 내 프로필 활동 탭 맨 아래 `지난 활동 추가` 줄, 지난 활동 등록 요청이 반려됐다는 알림. 화면은 `views/past-activity/PastActivityAddView`(push, 알림은 시트)입니다.
+* **1단계 찾기**: 시스템 검색창(`searchable`)에 검색어가 0.3초 멈추면 `GET /v1/activities?q=&includeEnded=true&recruitmentStatus=CLOSED`(토큰 없이, 20개씩 이어 받기)로 끝난 활동 · 지난 기수까지 찾습니다. 결과는 활동 행(`ActivityRowFrame`) 아래에 상태 줄을 붙인 `PastActivityResultRow`입니다. `참여했어요`를 누르면 수료 여부를 묻고(`수료했어요` · `수료는 못 했어요`, 이벤트는 수료가 없어 묻지 않음) `PUT /v1/my-activities/{id}/attendance {completed}`를 보내고, 서버가 돌려준 내 활동으로 줄 상태가 바뀝니다: 수집한 활동은 `참여했어요`(+`수료`) 칩 · `본인이 기록함` · `취소`(`DELETE …/attendance`), 호스트가 연 활동은 `확인 기다리는 중` · `요청 취소`(`DELETE /v1/my-activities/{id}`), 확인되면 `확인됐어요`, 거절되면 `거절됨`. 앱 안 신청이 따로 있으면 `신청한 활동`만 보입니다. 줄 상태는 내 활동 목록(`MyActivitiesStore(.history)`)과 맞춰 정합니다. 409는 서버 `code`로 문구를 가릅니다(`USE_APPLICATION` 모집 중, `APPLICATION_EXISTS`, `APPLICATION_REJECTED`).
+* **2단계 목록에 없는 활동 추가**(`PastActivityFormSheet`): 이름 · 조직(검색해 고르기 `OrganizationPickerView` 또는 검색어를 이름으로 넣기) · 종류 · 기간(시작 · 끝 달, `YearMonthWheel`, `아직 하는 중`이면 끝 없음) · 링크(선택, https) · 수료 여부(이벤트 종류는 숨김)를 적어 `POST /v1/past-activity-requests`. 서버 규칙(시작은 이번 달까지, 끝은 시작 뒤 2년 안, 이름 100자)을 입력에서 먼저 막습니다. 개인 기록을 누르면 같은 시트가 고치기(`PUT`)가 되고 맨 아래 `기록 지우기`(`DELETE`)가 있습니다. 반려된 기록은 사유가 맨 위에 보입니다.
+* **내가 요청한 활동**: 화면 아래 `GET /v1/past-activity-requests/me`(대기 `확인 중` · 이어짐 `이어졌어요` + 이은 활동 · 반려 `반려됨` + 사유). 이어진 요청은 개인 기록이 아니라 활동의 참가 기록이 대신하므로 누를 수 없고 나머지는 누르면 고칩니다.
+* **개인 기록 행**(깨는 변경 대응): 내 활동 · 프로필 활동 기록 · 명함 활동 기록에서 개인 기록은 `activityId` · `activity`가 null이고 `kind: PERSONAL` + `personal`이 옵니다. `MyActivityEntry`(활동 줄 · 개인 기록)가 줄마다 먼저 갈라 읽어 디코딩이 null에서 깨지지 않습니다. `MyActivitiesStore.entries`가 서버 순서를 그대로 들고 있고 홈 묶음 · 시간표 · 활동 고르기가 쓰는 `items`는 활동 줄만입니다(홈 묶음에서 개인 기록이 빠지는 자리). 호스트의 확인을 기다리는 요청(`confirmationRequest` + `PENDING`)도 홈 `지원 중`에는 넣지 않습니다(지원이 아니라 활동 기록). 개인 기록 행(`PersonalRecordRow`)은 활동 행과 같은 뼈대(`ActivityRowShell`)에 조직 첫 글자 썸네일 · 기간 · `참여`(수료면 `수료`) `본인이 기록함` · 요청 상태 줄이고 누르면 고치기 시트입니다. 받은 명함의 활동 기록은 이름 → 조직 · 종류 · 기간 + `본인이 기록함` 배지입니다. 수집한 활동의 "참여했어요" 행에는 `참여 본인이 기록함` 줄이, 확인 대기 행에는 글리프 `확인 대기`와 `참여 확인 확인 기다리는 중` 줄이 붙습니다.
+* **알림**(서버 notification.md): `CONFIRMATION_RESULT`(확인 · 거절)는 활동 상세, `CONFIRMATION_REQUESTED`(호스트용, 앱에 호스트 화면이 없음)도 `activityId`의 활동 상세, `PAST_ACTIVITY_REQUEST_RESULT`는 이어졌으면(`result` `LINKED`) 활동 상세 · 반려면 지난 활동 추가 화면(`NotificationTarget.pastActivityRequests`)입니다.
+* 가짜 상태: `DEARBY_FIXTURES=1 DEARBY_FIXTURE_PAST=records`면 내 활동 · 프로필 활동에 개인 기록 · 본인이 기록한 참여 · 확인 대기 요청이 섞여 나옵니다(`shared/api/DebugPastActivityFixtures.swift`). `DEARBY_FIXTURE_SCREEN=pastActivityAdd`(+`DEARBY_FIXTURE_PASTQUERY=SSAFY`) · `pastActivityForm`(+`DEARBY_FIXTURE_PASTFORM=edit`) · `profileActivities` · `myActivityHistory`.
+
 ## 시간표
 
 서버 [시간표 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/timetable.md), 계약 02 "활동의 시간표" · "내 시간표" · "홈의 오늘과 내 활동", 시안 Grid · Mine · MyApps(구성만). `entities/timetable`(모델 · `ActivityTimetableStore` · `TodayTimetableStore` · `MyWeekTimetableStore` · 글), `views/timetable`(화면), 홈의 `TodayTimetableSection`.
@@ -597,6 +609,7 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 * **실제로 오려면** Firebase 프로젝트에 APNs 인증 키가 올라가 있어야 하고(서버 #100) 서버에 `FCM_SERVICE_ACCOUNT_PATH`가 있어야 합니다. 앱 쪽 Push Notifications는 자동 서명이 `aps-environment`를 받아 들입니다(2026-11-17 Release 기기 빌드의 프로필에 `aps-environment` 확인). 엔타이틀먼트 값은 `development`이고 배포용 내보내기에서 Xcode가 `production`으로 바꿉니다.
 * 가짜 상태: `DEARBY_FIXTURE_SCREEN=notifications` · `notificationSettings`(+ `DEARBY_FIXTURE_PUSH=denied`), `DEARBY_FIXTURE_NOTIFICATIONS=empty`. 홈 종 배지도 가짜 목록의 안 읽은 수입니다.
 * 선발 결과 묻기 `STAGE_QUESTION`(서버 notification.md "선발 결과 묻기", 2026-11-17부터 실제로 나간다): `data`의 `scheduleId` · `passedStatusOptionId` · `failedStatusOptionId`(탈락 선택지가 없으면 빠짐) · `round`. 시스템 알림 행동 `통과` · `탈락`과 알림 목록에서 아직 읽지 않은 줄 아래의 `통과` · `탈락` · `아직 몰라요`가 실린 선택지로 `PUT /v1/stage-records/{scheduleId}`를 바로 보내고 읽음으로 합니다(선택지가 없던 옛 알림은 내 활동을 물어 종류로 찾는다). `아직 몰라요`는 읽음만(서버가 다음 날 다시 묻는다). 목록에서 답하면 그 자리에 `통과로 남겼어요` · `탈락으로 남겼어요`(Android #147과 같은 동작).
+* 지난 활동 추가의 알림 `CONFIRMATION_REQUESTED` · `CONFIRMATION_RESULT` · `PAST_ACTIVITY_REQUEST_RESULT`는 [지난 활동 추가](#지난-활동-추가)에 있습니다(반려는 시스템 알림도 지난 활동 추가를 시트로 엽니다).
 * 동아리 등록 요청 결과 `CLUB_REQUEST_RESULT`(`data.result` · `organizationId`): 승인이면 그 조직 화면, 거절이면 설정 › 소속의 내 요청(시스템 알림은 시트로 연다).
 * 아직 없는 것: 세션 이동 알림(기기 로컬), 푸시 그림(Notification Service Extension), 앱 아이콘 배지 수.
 
