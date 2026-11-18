@@ -414,7 +414,7 @@ struct TeamView: View {
         skippedNames = store.names(of: result.skippedUserIds)
         toast = ToastMessage(success(result))
       case .failed(let message):
-        toast = ToastMessage(message)
+        toast = .failure(message)
       case .busy:
         break
       }
@@ -463,7 +463,7 @@ struct TeamView: View {
   private func openApply() {
     Task {
       guard await join.loadQuestions(using: session) else {
-        toast = ToastMessage("지원서를 불러오지 못했어요. 다시 시도해 주세요")
+        toast = .failure("지원서를 불러오지 못했어요. 다시 시도해 주세요")
         return
       }
       join.resetErrors()
@@ -475,7 +475,7 @@ struct TeamView: View {
   private func act(success: String, _ work: @escaping () async -> String?) {
     Task {
       if let failure = await work() {
-        toast = ToastMessage(failure)
+        toast = .failure(failure)
       } else {
         toast = ToastMessage(success)
       }

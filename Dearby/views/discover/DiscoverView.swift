@@ -288,7 +288,7 @@ struct DiscoverView: View {
     await browse.loadOrganizations(fieldID: field?.id, using: session)
     let (succeeded, _) = await (lines, fields)
     if !succeeded, !feed.lines.isEmpty {
-      toast = ToastMessage("새로 고치지 못했어요. 잠시 뒤 다시 시도해 주세요")
+      toast = .failure("새로 고치지 못했어요. 잠시 뒤 다시 시도해 주세요")
     }
   }
 
@@ -307,7 +307,7 @@ struct DiscoverView: View {
           if !isOn { await PushCenter.shared.requestAuthorizationIfNeeded() }
         } catch SessionError.signedOut {
         } catch {
-          toast = ToastMessage(RecruitmentAlert.failureMessage(for: error))
+          toast = .failure(RecruitmentAlert.failureMessage(for: error))
         }
       }
     }

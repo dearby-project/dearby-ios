@@ -18,7 +18,8 @@ struct OrganizationHeadView: View {
         .padding(.bottom, 38)
         .overlay(alignment: .bottomLeading) {
           OrganizationThumbnail(organization: summary, size: 76)
-            .padding(.leading, 18)
+            .dearbyHeadThumbnailRing()
+            .padding(.leading, 15)
         }
       Text(summary.name)
         .dearbyText(.title)

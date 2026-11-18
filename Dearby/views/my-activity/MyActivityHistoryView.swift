@@ -150,7 +150,7 @@ struct MyActivityHistoryView: View {
   }
 }
 
-/// 날짜 소제목 줄(시안 `dh`): `11월 8일 일요일` + 앞으로의 날짜면 오른쪽에 청록 `D-5`(오늘은 `D-DAY`, 지난 날짜는 없음)
+/// 날짜 소제목 줄(시안 `dh`): `11월 8일 일요일` + 앞으로의 날짜면 오른쪽에 청록 `D-5`(오늘은 `오늘`, 14일을 넘으면 날짜가 이미 보여서 없음, 지난 날짜도 없음. DayCount)
 private struct MyActivityDayHeader: View {
   let day: CalendarDay
   let today: CalendarDay
@@ -161,11 +161,11 @@ private struct MyActivityDayHeader: View {
       Text(day.text(.full, today: today))
         .dearbyText(.headline)
         .foregroundStyle(Color(.textPrimary))
-      if remaining >= 0 {
-        Text(remaining == 0 ? "D-DAY" : "D-\(remaining)")
+      if let count = DayCount.text(daysLeft: remaining) {
+        Text(count)
           .font(.dearby(.badge))
           .foregroundStyle(Color.accentColor)
-          // 화면 읽기: `D-5` 대신 `5일 후`, `D-DAY` 대신 `오늘`
+          // 화면 읽기: `D-5` 대신 `5일 후`
           .accessibilityLabel(remaining == 0 ? "오늘" : "\(remaining)일 후")
       }
     }

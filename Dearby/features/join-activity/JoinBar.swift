@@ -242,7 +242,7 @@ struct JoinBar: View {
     isPreparing = true
     defer { isPreparing = false }
     guard await model.loadQuestions(using: session) else {
-      toast = ToastMessage("지원서를 불러오지 못했어요. 다시 시도해 주세요")
+      toast = .failure("지원서를 불러오지 못했어요. 다시 시도해 주세요")
       return
     }
     model.resetErrors()

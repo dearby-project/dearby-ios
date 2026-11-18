@@ -142,7 +142,7 @@ struct CalendarSubscriptionView: View {
       feed = try await session.send(APIRequest(method: .post, path: "/v1/calendar-feeds/me"))
       toast = ToastMessage("새 주소를 만들었어요. 캘린더 앱에 다시 구독해 주세요")
     } catch {
-      toast = ToastMessage("새 주소를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요")
+      toast = .failure("새 주소를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요")
     }
   }
 }

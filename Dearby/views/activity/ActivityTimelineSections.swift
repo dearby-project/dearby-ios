@@ -4,7 +4,7 @@ import SwiftUI
 /// 지금의 "일정" 묶음 자리에 놓인다. 같은 내용을 두 곳에 두지 않는다: 선발 과정이 앞, 일정에는 활동의 일정만이다.
 /// * 선발 과정: 방문자 · 다른 트랙을 둘러보는 지원자는 날짜 목록, 선발 중 · 탈락한 지원자는 접힌 모습(진행 막대 · 상태 한 줄 · 다음 날짜)이고
 ///   `날짜 보기`로 그 자리에서 펼친다. 확정된 참가자에게는 없다. 트랙을 고르기 전이면 단계 이름만과 `트랙 고르기`
-/// * 일정: `활동` 아래 개강 → 활동 일정(반복은 `정규 일정`) → 수료. 선발 중인 지원자에게는 아래에 캘린더 안내 줄
+/// * 일정: 제목 줄 오른쪽 아이콘 단추로 목록(처음) · 달력(`ActivityMonthCalendarView`)을 바꿔 본다. 목록은 `활동` 아래 개강 → 활동 일정(반복은 `정규 일정`) → 수료. 선발 중인 지원자에게는 아래에 캘린더 안내 줄
 /// * 바뀐 일정(계약 02 "반복 일정" · "쉬는 날과 보강"): 반복 일정 줄 아래에 앞으로의 회차 예외(`바뀐 일정` · 취소는 줄 긋기),
 ///   보강으로 표시한 일정은 이름 옆 `보강`, 수료 뒤에 앞으로의 쉬는 날
 struct ActivityTimelineSections: View {
@@ -20,6 +20,15 @@ struct ActivityTimelineSections: View {
   var onFileFailure: (String) -> Void = { _ in }
   /// 트랙 고르기 시트를 연다
   let choose: () -> Void
+  /// 일정 카드의 보기(달력 · 목록, 제목 줄 오른쪽 아이콘 단추). 처음은 목록이다
+  #if DEBUG
+    @State private var scheduleView =
+      DebugFixtures.value("SCHEDULEVIEW") == "calendar" ? ScheduleView.calendar : .list
+  #else
+    @State private var scheduleView = ScheduleView.list
+  #endif
+
+  private enum ScheduleView { case calendar, list }
 
   var body: some View {
     let choice = timeline.trackChoice
@@ -59,67 +68,86 @@ struct ActivityTimelineSections: View {
       URL.web(schedule.onlineUrl).map { (id: schedule.id, title: schedule.title, url: $0) }
     }
     if !rows.isEmpty {
-      DearbyListCard(title: "일정") {
-        NavigationLink {
-          ActivityMonthCalendarView(
-            activityName: activity.name, schedules: timeline.schedules, assignments: assignments,
-            holidays: holidays)
-        } label: {
-          Label("달력으로 보기", systemImage: "calendar")
-            .dearbyText(.controlLabel)
-            .foregroundStyle(Color.accentColor)
-            .frame(minHeight: 44, alignment: .leading)
-        }
-        .navigationLinkIndicatorVisibility(.hidden)
-        DearbyBadge("활동", kind: .mint)
-        let firstRepeat = timeline.schedules.first { $0.repeat != nil }?.id
-        ForEach(rows) { row in
-          TimelineRowView(row: row)
-          if let schedule = timeline.schedules.first(where: { $0.id == row.id }) {
-            exceptionLines(schedule, name: row.title)
-            // 쉬는 날은 활동 전체의 것이라 첫 반복 일정 아래에 한 번
-            if schedule.id == firstRepeat {
-              ForEach(ScheduleChangeLabels.upcoming(holidays, today: today)) { holiday in
-                ScheduleChangeLine(holiday: holiday, today: today)
-                  .padding(.leading, 17)
-                  .listRowSeparator(.hidden)
-              }
+      DearbyListCard(
+        title: "일정",
+        trailing: {
+          // 같은 일정을 다른 모양으로 보는 전환이라 분할 전환이 아니라 제목 줄 오른쪽 아이콘 단추다(2026-11-18 결정, 웹 · Android와 같다).
+          // 44pt 단추가 제목 줄을 키우지 않게 위아래를 당긴다
+          HStack(spacing: 0) {
+            DearbyViewModeButtons(
+              options: [
+                .init(value: ScheduleView.calendar, systemImage: "calendar", label: "달력으로 보기"),
+                .init(value: ScheduleView.list, systemImage: "list.bullet", label: "목록으로 보기"),
+              ], selection: scheduleView
+            ) { scheduleView = $0 }
+          }
+          // 목록 줄 안의 버튼은 `.borderless`여야 줄 전체가 아니라 자기만 눌린다
+          .buttonStyle(.borderless)
+          .padding(.vertical, -10)
+        },
+        content: {
+          if scheduleView == .calendar {
+            ActivityMonthCalendarView(
+              activityName: activity.name, schedules: timeline.schedules, assignments: assignments,
+              holidays: holidays)
+          } else {
+            scheduleRows(rows)
+          }
+          if ActivityTimelineLabels.isSelecting(timeline.selection) {
+            // 구독 주소로 이어진다(서버에 따로 부를 것은 없다. 계약 "합격하면 자동으로 추가돼요")
+            NavigationLink {
+              CalendarSubscriptionView()
+            } label: {
+              Label("합격하면 일정이 내 캘린더에 자동으로 들어가요", systemImage: "calendar.badge.checkmark")
+                .dearbyText(.caption)
+                .foregroundStyle(Color(.textSecondary))
+            }
+            .accessibilityHint("캘린더 구독을 열어요")
+            .listRowSeparator(.hidden)
+          }
+          // 파일로 받기: 승인이 필요한 활동은 확정된 뒤에만(계약 "파일로 받기도 확정된 뒤에만 됩니다")
+          CalendarFileRow(
+            activityID: activity.id, activityName: activity.name,
+            trackIDs: timeline.trackChoice.trackIds,
+            locked: activity.joinMode == .approval
+              && !ActivityTimelineLabels.isConfirmed(timeline.selection),
+            onFailure: onFileFailure
+          )
+          .listRowSeparator(.hidden)
+          ForEach(links, id: \.id) { link in
+            Link(destination: link.url) {
+              Label("\(link.title) 온라인 링크", systemImage: "link")
+                .dearbyText(.controlLabel)
+                .foregroundStyle(Color.accentColor)
             }
           }
         }
-        if ActivityTimelineLabels.isSelecting(timeline.selection) {
-          // 구독 주소로 이어진다(서버에 따로 부를 것은 없다. 계약 "합격하면 자동으로 추가돼요")
-          NavigationLink {
-            CalendarSubscriptionView()
-          } label: {
-            Label("합격하면 일정이 내 캘린더에 자동으로 들어가요", systemImage: "calendar.badge.checkmark")
-              .dearbyText(.caption)
-              .foregroundStyle(Color(.textSecondary))
-          }
-          .accessibilityHint("캘린더 구독을 열어요")
-          .listRowSeparator(.hidden)
-        }
-        // 파일로 받기: 승인이 필요한 활동은 확정된 뒤에만(계약 "파일로 받기도 확정된 뒤에만 됩니다")
-        CalendarFileRow(
-          activityID: activity.id, activityName: activity.name,
-          trackIDs: timeline.trackChoice.trackIds,
-          locked: activity.joinMode == .approval
-            && !ActivityTimelineLabels.isConfirmed(timeline.selection),
-          onFailure: onFileFailure
-        )
-        .listRowSeparator(.hidden)
-        ForEach(links, id: \.id) { link in
-          Link(destination: link.url) {
-            Label("\(link.title) 온라인 링크", systemImage: "link")
-              .dearbyText(.controlLabel)
-              .foregroundStyle(Color.accentColor)
-          }
-        }
-      }
+      )
     } else if timeline.datesHidden, timeline.selection.stages.isEmpty {
       // 선발 단계가 없는 활동에서 트랙을 고르기 전: 일정 카드가 고르기를 맡는다
       DearbyListCard(title: "일정") {
         TrackChoosePrompt(choose: choose)
+      }
+    }
+  }
+
+  /// 목록 모양: `활동` 아래 개강 → 활동 일정 → 수료와 바뀐 일정 · 쉬는 날
+  @ViewBuilder
+  private func scheduleRows(_ rows: [ActivityTimelineLabels.Row]) -> some View {
+    DearbyBadge("활동", kind: .mint)
+    let firstRepeat = timeline.schedules.first { $0.repeat != nil }?.id
+    ForEach(rows) { row in
+      TimelineRowView(row: row)
+      if let schedule = timeline.schedules.first(where: { $0.id == row.id }) {
+        exceptionLines(schedule, name: row.title)
+        // 쉬는 날은 활동 전체의 것이라 첫 반복 일정 아래에 한 번
+        if schedule.id == firstRepeat {
+          ForEach(ScheduleChangeLabels.upcoming(holidays, today: today)) { holiday in
+            ScheduleChangeLine(holiday: holiday, today: today)
+              .padding(.leading, 17)
+              .listRowSeparator(.hidden)
+          }
+        }
       }
     }
   }

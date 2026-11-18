@@ -274,12 +274,19 @@
       case .scheduleCalendar:
         if let timeline = fixtureTimeline {
           NavigationStack {
-            ActivityMonthCalendarView(
-              activityName: "개발 부트캠프 14기", schedules: timeline.schedules,
-              assignments: DebugFixtures.decode(
-                DebugFixtures.assignments, as: ActivityAssignmentList.self
-              ).items,
-              holidays: DebugFixtures.holidays(activityID: DebugFixtures.bootcampActivityID))
+            // 활동 상세의 일정 카드 안과 같은 모양(달력만)
+            ScrollView {
+              DearbySectionCard(title: "일정") {
+                ActivityMonthCalendarView(
+                  activityName: "개발 부트캠프 14기", schedules: timeline.schedules,
+                  assignments: DebugFixtures.decode(
+                    DebugFixtures.assignments, as: ActivityAssignmentList.self
+                  ).items,
+                  holidays: DebugFixtures.holidays(activityID: DebugFixtures.bootcampActivityID))
+              }
+              .padding(16)
+            }
+            .dearbyLeadingTitle("달력")
           }
         }
       case .calendarFeed: NavigationStack { CalendarSubscriptionView() }

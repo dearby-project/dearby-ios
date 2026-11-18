@@ -17,10 +17,10 @@ nonisolated enum StagePrompt {
 
     var id: String { scheduleID }
 
-    /// 카드 라벨: 발표 당일이면 `D-DAY · 서류 발표`, 지났으면 `1일 지남 · 서류 발표`
+    /// 카드 라벨: 발표 당일이면 `오늘 · 서류 발표`(DayCount), 지났으면 `1일 지남 · 서류 발표`
     func label(today: CalendarDay = .today()) -> String {
       let days = CalendarDay.today(now: announcedAt).days(until: today)
-      return days <= 0 ? "D-DAY · \(title)" : "\(days)일 지남 · \(title)"
+      return days <= 0 ? "\(DayCount.today) · \(title)" : "\(days)일 지남 · \(title)"
     }
   }
 

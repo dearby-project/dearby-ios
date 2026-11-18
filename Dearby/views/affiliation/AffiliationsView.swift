@@ -45,7 +45,7 @@ struct AffiliationsView: View {
               try await store.remove(affiliation, using: session)
               toast = ToastMessage("소속을 지웠어요")
             } catch {
-              toast = ToastMessage((error as? AffiliationFailure)?.message ?? "지우지 못했어요")
+              toast = .failure((error as? AffiliationFailure)?.message ?? "지우지 못했어요")
             }
           }
         }

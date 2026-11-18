@@ -187,7 +187,7 @@ struct PastActivityAddView: View {
       if let message = await model.attend(
         activity, completed: completed, store: mine, using: session)
       {
-        toast = ToastMessage(message)
+        toast = .failure(message)
       } else {
         let awaiting = mine.items.first { $0.activityId == activity.id }?.isAwaitingConfirmation
         toast = ToastMessage(awaiting == true ? "주최 측에 확인을 요청했어요" : "활동 기록에 남겼어요")
@@ -198,7 +198,7 @@ struct PastActivityAddView: View {
   private func withdraw(_ activity: ActivitySummary, _ record: MyActivity) {
     Task {
       if let message = await model.withdraw(activity, record: record, store: mine, using: session) {
-        toast = ToastMessage(message)
+        toast = .failure(message)
       }
     }
   }

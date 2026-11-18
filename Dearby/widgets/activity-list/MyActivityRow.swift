@@ -19,8 +19,7 @@ struct MyActivityRow: View {
       isLive: isLive
     ) {
       if let next = MyActivityLabels.nextLine(item) {
-        DearbyMetaLine(
-          systemImage: "calendar", label: next.label, value: next.value, accentValue: true)
+        DearbyMetaLine(systemImage: "calendar", label: next.label, value: "", lead: next.value)
       } else if let ended = MyActivityLabels.endedLine(item, today: .today()) {
         DearbyMetaLine(systemImage: "calendar", label: ended.label, value: ended.value)
       }

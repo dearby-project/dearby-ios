@@ -89,7 +89,7 @@ final class ActivitySaveModel {
       guard started == generation else { return }
       record = nil
     } catch {
-      failure = ToastMessage(ProfileSaveFailure.message(for: error))
+      failure = ToastMessage.failure(ProfileSaveFailure.message(for: error))
     }
   }
 
@@ -121,7 +121,7 @@ final class ActivitySaveModel {
       if started == generation { apply(mine) }
       return true
     } catch {
-      failure = ToastMessage(StageRecords.failureMessage(for: error))
+      failure = ToastMessage.failure(StageRecords.failureMessage(for: error))
       return false
     }
   }
@@ -139,7 +139,7 @@ final class ActivitySaveModel {
       if started == generation { apply(mine) }
       return true
     } catch {
-      failure = ToastMessage(StageRecords.failureMessage(for: error))
+      failure = ToastMessage.failure(StageRecords.failureMessage(for: error))
       return false
     }
   }
@@ -165,10 +165,10 @@ final class ActivitySaveModel {
       where ["TRACK_FULL", "TRACK_CHANGE_CLOSED", "TEAM_APPLICATION"].contains(error.code)
     {
       // 머리의 구분 메뉴로 신청의 트랙을 바꿀 때(서버 #277): 정원 · 모집 마감 · 팀 신청. 서버 detail에는 id가 붙어 그대로 보이지 않는다
-      failure = ToastMessage(ApplicationText.failure(error))
+      failure = ToastMessage.failure(ApplicationText.failure(error))
       return false
     } catch {
-      failure = ToastMessage(ProfileSaveFailure.message(for: error))
+      failure = ToastMessage.failure(ProfileSaveFailure.message(for: error))
       return false
     }
   }

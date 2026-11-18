@@ -259,7 +259,7 @@ struct ActivityTimetableView: View {
       toast = ToastMessage(
         picked ? (overlaps ? "담았어요. 내 다른 일정과 시간이 겹쳐요" : "내 일정에 담았어요") : "내 일정에서 뺐어요")
     } catch {
-      toast = ToastMessage(ActivityTimetableStore.pickFailureMessage(for: error))
+      toast = .failure(ActivityTimetableStore.pickFailureMessage(for: error))
     }
   }
 
@@ -301,6 +301,7 @@ struct TimetableAllList: View {
   var scrollTarget: Int?
   let open: (TimetableItem) -> Void
   let setPicked: (TimetableItem, Bool) -> Void
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let slots = Dictionary(grouping: items, by: \.start.minutes).sorted { $0.key < $1.key }
@@ -335,7 +336,8 @@ struct TimetableAllList: View {
         guard let target else { return }
         Task {
           await Task.yield()
-          withAnimation { proxy.scrollTo(target, anchor: .top) }
+          // 열자마자 일어나는 자동 스크롤이라 동작 줄이기에서는 움직임 없이 바로 간다
+          withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(target, anchor: .top) }
         }
       }
     }

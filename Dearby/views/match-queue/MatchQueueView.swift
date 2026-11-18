@@ -11,6 +11,8 @@ struct MatchQueueView: View {
   @Environment(SessionStore.self) private var session
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isStacked = false
+  /// 카드별 이유 칩 줄의 잰 높이(큰 글씨에서 칩이 여러 줄이 되면 카드 폭을 그만큼 줄인다)
+  @State private var chipsHeights: [String: CGFloat] = [:]
   /// 끝 화면의 찜한 활동을 눌렀을 때 여는 활동 상세
   @State private var detailItem: QueueItem?
 
@@ -155,17 +157,25 @@ struct MatchQueueView: View {
     }
   }
 
-  /// 이유 칩 한 줄과 세로 9:16 카드 한 장. 카드 폭은 자리의 폭과 (자리 높이 − 칩 줄) × 9/16 가운데 작은 쪽이고 가운데에 둔다
+  /// 이유 칩과 세로 9:16 카드 한 장. 칩 줄의 높이는 글자 크기와 줄 수에 따라 달라 그린 뒤 잰다(`chipsHeights`).
+  /// 칩 줄 폭은 칩이 한 줄일 때의 카드 폭이고, 카드 폭은 자리의 폭과 (자리 높이 − 잰 칩 줄) × 9/16 가운데 작은 쪽이다. 가운데에 둔다
   private func page(_ item: QueueItem) -> some View {
     GeometryReader { geometry in
-      let chipsHeight: CGFloat = 32
+      let nominalChipsHeight: CGFloat = 32
       let gap: CGFloat = 12
+      let chipsHeight = max(chipsHeights[item.id] ?? nominalChipsHeight, nominalChipsHeight)
+      let chipsWidth = min(
+        geometry.size.width, max(geometry.size.height - nominalChipsHeight - gap - 14, 0) * 9 / 16)
       let available = max(geometry.size.height - chipsHeight - gap - 14, 0)
-      let width = min(geometry.size.width, available * 9 / 16)
+      let width = min(chipsWidth, available * 9 / 16)
       VStack(spacing: gap) {
         reasonChips(item)
-          .frame(width: width, height: chipsHeight, alignment: .topLeading)
-          .clipped()
+          .frame(width: chipsWidth, alignment: .topLeading)
+          .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+          } action: {
+            chipsHeights[item.id] = $0
+          }
         QueueActivityCard(
           item: item,
           onOpen: { open(item) },
@@ -179,25 +189,38 @@ struct MatchQueueView: View {
     }
   }
 
-  /// 서버의 `reasons`를 받은 그대로 칩으로 그린다. 마감 이유("11월 18일 마감")는 깃발, 나머지는 반짝이
+  /// 서버의 `reasons`를 받은 그대로 칩으로 그린다. 마감 이유("11월 18일 마감")는 깃발, 나머지는 반짝이.
+  /// 큰 글씨에서도 자르지 않고(두 줄까지) 글자 크기는 접근성 1단계까지 키운다
   private func reasonChips(_ item: QueueItem) -> some View {
     WrappingHStack(spacing: 6) {
       ForEach(item.reasons, id: \.self) { reason in
         Label(reason, systemImage: reason.hasSuffix(" 마감") ? "flag" : "sparkles")
           .dearbyText(.controlLabel)
-          .lineLimit(1)
+          .lineLimit(2)
+          .multilineTextAlignment(.leading)
           .foregroundStyle(Color(.mintForeground))
           .padding(.horizontal, 10)
           .padding(.vertical, 6)
-          .background(Color(.tealSoft), in: .capsule)
+          .background(Color(.tealSoft), in: .rect(cornerRadius: 16, style: .continuous))
       }
     }
+    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
   }
 
   // MARK: 행동 줄
 
-  /// 같은 폭으로 나눈 높이 52 버튼 줄: 덜 중요한 행동은 선 버튼, 주된 행동은 청록 채움
+  /// 같은 폭으로 나눈 높이 52 버튼 줄: 덜 중요한 행동은 선 버튼, 주된 행동은 청록 채움.
+  /// 큰 글씨에서 글이 한 줄에 안 들어가면 아이콘만 있는 줄로 바뀐다(`ViewThatFits`, 이름은 화면 읽기 이름으로 남는다)
   private var actionRow: some View {
+    ViewThatFits(in: .horizontal) {
+      actionButtons.labelStyle(.titleAndIcon)
+      actionButtons.labelStyle(.iconOnly)
+    }
+    .padding(.horizontal, DearbyMetrics.screenHorizontal)
+    .padding(.bottom, 8)
+  }
+
+  private var actionButtons: some View {
     HStack(spacing: 8) {
       if model.isAtEnd {
         Button(model.refillFailed ? "다시 받기" : "더 받기") {
@@ -227,9 +250,6 @@ struct MatchQueueView: View {
         .accessibilityAddTraits(item?.bookmarked == true ? .isSelected : [])
       }
     }
-    .labelStyle(.titleAndIcon)
-    .padding(.horizontal, DearbyMetrics.screenHorizontal)
-    .padding(.bottom, 8)
   }
 
   // MARK: 카드 넘기기
@@ -247,7 +267,7 @@ struct MatchQueueView: View {
     }
   }
 
-  /// 찜: 북마크를 채우고 다음 카드로. 이미 찜한 카드에서 단추를 누르면 취소하고 넘기지 않는다(두 번 누르기는 찜하기만)
+  /// 찜: 북마크를 채우고 다음 카드로. 이미 찜한 카드에서 단추를 누르면 취소하고 넘기지 않는다(화면 읽기 동작 `찜`은 찜하기만)
   private func bookmark(_ item: QueueItem, unbookmarks: Bool) {
     guard item.id == model.current?.id else { return }
     if item.bookmarked {
@@ -257,7 +277,7 @@ struct MatchQueueView: View {
     }
   }
 
-  /// 두 번 누르기를 기다리느라 늦게 온 누르기가 이미 넘어간 카드의 시트를 열지 않게 한다
+  /// 이미 넘어간 카드의 늦은 누르기가 시트를 열지 않게 한다
   private func open(_ item: QueueItem) {
     guard model.current?.id == item.id else { return }
     model.openDetail(using: session)

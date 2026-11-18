@@ -5,15 +5,23 @@ import SwiftUI
 struct ToastMessage: Equatable {
   let id = UUID()
   let text: String
+  /// 실패 안내: 읽을 시간이 있도록 6초 동안 떠 있고(성공은 2초) 눌러서 바로 닫을 수 있다(2026-11-18 점검, WCAG 2.2.1)
+  let isFailure: Bool
 
-  init(_ text: String) {
+  init(_ text: String, isFailure: Bool = false) {
     self.text = text
+    self.isFailure = isFailure
+  }
+
+  /// 실패 안내(`ToastMessage.failure("저장하지 못했어요")`). 서버 · 네트워크 오류 문구는 모두 이것으로 만든다
+  static func failure(_ text: String) -> ToastMessage {
+    ToastMessage(text, isFailure: true)
   }
 }
 
 extension View {
-  /// `message`에 값을 넣으면 `duration`(기본 2초) 동안 아래에 보이고 스스로 비운다. 화면 읽기에는 글을 바로 읽어 준다.
-  /// 나타나고 사라질 때는 0.2초 페이드다
+  /// `message`에 값을 넣으면 `duration`(기본 2초, 실패 안내는 6초) 동안 아래에 보이고 스스로 비운다. 화면 읽기에는 글을 바로 읽어 준다.
+  /// 실패 안내는 눌러서 닫을 수 있다(누르는 자리 44pt). 나타나고 사라질 때는 0.2초 페이드다
   func dearbyToast(_ message: Binding<ToastMessage?>, duration: Duration = .seconds(2)) -> some View
   {
     modifier(ToastModifier(message: message, duration: duration))
@@ -24,21 +32,37 @@ private struct ToastModifier: ViewModifier {
   @Binding var message: ToastMessage?
   let duration: Duration
 
+  /// 실패 안내는 성공보다 오래(6초) 떠 있다
+  private static let failureDuration = Duration.seconds(6)
+
   func body(content: Content) -> some View {
     content
       .overlay(alignment: .bottom) {
         if let message {
           // 웹 토스트와 같다: 라이트는 검정 85% 캡슐, 다크는 화면 바탕색 캡슐에 흰색 15% 1pt 선(색 asset이 모드를 나눈다)
-          Text(message.text)
+          let capsule = Text(message.text)
             .dearbyText(.controlLabel)
             .foregroundStyle(.white)
             .padding(.horizontal, 18)
             .padding(.vertical, 11)
             .background(Color(.toastBackground), in: .capsule)
             .overlay { Capsule().strokeBorder(Color(.toastBorder), lineWidth: 1) }
-            .padding(.bottom, 16)
-            .transition(.opacity)
-            .accessibilityHidden(true)
+          Group {
+            if message.isFailure {
+              // 실패 안내는 읽는 동안 가리고 있지 않게 눌러서 닫는다. 보이는 캡슐은 그대로 두고 누르는 자리만 44pt로 넓힌다
+              Button {
+                self.message = nil
+              } label: {
+                capsule.frame(minHeight: 44).contentShape(.rect)
+              }
+              .buttonStyle(.plain)
+            } else {
+              capsule.allowsHitTesting(false)
+            }
+          }
+          .padding(.bottom, 16)
+          .transition(.opacity)
+          .accessibilityHidden(true)
         }
       }
       // 목록 같은 본문의 배치 변화까지 움직이지 않게 토스트만 애니메이션한다
@@ -48,7 +72,8 @@ private struct ToastModifier: ViewModifier {
       }
       .task(id: message) {
         guard message != nil else { return }
-        try? await Task.sleep(for: duration)
+        try? await Task.sleep(
+          for: message?.isFailure == true ? max(duration, Self.failureDuration) : duration)
         if !Task.isCancelled { message = nil }
       }
   }

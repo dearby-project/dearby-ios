@@ -57,7 +57,7 @@ struct MyActivityLinkRow: View {
             Task {
               switch await answers.answer(question, passed: passed, using: session) {
               case .success(let mine): onAnswered(mine)
-              case .failure(let failure): onFailure(ToastMessage(failure.message))
+              case .failure(let failure): onFailure(.failure(failure.message))
               }
             }
           },

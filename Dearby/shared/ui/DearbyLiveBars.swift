@@ -17,16 +17,19 @@ struct DearbyLiveBars: View {
   }
 }
 
-/// 진행 중 알약(시안 `livep`): 청록 면 56×28, 흰 막대 셋 + `LIVE` 11/700(자간 .04em), 청록 그림자(`0 6px 18px rgba(0,127,128,.28)`).
-/// 홈 · 내 활동 행의 왼쪽 열, 상태 글리프 줄 아래에 놓인다. 장식 막대는 숨기고 화면 읽기에는 `진행 중`
+/// 진행 중 알약(시안 `livep`): 청록 면 최소 56×28, 흰 막대 셋 + `LIVE` 12/700(`microBold`, 12pt 미만 라벨을 두지 않는다, 자간 .04em), 청록 그림자(`0 6px 18px rgba(0,127,128,.28)`).
+/// 홈 · 내 활동 행의 왼쪽 열, 상태 글리프 줄 아래에 놓인다. 큰 글씨에서는 알약이 글자와 함께 커진다(고정 크기 틀에 가두면 `LIV…`로 잘린다).
+/// 장식 막대는 숨기고 화면 읽기에는 `진행 중`
 struct DearbyLivePill: View {
   var body: some View {
     HStack(spacing: 5) {
       DearbyLiveBars()
-      Text("LIVE").font(.custom("Pretendard-Bold", size: 11, relativeTo: .caption2)).tracking(0.44)
+      Text("LIVE").font(.dearby(.microBold)).tracking(0.48).lineLimit(1)
     }
     .foregroundStyle(.white)
-    .frame(width: 56, height: 28)
+    .padding(.horizontal, 8)
+    .frame(minWidth: 56, minHeight: 28)
+    .fixedSize()
     .background(Color(.tealFill), in: .capsule)
     .shadow(color: Color(.primaryShadow), radius: 9, y: 6)
     .accessibilityElement(children: .ignore)

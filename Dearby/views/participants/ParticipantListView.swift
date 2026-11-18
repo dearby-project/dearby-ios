@@ -132,7 +132,7 @@ struct ParticipantListView: View {
   private func setShown(_ shown: Bool) {
     Task {
       if let message = await store.setShown(shown, using: session) {
-        toast = ToastMessage(message)
+        toast = .failure(message)
       } else if store.mine?.shown == shown {
         toast = ToastMessage(shown ? "목록에 내가 보여요" : "목록에서 나를 뺐어요")
       }
@@ -281,7 +281,7 @@ struct ParticipantListView: View {
   }
 
   private func report(_ message: String?) {
-    if let message { toast = ToastMessage(message) }
+    if let message { toast = .failure(message) }
   }
 
   // MARK: 문구

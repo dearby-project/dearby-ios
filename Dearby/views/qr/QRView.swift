@@ -186,7 +186,7 @@ struct QRView: View {
             onWithdraw: {
               Task {
                 if let message = await qr.withdraw(using: session) {
-                  toast = ToastMessage(message)
+                  toast = .failure(message)
                 }
               }
             })

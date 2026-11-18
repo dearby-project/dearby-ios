@@ -3,14 +3,19 @@ import SwiftUI
 /// 맞춤 대기열의 카드(시안 ㉒ "소개팅 앱 카드식"): 카드 한 장이 활동 하나다. 프로그램 커버(없으면 브랜드 색 위 로고) 전면에 아래 스크림(검정 0 → 85%)을 깔고
 /// 종류 · 여는 쪽 → 활동 이름(글자 계층 title) → 유리 칩(활동 기간 · 장소 · 이유 칩에 없는 분야) → 마감 캡슐과 ⓘ.
 /// 비율은 세로 9:16이고 크기는 부르는 쪽이 정한다(계약 "맞춤 대기열 화면"). 위아래로 넘기는 일은 감싼 스크롤이 맡는다.
-/// 누르기와 두 번 누르기는 부르는 쪽이 받을 동작으로 넘긴다. 화면 읽기에는 한 덩어리로 읽고
-/// 자세히 · 찜 · 건너뛰기 · 관심 없어요를 동작으로 제공한다(두 번 탭이 '활성화'인 화면 읽기에서는 제스처가 닿지 않는다)
+/// 카드를 한 번 누르면 바로 자세히(`Button`, 두 번 누르기를 기다리지 않는다). 화면 읽기에는 한 덩어리로 읽고
+/// 자세히 · 찜 · 건너뛰기 · 관심 없어요를 동작으로 제공한다.
+/// 카드 안 글은 크기에 상한을 둔다(접근성 1단계까지): 9:16 카드는 크기가 정해져 있어 그보다 커지면 글이 카드 밖으로 밀려난다.
+/// 칩 · 마감 캡슐은 글자와 함께 커지고 두 줄까지 쓴다(자르지 않는다)
 struct QueueActivityCard: View {
   let item: QueueItem
   let onOpen: () -> Void
   let onLike: () -> Void
   let onSkip: () -> Void
   let onDismiss: () -> Void
+
+  /// 글 묶음의 잰 높이(로고 상자 자리)
+  @State private var textHeight: CGFloat = 200
 
   private struct Chip: Hashable {
     let systemImage: String
@@ -36,15 +41,44 @@ struct QueueActivityCard: View {
     return chips
   }
 
+  /// 남은 시간 캡슐: `D-12 · 마감`, 모집 예정은 `D-2 · 모집 시작`, 14일을 넘으면 `12월 23일 (수) · 마감`(DayCount)
   private var countdown: (text: String, spoken: String)? {
     ActivityLabels.headCountdown(
-      status: item.activity.recruitmentStatus, recruitment: item.activity.recruitment, now: .now)
+      status: item.activity.recruitmentStatus, recruitment: item.activity.recruitment, now: .now
+    ).map {
+      (
+        DayCount.badge(
+          $0.text, what: ActivityLabels.headCountdownWhat(item.activity.recruitmentStatus)),
+        $0.spoken
+      )
+    }
   }
 
   var body: some View {
+    // 카드 전체가 `자세히` 단추다(한 번 누르면 바로 열린다). ⓘ는 같은 동작의 작은 단추라 카드 단추 안에 겹쳐 넣지 않고 위에 얹는다
+    Button(action: onOpen) { face }
+      .buttonStyle(.plain)
+      .overlay(alignment: .bottomTrailing) { infoButton }
+      .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+      .shadow(color: Color(.cardShadow), radius: 10, y: 4)
+      .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(item.activity.name), \(host)")
+      .accessibilityValue(spokenDetails)
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction(named: "자세히", onOpen)
+      .accessibilityAction(named: item.bookmarked ? "찜 취소" : "찜", onLike)
+      .accessibilityAction(named: "건너뛰기", onSkip)
+      .accessibilityAction(named: "관심 없어요", onDismiss)
+      .accessibilityAction(.default, onOpen)
+  }
+
+  /// 카드 앞면: 커버 위에 스크림과 글
+  private var face: some View {
     ZStack(alignment: .bottomLeading) {
+      // 커버가 없으면 로고 상자는 글 묶음 위 남는 자리의 가운데에 둔다(글 묶음 높이를 잰 값만큼 올림. 큰 글씨에서 글과 겹치지 않게)
       QueueCoverTile(
-        program: program, logoSize: 76, logoBottomInset: program.cover == nil ? 200 : 0)
+        program: program, logoSize: 76, logoBottomInset: program.cover == nil ? textHeight : 0)
       VStack(alignment: .leading, spacing: 8) {
         kindLine
         Text(item.activity.name)
@@ -57,36 +91,33 @@ struct QueueActivityCard: View {
               chipView(chip)
             }
           }
-          .frame(maxHeight: 66, alignment: .top)
-          .clipped()
         }
-        HStack {
+        HStack(alignment: .bottom) {
           if let countdown {
-            Label("마감 \(countdown.text)", systemImage: "flag")
+            Label(countdown.text, systemImage: "flag")
               .font(.dearby(.badge))
               .foregroundStyle(.white)
+              .lineLimit(2)
               .padding(.horizontal, 12)
-              .frame(height: 32)
-              .background(Color(.tealFill), in: Capsule())
+              .padding(.vertical, 6)
+              .frame(minHeight: 32)
+              .background(Color(.tealFill), in: .rect(cornerRadius: 16, style: .continuous))
           }
-          Spacer()
-          Button(action: onOpen) {
-            Image(systemName: "info")
-              .font(.system(size: 16, weight: .semibold))
-              .foregroundStyle(.white)
-              .frame(width: 36, height: 36)
-              .glassEffect(.regular, in: .circle)
-              // 눈에 보이는 원은 36이고 누르는 자리는 44까지 넓힌다
-              .frame(minWidth: 44, minHeight: 44)
-              .contentShape(.rect)
-          }
-          .accessibilityLabel("자세히")
+          Spacer(minLength: 0)
+          // ⓘ가 들어갈 자리(눌리는 단추는 `infoButton`)
+          Color.clear.frame(width: 44, height: 44)
         }
         .padding(.top, 4)
       }
       .foregroundStyle(.white)
       .padding(18)
       .padding(.top, 40)
+      .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.height
+      } action: {
+        textHeight = $0
+      }
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(
         LinearGradient(
@@ -96,20 +127,21 @@ struct QueueActivityCard: View {
             .init(color: .black.opacity(0.85), location: 1),
           ], startPoint: .top, endPoint: .bottom))
     }
-    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-    .shadow(color: Color(.cardShadow), radius: 10, y: 4)
-    .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-    .onTapGesture(count: 2, perform: onLike)
-    .onTapGesture(perform: onOpen)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(item.activity.name), \(host)")
-    .accessibilityValue(spokenDetails)
-    .accessibilityAddTraits(.isButton)
-    .accessibilityAction(named: "자세히", onOpen)
-    .accessibilityAction(named: item.bookmarked ? "찜 취소" : "찜", onLike)
-    .accessibilityAction(named: "건너뛰기", onSkip)
-    .accessibilityAction(named: "관심 없어요", onDismiss)
-    .accessibilityAction(.default, onOpen)
+  }
+
+  private var infoButton: some View {
+    Button(action: onOpen) {
+      Image(systemName: "info")
+        .font(.system(size: 16, weight: .semibold))
+        .foregroundStyle(.white)
+        .frame(width: 36, height: 36)
+        .glassEffect(.regular, in: .circle)
+        // 눈에 보이는 원은 36이고 누르는 자리는 44까지 넓힌다
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(.rect)
+    }
+    .accessibilityLabel("자세히")
+    .padding(18)
   }
 
   /// 화면 읽기에는 종류 · 태그 · 마감까지 한 덩어리로 읽는다
@@ -131,18 +163,22 @@ struct QueueActivityCard: View {
   }
 
   private func chipView(_ tag: Chip) -> some View {
-    HStack(spacing: 5) {
+    // 라벨과 값을 한 글로 이어 두 줄 안에서 낱말 단위로 줄바꿈한다
+    HStack(alignment: .firstTextBaseline, spacing: 5) {
       Image(systemName: tag.systemImage)
       if let label = tag.label {
-        Text(label).fontWeight(.semibold)
+        Text("\(Text(label).fontWeight(.semibold)) \(tag.text)")
+      } else {
+        Text(tag.text)
       }
-      Text(tag.text)
     }
     .dearbyText(.caption)
     .foregroundStyle(.white)
+    .lineLimit(2)
+    .multilineTextAlignment(.leading)
     .padding(.horizontal, 11)
-    .frame(height: 30)
-    .glassEffect(.regular, in: .capsule)
-    .lineLimit(1)
+    .padding(.vertical, 5)
+    .frame(minHeight: 30)
+    .glassEffect(.regular, in: .rect(cornerRadius: 15, style: .continuous))
   }
 }

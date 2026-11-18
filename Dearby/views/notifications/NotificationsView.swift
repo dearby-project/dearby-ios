@@ -31,7 +31,7 @@ struct NotificationsView: View {
             Button {
               Task {
                 if await !notifications.markAllRead(using: session) {
-                  toast = ToastMessage("읽음으로 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요")
+                  toast = .failure("읽음으로 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요")
                 }
               }
             } label: {
@@ -207,7 +207,7 @@ struct NotificationsView: View {
         toast = ToastMessage(done)
         await notifications.markRead(id: item.id, using: session)
       } catch {
-        toast = ToastMessage(StageRecords.failureMessage(for: error))
+        toast = .failure(StageRecords.failureMessage(for: error))
       }
     }
   }

@@ -20,7 +20,8 @@ struct DearbySectionCard<Trailing: View, Content: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       if let title {
-        HStack(alignment: .firstTextBaseline) {
+        // 제목 줄 오른쪽에 44pt 아이콘 단추가 올 수 있어 가운데 맞춤이다(단추는 `.padding(.vertical, -10)`으로 제목 줄을 키우지 않게 당겨 쓴다)
+        HStack(alignment: .center) {
           Text(title)
             .dearbyText(.innerTitle)
             .foregroundStyle(Color(.textPrimary))
