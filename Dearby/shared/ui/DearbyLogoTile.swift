@@ -46,3 +46,14 @@ struct DearbyLogoTile: View {
       .background(tint?.color ?? Color(.tealFill))
   }
 }
+
+extension View {
+  /// 배너에 걸친 머리 썸네일(프로그램 · 조직 화면, 76)의 둘레 3pt 테두리: 화면 바탕색으로 두른다. 썸네일이 배너와 같은 브랜드 색이면
+  /// 경계가 사라져 이름 첫 글자 상자만 떠 보이던 것을 막는다(2026-11-18 점검). 바깥으로 3pt 늘어나므로 놓는 자리에서 그만큼 당긴다
+  func dearbyHeadThumbnailRing(cornerRadius: CGFloat = DearbyRadius.control) -> some View {
+    padding(3)
+      .background(
+        Color(.screenBackground),
+        in: .rect(cornerRadius: cornerRadius + 3, style: .continuous))
+  }
+}

@@ -216,7 +216,7 @@ struct ActivityDetailView: View {
             ActivityTimelineSections(
               activity: activity, timeline: progress, holidays: holidays,
               assignments: curriculum.assignments, today: today,
-              now: .now, onFileFailure: { toast = ToastMessage($0) }
+              now: .now, onFileFailure: { toast = .failure($0) }
             ) { isChoosingTrack = true }
           case .loading:
             Section {
@@ -397,7 +397,7 @@ struct ActivityDetailView: View {
           if next { await PushCenter.shared.requestAuthorizationIfNeeded() }
         } catch SessionError.signedOut {
         } catch {
-          toast = ToastMessage(RecruitmentAlert.failureMessage(for: error))
+          toast = .failure(RecruitmentAlert.failureMessage(for: error))
         }
       }
     }

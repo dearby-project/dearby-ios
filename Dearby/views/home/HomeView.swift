@@ -281,7 +281,7 @@ struct HomeView: View {
     let (openSucceeded, mineSucceeded, _) = await (first, second, third)
     await loadTasks()
     if (!openSucceeded && hadOpen) || (!mineSucceeded && hadMine) {
-      toast = ToastMessage("새로 고치지 못했어요. 잠시 뒤 다시 시도해 주세요")
+      toast = .failure("새로 고치지 못했어요. 잠시 뒤 다시 시도해 주세요")
     }
   }
 }

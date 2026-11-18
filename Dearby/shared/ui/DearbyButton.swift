@@ -2,7 +2,8 @@ import SwiftUI
 
 /// 채움이 있는 버튼의 모양(웹 디자인 시스템 Button). 화면마다 `.borderedProminent`에 색을 따로 주지 않고 이것 하나를 쓴다:
 /// 청록 채움은 라이트 · 다크 모두 `TealFill`(#007F80) + 흰 글자다.
-/// 면을 직접 칠해 시스템 버튼 강조를 쓸 수 없어서 눌린 동안은 면을 한 단계 진하게 한다. 꺼진 버튼은 50%
+/// 면을 직접 칠해 시스템 버튼 강조를 쓸 수 없어서 눌린 동안은 면을 한 단계 진하게 한다. 꺼진 버튼은 50%.
+/// 접근성 글자 크기에서는 라벨이 줄임 없이 여러 줄로 늘어난다
 struct DearbyButtonStyle: ButtonStyle {
   enum Kind {
     /// 청록 채움 + 흰 글자. 라이트에서만 청록 그림자가 붙는다
@@ -27,14 +28,18 @@ struct DearbyButtonStyle: ButtonStyle {
   /// 놓인 자리의 폭을 채운다
   var fillsWidth = false
   @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   func makeBody(configuration: Configuration) -> some View {
     let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
     configuration.label
       .dearbyText(textStyle)
       .foregroundStyle(foreground)
-      .lineLimit(1)
-      .minimumScaleFactor(0.8)
+      // 접근성 글자 크기에서는 한 줄에 우겨 넣지 않고(`…`로 잘린다) 여러 줄로 늘어난다. 높이는 최소값이라 함께 커진다
+      .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+      .minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.8)
+      .multilineTextAlignment(.center)
+      .fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize)
       .padding(.horizontal, horizontalPadding)
       .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: height)
       .background {

@@ -2,9 +2,12 @@ import SwiftUI
 
 /// 일정 달력(계약 02 "활동의 시간표" 프로그램의 달력 보기, DECISIONS 2026-11-17 "구글 캘린더처럼"): 한 달을 칸 구분선 격자로 보이고
 /// 날짜 숫자는 칸 위, 칸 안에 일정 막대(모서리 4, 높이 18, 제목 12 한 줄 말줄임)를 놓는다. 종류별 색은 일정 청록 · 바뀐 일정과 보강 호박 ·
-/// 취소 빨강 + 취소선 · 과제 마감 짙은 색이고 쉬는 날은 칸 바탕을 옅게 칠한다. 여러 날 일정은 주 안에서 이어진 막대이고 칸에 다 못 담으면 `+n`.
-/// 칸이 좁아도 막대는 늘 보인다(칸 폭 7등분, 제목만 줄어듦). 날짜를 누르면 아래에 그날 목록이 나온다. 달은 좌우 단추로 넘긴다.
-/// 처음 달은 활동이 진행 중이면 이번 달, 아니면 가장 이른 일정이 있는 달이다(계약)
+/// 취소 빨강 + 취소선 · 과제 마감 짙은 색이고 쉬는 날은 칸 바탕을 옅게 칠하고 날짜 옆에 `moon.zzz` 기호를 단다(색만으로 구분하지 않는다).
+/// 여러 날 일정은 주 안에서 이어진 막대이고 칸에 다 못 담으면 `+n`. 칸이 좁아도 막대는 늘 보인다(칸 폭 7등분, 제목만 줄어듦).
+/// 칸 높이 · 막대 · 날짜 원은 글자 크기와 함께 커진다(`ScaledMetric`). 접근성 글자 크기에서는 칸이 막대를 담을 수 없어
+/// 막대 대신 종류별 점과 일정 개수를 보이고 제목은 아래 그날 목록이 맡는다. 날짜를 누르면 아래에 그날 목록이 나온다. 달은 좌우 단추로 넘긴다.
+/// 처음 달은 활동이 진행 중이면 이번 달, 아니면 가장 이른 일정이 있는 달이다(계약).
+/// 활동 상세의 `일정` 카드 안에 놓인다(카드 제목 줄의 달력 · 목록 아이콘 전환, `ActivityTimelineSections`): 격자는 카드 안쪽 여백을 넘어 카드 폭을 다 쓴다
 struct ActivityMonthCalendarView: View {
   let activityName: String
   let schedules: [ActivitySchedule]
@@ -13,12 +16,18 @@ struct ActivityMonthCalendarView: View {
   @State private var month: YearMonth
   @State private var selected: CalendarDay
   @Environment(\.colorScheme) private var colorScheme
-
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @ScaledMetric(relativeTo: .caption) private var laneHeight: CGFloat = 18
+  @ScaledMetric(relativeTo: .caption) private var dateHeight: CGFloat = 26
+  @ScaledMetric(relativeTo: .caption) private var dateCircle: CGFloat = 22
+  @ScaledMetric(relativeTo: .caption) private var moreHeight: CGFloat = 14
+  /// 카드 안쪽 여백(`DearbySectionCard`). 격자는 이만큼 바깥으로 나가 카드 폭을 다 쓴다
+  private static let cardInset: CGFloat = 20
   private static let lanes = 3
-  private static let laneHeight: CGFloat = 18
   private static let laneGap: CGFloat = 2
-  private static let dateHeight: CGFloat = 26
-  private static let moreHeight: CGFloat = 14
+
+  /// 접근성 글자 크기: 막대를 못 담아 점 · 개수로 바꾼다
+  private var showsDots: Bool { typeSize.isAccessibilitySize }
 
   init(
     activityName: String, schedules: [ActivitySchedule], assignments: [ActivityAssignment],
@@ -44,19 +53,18 @@ struct ActivityMonthCalendarView: View {
     let today = CalendarDay.today()
     let bars = ScheduleCalendar.bars(
       schedules: schedules, assignments: assignments, holidays: holidays, today: today)
-    ScrollView {
-      VStack(alignment: .leading, spacing: 0) {
-        header
+    VStack(alignment: .leading, spacing: 0) {
+      header
+      VStack(spacing: 0) {
         weekdayRow
         grid(bars: bars, today: today)
-        legend
-        dayList(bars: bars, today: today)
       }
-      .padding(.bottom, 24)
+      // 격자의 칸이 7등분이라 카드 안쪽 여백만큼 바깥으로 내보내 칸 폭을 넓힌다
+      .padding(.horizontal, -Self.cardInset)
+      .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+      legend
+      dayList(bars: bars, today: today)
     }
-    .background(Color(.screenBackground))
-    .dearbyLeadingTitle("달력")
-    .toolbarVisibility(.hidden, for: .tabBar)
   }
 
   // MARK: 머리 · 요일
@@ -87,7 +95,6 @@ struct ActivityMonthCalendarView: View {
       }
       .accessibilityLabel("다음달")
     }
-    .padding(.horizontal, 8)
   }
 
   private var weekdayRow: some View {
@@ -121,7 +128,10 @@ struct ActivityMonthCalendarView: View {
   }
 
   private var rowHeight: CGFloat {
-    Self.dateHeight + CGFloat(Self.lanes) * (Self.laneHeight + Self.laneGap) + Self.moreHeight
+    // 점 · 개수 모양에서는 날짜 아래 한 줄이면 된다
+    showsDots
+      ? dateHeight + moreHeight + 8
+      : dateHeight + CGFloat(Self.lanes) * (laneHeight + Self.laneGap) + moreHeight
   }
 
   private func weekRow(_ week: [CalendarDay], bars: [ScheduleCalendar.Bar], today: CalendarDay)
@@ -137,15 +147,17 @@ struct ActivityMonthCalendarView: View {
             dayCell(day, today: today, bars: bars, segments: segments)
           }
         }
-        // 막대(줄마다 위에서 아래로)
-        ForEach(segments.filter { $0.lane < Self.lanes }) { segment in
-          bar(segment)
-            .frame(width: cell * CGFloat(segment.length) - 2, height: Self.laneHeight)
-            .offset(
-              x: cell * CGFloat(segment.column) + 1,
-              y: Self.dateHeight + CGFloat(segment.lane) * (Self.laneHeight + Self.laneGap)
-            )
-            .allowsHitTesting(false)
+        // 막대(줄마다 위에서 아래로). 접근성 글자 크기에서는 막대 대신 칸 안의 점 · 개수가 일정을 알린다
+        if !showsDots {
+          ForEach(segments.filter { $0.lane < Self.lanes }) { segment in
+            bar(segment)
+              .frame(width: cell * CGFloat(segment.length) - 2, height: laneHeight)
+              .offset(
+                x: cell * CGFloat(segment.column) + 1,
+                y: dateHeight + CGFloat(segment.lane) * (laneHeight + Self.laneGap)
+              )
+              .allowsHitTesting(false)
+          }
         }
       }
     }
@@ -179,7 +191,7 @@ struct ActivityMonthCalendarView: View {
               : (day.weekdayIndex == 0 && inMonth)
                 ? Color(.danger) : Color(inMonth ? .textPrimary : .textSecondary)
           )
-          .frame(width: 22, height: 22)
+          .frame(width: dateCircle, height: dateCircle)
           .background {
             if isToday {
               Circle().fill(Color(.tealFill))
@@ -188,13 +200,15 @@ struct ActivityMonthCalendarView: View {
             }
           }
           .padding(.top, 2)
-          .frame(height: Self.dateHeight, alignment: .top)
+          .frame(height: dateHeight, alignment: .top)
         Spacer(minLength: 0)
-        if hidden > 0 {
+        if showsDots {
+          dots(for: day, bars: bars, isHoliday: holiday != nil)
+        } else if hidden > 0 {
           Text("+\(hidden)")
-            .font(.custom("Pretendard-SemiBold", size: 10, relativeTo: .caption2))
+            .dearbyText(.microBold)
             .foregroundStyle(Color(.textSecondary))
-            .frame(height: Self.moreHeight)
+            .frame(height: moreHeight)
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -203,6 +217,17 @@ struct ActivityMonthCalendarView: View {
       )
       .overlay(alignment: .leading) {
         Rectangle().fill(Color(.divider)).frame(width: 0.5)
+      }
+      // 쉬는 날은 칸 바탕 색만으로 구분하지 않는다(옅은 칠은 대비 1.13:1): 날짜 옆에 `moon.zzz` 기호
+      .overlay(alignment: .topTrailing) {
+        if holiday != nil, !showsDots {
+          Image(systemName: "moon.zzz")
+            .font(.caption2)
+            .foregroundStyle(Color(.textSecondary))
+            .padding(.top, 4)
+            .padding(.trailing, 3)
+            .accessibilityHidden(true)
+        }
       }
       .overlay {
         if isSelected && !isToday {
@@ -215,6 +240,37 @@ struct ActivityMonthCalendarView: View {
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(spoken(day, bars: bars, holiday: holiday))
     .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+
+  /// 접근성 글자 크기의 칸 안 표시: 그날 있는 종류마다 점 하나와 일정 개수, 쉬는 날이면 `moon.zzz`(날짜 옆 자리가 없어 여기에 둔다).
+  /// 제목은 칸을 누르면 아래 목록에 나온다
+  @ViewBuilder
+  private func dots(for day: CalendarDay, bars: [ScheduleCalendar.Bar], isHoliday: Bool)
+    -> some View
+  {
+    let covering = bars.filter { $0.covers(day) }
+    if !covering.isEmpty || isHoliday {
+      let kinds = [ScheduleCalendar.Kind.schedule, .changed, .cancelled, .deadline].filter { kind in
+        covering.contains { $0.kind == kind }
+      }
+      HStack(spacing: 3) {
+        if isHoliday {
+          Image(systemName: "moon.zzz").font(.caption2).foregroundStyle(Color(.textSecondary))
+        }
+        ForEach(kinds, id: \.self) { kind in
+          Circle()
+            .fill(Style(kind, dark: colorScheme == .dark).fill)
+            .frame(width: 8, height: 8)
+        }
+        if !covering.isEmpty {
+          Text("\(covering.count)")
+            .dearbyText(.microBold)
+            .foregroundStyle(Color(.textSecondary))
+        }
+      }
+      .frame(height: moreHeight)
+      .accessibilityHidden(true)
+    }
   }
 
   private func spoken(_ day: CalendarDay, bars: [ScheduleCalendar.Bar], holiday: ActivityHoliday?)
@@ -239,7 +295,7 @@ struct ActivityMonthCalendarView: View {
       bottomTrailingRadius: segment.continuesAfter ? 0 : 4,
       topTrailingRadius: segment.continuesAfter ? 0 : 4, style: .continuous)
     return Text(segment.bar.title)
-      .font(.custom("Pretendard-SemiBold", size: 12, relativeTo: .caption))
+      .font(.dearby(.microSemibold))
       .strikethrough(segment.bar.kind == .cancelled)
       .foregroundStyle(style.text)
       .lineLimit(1)
@@ -280,21 +336,8 @@ struct ActivityMonthCalendarView: View {
     let items: [(ScheduleCalendar.Kind, String)] = [
       (.schedule, "일정"), (.changed, "바뀜 · 보강"), (.cancelled, "취소"), (.deadline, "과제 마감"),
     ]
-    return ViewThatFits(in: .horizontal) {
-      legendRow(items)
-      VStack(alignment: .leading, spacing: 6) {
-        legendRow(Array(items.prefix(2)))
-        legendRow(Array(items.suffix(2)))
-      }
-    }
-    .padding(.horizontal, DearbyMetrics.screenHorizontal)
-    .padding(.top, 12)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel("범례: 일정, 바뀐 일정과 보강, 취소, 과제 마감, 쉬는 날은 칸 바탕이 옅어요")
-  }
-
-  private func legendRow(_ items: [(ScheduleCalendar.Kind, String)]) -> some View {
-    HStack(spacing: 12) {
+    // 항목 단위로 줄바꿈한다(큰 글씨에서 한 항목의 낱말이 줄 중간에서 꺾이지 않게 항목마다 `fixedSize`)
+    return WrappingHStack(spacing: 12) {
       ForEach(items, id: \.1) { kind, name in
         HStack(spacing: 5) {
           let style = Style(kind, dark: colorScheme == .dark)
@@ -303,20 +346,19 @@ struct ActivityMonthCalendarView: View {
             .frame(width: 22, height: 10)
           Text(name).dearbyText(.micro).foregroundStyle(Color(.textSecondary))
         }
+        .fixedSize(horizontal: false, vertical: true)
       }
-      if items.count > 2 || items.first?.1 == "일정" {
-        HStack(spacing: 5) {
-          RoundedRectangle(cornerRadius: 4, style: .continuous)
-            .fill(Color(.textPrimary).opacity(0.06))
-            .overlay {
-              RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(
-                Color(.divider), lineWidth: 0.5)
-            }
-            .frame(width: 22, height: 10)
-          Text("쉬는 날").dearbyText(.micro).foregroundStyle(Color(.textSecondary))
-        }
+      HStack(spacing: 5) {
+        Image(systemName: "moon.zzz")
+          .font(.caption2)
+          .foregroundStyle(Color(.textSecondary))
+        Text("쉬는 날").dearbyText(.micro).foregroundStyle(Color(.textSecondary))
       }
+      .fixedSize(horizontal: false, vertical: true)
     }
+    .padding(.top, 12)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("범례: 일정, 바뀐 일정과 보강, 취소, 과제 마감, 쉬는 날은 달 기호가 붙어요")
   }
 
   @ViewBuilder
@@ -362,7 +404,6 @@ struct ActivityMonthCalendarView: View {
         .accessibilityElement(children: .combine)
       }
     }
-    .padding(.horizontal, DearbyMetrics.screenHorizontal)
     .padding(.top, 20)
   }
 

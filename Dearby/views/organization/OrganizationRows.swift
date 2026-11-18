@@ -5,34 +5,45 @@ import SwiftUI
 struct OrganizationProgramRow: View {
   let program: Program
   let today: CalendarDay
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    // 썸네일의 세로 가운데를 글 열의 세로 가운데에 맞춘다(활동 행과 같다)
-    HStack(alignment: .dearbyRowThumbnail, spacing: 12) {
+    let large = typeSize.isAccessibilitySize
+    // 썸네일의 세로 가운데를 글 열의 세로 가운데에 맞춘다(활동 행과 같다). 접근성 글자 크기에서는 종류 라벨이 왼쪽 열(64)에
+    // 들어가지 않아 글 열 맨 위로 올리고 썸네일은 위에 맞춘다(`ActivityRowShell`과 같다)
+    HStack(alignment: large ? .top : .dearbyRowThumbnail, spacing: 12) {
       VStack(spacing: 6) {
-        ProgramKindLabel(kind: program.kind)
+        if !large { ProgramKindLabel(kind: program.kind) }
         ProgramThumbnail(program: program, size: 64)
           .alignmentGuide(.dearbyRowThumbnail) { $0[VerticalAlignment.center] }
       }
       .frame(width: 64)
       VStack(alignment: .leading, spacing: 3) {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        if large {
+          ProgramKindLabel(kind: program.kind).padding(.bottom, 2)
+        }
+        // 큰 글씨에서는 `모집 중 n` 캡슐을 조직 이름 옆에 두지 않고 아래 줄로 내린다
+        let hostLine = HStack(alignment: .firstTextBaseline, spacing: 8) {
           if let hostName = program.hostName {
             Text(hostName)
               .dearbyText(.caption)
               .foregroundStyle(Color(.textSecondary))
-              .lineLimit(1)
+              .lineLimit(large ? 3 : 1)
           }
-          Spacer(minLength: 0)
-          if let open = program.activityCounts?.open, open > 0 {
+          if !large { Spacer(minLength: 0) }
+          if !large, let open = program.activityCounts?.open, open > 0 {
             DearbyBadge("모집 중 \(open)", kind: .mint)
           }
         }
+        hostLine
         Text(program.name)
           .dearbyText(.headline)
           .foregroundStyle(Color(.textPrimary))
-          .lineLimit(2)
+          .lineLimit(large ? nil : 2)
           .padding(.bottom, 2)
+        if large, let open = program.activityCounts?.open, open > 0 {
+          DearbyBadge("모집 중 \(open)", kind: .mint)
+        }
         if let latest = ProgramLabels.latestActivity(program, today: today) {
           DearbyMetaLine(systemImage: "calendar", label: latest.label, value: latest.value)
         }

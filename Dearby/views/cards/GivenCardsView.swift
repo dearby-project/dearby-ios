@@ -133,7 +133,7 @@ struct GivenCardsView: View {
       try await store.change(given.id, to: card.id, using: session)
       toast = ToastMessage("건넨 명함을 바꿨어요")
     } catch {
-      toast = ToastMessage(GivenCardsStore.failureMessage(for: error))
+      toast = .failure(GivenCardsStore.failureMessage(for: error))
     }
   }
 
@@ -142,7 +142,7 @@ struct GivenCardsView: View {
       try await store.withdraw(given.id, using: session)
       toast = ToastMessage("건넨 명함을 거뒀어요")
     } catch {
-      toast = ToastMessage(GivenCardsStore.failureMessage(for: error))
+      toast = .failure(GivenCardsStore.failureMessage(for: error))
     }
   }
 }

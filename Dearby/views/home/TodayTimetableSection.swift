@@ -87,6 +87,7 @@ private struct TodayTimetableCardView: View {
   let card: TodayTimetableCard
   /// 같은 활동의 내 활동(없으면 종류 · 조직 줄 없이 이름 첫 글자 타일)
   let mine: MyActivity?
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     let block = card.block
@@ -103,11 +104,16 @@ private struct TodayTimetableCardView: View {
           ) { info }
         } else {
           VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 8) {
-              Text(block.activityName)
-                .dearbyText(.headline)
-                .foregroundStyle(Color(.textPrimary))
-              if card.isLive { DearbyLivePill() }
+            // 큰 글씨에서 알약이 이름 옆에 못 앉으면 이름 아래로 내린다
+            ViewThatFits(in: .horizontal) {
+              HStack(spacing: 8) {
+                title
+                if card.isLive { DearbyLivePill() }
+              }
+              VStack(alignment: .leading, spacing: 6) {
+                title
+                if card.isLive { DearbyLivePill() }
+              }
             }
             info
           }
@@ -130,6 +136,12 @@ private struct TodayTimetableCardView: View {
     }
   }
 
+  private var title: some View {
+    Text(card.block.activityName)
+      .dearbyText(.headline)
+      .foregroundStyle(Color(.textPrimary))
+  }
+
   @ViewBuilder
   private var info: some View {
     let block = card.block
@@ -146,43 +158,59 @@ private struct TodayTimetableCardView: View {
     }
   }
 
+  private func choiceText(_ entry: TimetableEntry, time: String?) -> some View {
+    VStack(alignment: .leading, spacing: 1) {
+      Text(TimetableLabels.choiceText(entry.count))
+        .dearbyText(.innerTitle)
+        .foregroundStyle(Color(.textPrimary))
+      if let time {
+        Text("\(time) · 아직 고르지 않음").dearbyText(.caption).monospacedDigit()
+          .foregroundStyle(Color(.textSecondary))
+      }
+    }
+  }
+
+  /// 카드 전체가 시간표로 가는 링크라 `고르기`는 따로 눌리는 44pt 단추다(전체 시간표에서 고른다)
+  private var chooseLink: some View {
+    NavigationLink(
+      value: ActivityTimetableDestination(activityID: card.block.activityId, startsWithAll: true)
+    ) {
+      HStack(spacing: 1) {
+        Text("고르기").dearbyText(.controlLabel).lineLimit(1)
+        Image(systemName: "chevron.right").font(.caption.weight(.bold)).accessibilityHidden(true)
+      }
+      .fixedSize()
+      .foregroundStyle(Color.accentColor)
+      .padding(.horizontal, 8)
+      .frame(minWidth: 44, minHeight: 44)
+      .contentShape(.rect)
+    }
+    .buttonStyle(.dearbyPress(cornerRadius: 12))
+    .navigationLinkIndicatorVisibility(.hidden)
+    .accessibilityLabel("고르기")
+    .accessibilityHint("전체 시간표에서 골라요")
+  }
+
   @ViewBuilder
   private func line(_ label: String, _ entry: TimetableEntry) -> some View {
     let time = entry.start.flatMap { start in entry.end.map { TimetableLabels.timeRange(start, $0) }
     }
-    HStack(alignment: .top, spacing: 10) {
+    // 접근성 글자 크기에서는 칩을 글 위에 쌓는다(옆에 두면 글 열이 70pt 남짓으로 좁아진다)
+    let layout =
+      typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+    layout {
       Chip(label: label)
       if entry.isChoice {
-        HStack(alignment: .center, spacing: 4) {
-          VStack(alignment: .leading, spacing: 1) {
-            Text(TimetableLabels.choiceText(entry.count))
-              .dearbyText(.innerTitle)
-              .foregroundStyle(Color(.textPrimary))
-            if let time {
-              Text("\(time) · 아직 고르지 않음").dearbyText(.caption).monospacedDigit()
-                .foregroundStyle(Color(.textSecondary))
-            }
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          // 카드 전체가 시간표로 가는 링크라 `고르기`는 따로 눌리는 44pt 단추다(전체 시간표에서 고른다)
-          NavigationLink(
-            value: ActivityTimetableDestination(
-              activityID: card.block.activityId, startsWithAll: true)
-          ) {
-            HStack(spacing: 1) {
-              Text("고르기").dearbyText(.controlLabel)
-              Image(systemName: "chevron.right").font(.caption.weight(.bold)).accessibilityHidden(
-                true)
-            }
-            .foregroundStyle(Color.accentColor)
-            .padding(.horizontal, 8)
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(.rect)
-          }
-          .buttonStyle(.dearbyPress(cornerRadius: 12))
-          .navigationLinkIndicatorVisibility(.hidden)
-          .accessibilityLabel("고르기")
-          .accessibilityHint("전체 시간표에서 골라요")
+        // `고르기 ›`는 글 옆에 두고, 접근성 글자 크기에서는 글 아래로 내린다
+        let choiceLayout =
+          typeSize.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+          : AnyLayout(HStackLayout(alignment: .center, spacing: 4))
+        choiceLayout {
+          choiceText(entry, time: time).frame(maxWidth: .infinity, alignment: .leading)
+          chooseLink
         }
       } else if let item = entry.item {
         VStack(alignment: .leading, spacing: 1) {
@@ -204,7 +232,7 @@ private struct TodayTimetableCardView: View {
   }
 }
 
-/// `지금`(민트 면) · `다음`(선) 칩: 너비 36, 12/700
+/// `지금`(민트 면) · `다음`(선) 칩: 최소 36×24, 12/700. 큰 글씨에서는 글자와 함께 커지고 잘리지 않는다(`fixedSize`)
 private struct Chip: View {
   let label: String
 
@@ -212,8 +240,11 @@ private struct Chip: View {
     let isNow = label == "지금"
     Text(label)
       .dearbyText(.badge)
+      .lineLimit(1)
       .foregroundStyle(Color(isNow ? .mintForeground : .textSecondary))
-      .frame(width: 36, height: 24)
+      .padding(.horizontal, 6)
+      .frame(minWidth: 36, minHeight: 24)
+      .fixedSize()
       .background(isNow ? Color(.tealSoft) : .clear, in: .capsule)
       .overlay {
         if !isNow { Capsule().strokeBorder(Color(.divider), lineWidth: 1) }

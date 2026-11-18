@@ -5,6 +5,7 @@ import SwiftUI
 /// 종류 → 첫 글자 썸네일 → 상태 글리프, 글 열은 조직 → 이름 → 기간 → `본인이 기록함` → (요청 상태)
 struct PersonalRecordRow: View {
   let record: PersonalRecord
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     let value = record.value
@@ -24,7 +25,7 @@ struct PersonalRecordRow: View {
           Text(organization)
             .dearbyText(.caption)
             .foregroundStyle(Color(.textSecondary))
-            .lineLimit(1)
+            .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
         }
       },
       lines: {

@@ -7,19 +7,23 @@ struct DearbyStateGlyph: View {
   let symbol: String
   let tint: Color
   let title: String
+  @Environment(\.dynamicTypeSize) private var typeSize
 
+  /// 접근성 글자 크기에서는 왼쪽 열(64)에 두지 않고 글 열 위 메타 줄로 올라가므로(`ActivityRowShell`) 말줄임 · 줄임 없이 다 보인다
   var body: some View {
-    HStack(spacing: 4) {
+    let large = typeSize.isAccessibilitySize
+    HStack(alignment: .firstTextBaseline, spacing: 4) {
       Image(systemName: symbol)
         .font(.caption2)
         .accessibilityHidden(true)
       Text(title)
         .font(.dearby(.badge))
-        .lineLimit(1)
-        .minimumScaleFactor(0.75)
+        .lineLimit(large ? nil : 1)
+        .minimumScaleFactor(large ? 1 : 0.75)
+        .fixedSize(horizontal: false, vertical: true)
     }
     .foregroundStyle(tint)
-    .frame(maxWidth: .infinity)
+    .frame(maxWidth: .infinity, alignment: large ? .leading : .center)
   }
 }
 

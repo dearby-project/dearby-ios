@@ -53,7 +53,7 @@ private struct BlockConfirmation: ViewModifier {
         Button("차단하기", role: .destructive) {
           Task {
             if let message = await blocks.block(target, using: session) {
-              toast = ToastMessage(message)
+              toast = .failure(message)
             } else {
               toast = ToastMessage("\(target.name)님을 차단했어요")
               onBlocked(target)
@@ -87,7 +87,7 @@ extension BlocksStore {
   func unblock(_ target: BlockTarget, using session: SessionStore, toast: Binding<ToastMessage?>) {
     Task {
       if let message = await unblock(target.handle, using: session) {
-        toast.wrappedValue = ToastMessage(message)
+        toast.wrappedValue = .failure(message)
       } else {
         toast.wrappedValue = ToastMessage("\(target.name)님의 차단을 풀었어요")
       }

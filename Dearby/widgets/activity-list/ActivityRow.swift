@@ -10,6 +10,7 @@ struct ActivityRowFrame<Lines: View>: View {
   /// 오늘 진행 중이면 글리프 아래에 `LIVE` 알약(시안 `livep`)
   var isLive = false
   @ViewBuilder let lines: Lines
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     ActivityRowShell(
@@ -21,7 +22,7 @@ struct ActivityRowFrame<Lines: View>: View {
           Text(ActivityLabels.hostLine(program))
             .dearbyText(.caption)
             .foregroundStyle(Color(.textSecondary))
-            .lineLimit(1)
+            .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
         }
       },
       lines: { lines })
@@ -40,33 +41,58 @@ struct ActivityRowShell<Thumbnail: View, Host: View, Lines: View>: View {
   @ViewBuilder let host: Host
   @ViewBuilder let lines: Lines
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   var body: some View {
-    // 썸네일의 세로 가운데를 글 열의 세로 가운데에 맞춘다(사용자 지시 2026-11-17). 종류 라벨 · 상태 글리프는 썸네일 위아래에 붙어 간다
-    HStack(alignment: .dearbyRowThumbnail, spacing: 12) {
-      VStack(spacing: 6) {
-        ProgramKindLabel(kind: kind)
-        thumbnail
-          .alignmentGuide(.dearbyRowThumbnail) { $0[VerticalAlignment.center] }
-        if let glyph { glyph }
-        if isLive { DearbyLivePill().padding(.top, 2) }
-      }
-      .frame(width: 64)
-      VStack(alignment: .leading, spacing: 3) {
-        host
-        Text(name)
-          .dearbyText(.headline)
-          .foregroundStyle(Color(.textPrimary))
-          .lineLimit(2)
+    if typeSize.isAccessibilitySize {
+      // 접근성 글자 크기(AX1~): 64 폭 왼쪽 열에는 종류 · 상태 · LIVE가 들어가지 않아 `…`로 잘린다. 썸네일만 왼쪽에 두고
+      // 세 가지를 글 열 맨 위 메타 줄로 올린다(각각 한 줄씩, 말줄임 없이). 썸네일은 위에 맞춘다
+      HStack(alignment: .top, spacing: 12) {
+        thumbnail.frame(width: 64)
+        VStack(alignment: .leading, spacing: 3) {
+          VStack(alignment: .leading, spacing: 4) {
+            ProgramKindLabel(kind: kind)
+            if let glyph { glyph }
+            if isLive { DearbyLivePill() }
+          }
           .padding(.bottom, 2)
-        lines
+          textColumn
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
+      .dearbyCompactRow()
+    } else {
+      // 썸네일의 세로 가운데를 글 열의 세로 가운데에 맞춘다(사용자 지시 2026-11-17). 종류 라벨 · 상태 글리프는 썸네일 위아래에 붙어 간다
+      HStack(alignment: .dearbyRowThumbnail, spacing: 12) {
+        VStack(spacing: 6) {
+          ProgramKindLabel(kind: kind)
+          thumbnail
+            .alignmentGuide(.dearbyRowThumbnail) { $0[VerticalAlignment.center] }
+          if let glyph { glyph }
+          if isLive { DearbyLivePill().padding(.top, 2) }
+        }
+        .frame(width: 64)
+        VStack(alignment: .leading, spacing: 3) { textColumn }
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .dearbyCompactRow()
     }
-    .dearbyCompactRow()
+  }
+
+  /// 글 열: 조직 · 프로그램 줄 → 활동 이름 → 부르는 쪽이 정하는 줄들
+  @ViewBuilder
+  private var textColumn: some View {
+    host
+    Text(name)
+      .dearbyText(.headline)
+      .foregroundStyle(Color(.textPrimary))
+      .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+      .padding(.bottom, 2)
+    lines
   }
 }
 
-/// 조직 줄 앞의 16 로고(시안 `.host img · .ini`, 모서리 6): 로고가 없거나 못 받으면 민트 면에 첫 글자(11/700)
+/// 조직 줄 앞의 16 로고(시안 `.host img · .ini`, 모서리 6): 로고가 없거나 못 받으면 민트 면에 첫 글자(12/700)
 private struct RowHostLogo: View {
   let program: Program
 
@@ -77,7 +103,7 @@ private struct RowHostLogo: View {
         image.resizable().scaledToFit().background(Color(.logoTile))
       } else {
         Text(initial)
-          .font(.custom("Pretendard-Bold", size: 11, relativeTo: .caption2))
+          .font(.dearby(.microBold))
           .foregroundStyle(Color(.mintForeground))
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .background(Color(.tealSoft))
@@ -126,12 +152,12 @@ struct ActivityRow: View {
       let line = line(now: context.date)
       ActivityRowFrame(program: activity.program, name: activity.name) {
         if let line {
+          // D-n · 무엇(DayCount): `D-2 · 모집 시작 11월 20일 (금)`. 14일을 넘게 남으면 앞이 날짜가 되는데
+          // 값에 이미 같은 날짜가 있으면 한 번만 쓴다
+          let lead = line.remaining.map { DayCount.limited($0) }
           DearbyMetaLine(
-            systemImage: "calendar", label: line.label, value: line.value ?? "",
-            // 14일을 넘게 남으면 D-n 대신 날짜가 오는데 값에 이미 같은 날짜가 있으면 한 번만 쓴다
-            accent: line.remaining.map { DayCount.limited($0) }.flatMap {
-              $0 == line.value ? nil : $0
-            })
+            systemImage: "calendar", label: line.label,
+            value: lead == line.value ? "" : (line.value ?? ""), lead: lead)
         }
         if ActivityLabels.showsPlace(with: line) {
           if let place = ActivityLabels.rowPlace(activity) {

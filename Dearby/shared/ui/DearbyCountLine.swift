@@ -11,15 +11,15 @@ struct DearbyCountLine: View {
 
   let items: [Item]
 
+  /// 항목끼리는 폭이 모자라면 다음 줄로 넘어가고(`WrappingHStack`), 항목 안은 한 글이라 낱말 단위로만 줄바꿈한다
+  /// (칸을 숫자 · 라벨로 나누면 큰 글씨에서 라벨이 글자 중간에서 꺾인다)
   var body: some View {
-    HStack(spacing: 14) {
+    WrappingHStack(spacing: 10) {
       ForEach(items) { item in
-        HStack(spacing: 3) {
-          Text(item.count, format: .number)
-            .dearbyText(.controlLabel)
-            .foregroundStyle(Color(.textPrimary))
-          Text(item.label)
-        }
+        let count = Text(item.count, format: .number)
+          .font(.dearby(.controlLabel)).foregroundStyle(Color(.textPrimary))
+        Text("\(count) \(item.label)")
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
     .dearbyText(.caption)

@@ -15,7 +15,8 @@ struct ProgramHeadView: View {
         .padding(.bottom, Self.avatarOverlap)
         .overlay(alignment: .bottomLeading) {
           ProgramThumbnail(program: program, size: 76)
-            .padding(.leading, 18)
+            .dearbyHeadThumbnailRing()
+            .padding(.leading, 15)
         }
       Text(program.name)
         .dearbyText(.title)

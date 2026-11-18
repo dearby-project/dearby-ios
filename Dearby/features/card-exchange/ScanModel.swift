@@ -46,7 +46,7 @@ final class ScanModel {
         return
       }
       lastRejected = (text, .now)
-      toast = ToastMessage("Dearby의 명함 QR이 아니에요")
+      toast = .failure("Dearby의 명함 QR이 아니에요")
     }
   }
 
@@ -82,7 +82,7 @@ final class ScanModel {
       }
       let message = CardExchangeFailure.message(for: error)
       errorMessage = message
-      toast = ToastMessage(message)
+      toast = .failure(message)
       return nil
     }
   }

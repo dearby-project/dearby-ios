@@ -273,7 +273,7 @@ final class MatchQueueModel {
       guard let self else { return }
       if signal == .bookmark {
         mark(item.id) { $0.bookmarked = false }
-        toast = ToastMessage("찜하지 못했어요")
+        toast = .failure("찜하지 못했어요")
       } else if signal.removesCard {
         // 서버 묶음으로 되돌린다(뺀 카드가 서버에는 남아 있다)
         Task { await self.load(using: session) }
@@ -297,7 +297,7 @@ final class MatchQueueModel {
         $0.bookmarked = true
         $0.seen = true
       }
-      self?.toast = ToastMessage("찜을 취소하지 못했어요")
+      self?.toast = .failure("찜을 취소하지 못했어요")
     }
   }
 

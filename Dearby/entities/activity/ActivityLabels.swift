@@ -240,6 +240,11 @@ nonisolated enum ActivityLabels {
     return (DayCount.limited(remaining), line.spoken)
   }
 
+  /// 남은 시간 캡슐의 `무엇`(DayCount `D-3 · 마감`): 모집 예정은 `모집 시작`, 아니면 `마감`
+  static func headCountdownWhat(_ status: RecruitmentStatus) -> String {
+    status == .upcoming ? "모집 시작" : "마감"
+  }
+
   /// 상태 배지 글. 모집이 끝났거나 모르는 값이면 nil(머리의 `모집 … 마감` 줄이 말해 준다)
   static func statusBadge(_ status: RecruitmentStatus) -> String? {
     switch status {

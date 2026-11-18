@@ -94,7 +94,7 @@ struct FollowedPlacesView: View {
   private func cancelButton(for name: String, perform: @escaping () async -> String?) -> some View {
     Button(role: .destructive) {
       Task {
-        if let failure = await perform() { toast = ToastMessage(failure) }
+        if let failure = await perform() { toast = .failure(failure) }
       }
     } label: {
       Label("팔로우 취소", systemImage: "minus.circle")

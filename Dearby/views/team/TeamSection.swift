@@ -245,7 +245,7 @@ struct TeamSection: View {
       set: { on in
         Task {
           if let failure = await store.setOptedOut(on, using: session) {
-            toast = ToastMessage(failure)
+            toast = .failure(failure)
           }
         }
       })

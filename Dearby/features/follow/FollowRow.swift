@@ -57,7 +57,7 @@ struct FollowRow: View {
     }
     Task {
       let failure = await store.toggle(using: session)
-      if let failure { toast = ToastMessage(failure) }
+      if let failure { toast = .failure(failure) }
     }
   }
 }

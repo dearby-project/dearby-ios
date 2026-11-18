@@ -53,7 +53,7 @@ nonisolated enum MyActivityLabels {
 
   // MARK: 다음 일정 줄
 
-  /// 달력 줄: 굵은 라벨(`마감`, `행사`, `교육 시작`, `종료`) + 청록 값(`D-5`, `4시간 19분 후`, `진행 중`)
+  /// 달력 줄: 청록 값(`D-5`, `오늘`, `12월 23일 (수)`, `4시간 19분 후`, `진행 중`) + 굵은 라벨(`마감`, `행사`, `교육 시작`, `종료`)을 `D-5 · 마감` 순서로(DayCount)
   struct NextLine: Hashable, Sendable {
     let label: String
     let value: String
@@ -78,8 +78,8 @@ nonisolated enum MyActivityLabels {
       return nil
     }
     // 화면 읽기: `D-5` 대신 `5일 후`
-    let spoken = value.hasPrefix("D-") ? "\(value.dropFirst(2))일 후" : value
-    return NextLine(label: label, value: DayCount.limited(value), spokenValue: spoken)
+    return NextLine(
+      label: label, value: DayCount.limited(value), spokenValue: DayCount.spoken(value, what: nil))
   }
 
   private static func nextLabel(_ next: MyNextMoment, in item: MyActivity) -> String? {

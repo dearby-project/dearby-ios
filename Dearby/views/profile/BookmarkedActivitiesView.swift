@@ -80,7 +80,7 @@ struct BookmarkedActivitiesView: View {
   private func unbookmark(_ item: BookmarkedActivity) {
     Task {
       if await !store.unbookmark(item, using: session) {
-        toast = ToastMessage("찜 취소를 하지 못했어요. 잠시 뒤 다시 시도해 주세요")
+        toast = .failure("찜 취소를 하지 못했어요. 잠시 뒤 다시 시도해 주세요")
       }
     }
   }

@@ -14,6 +14,7 @@ struct TimetableGridView: View {
   @ScaledMetric(relativeTo: .body) private var perMinute: CGFloat = 1.7
   @ScaledMetric(relativeTo: .body) private var columnWidth: CGFloat = 156
   @ScaledMetric(relativeTo: .caption) private var timeWidth: CGFloat = 52
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var headerPosition = ScrollPosition(edge: .leading)
   @State private var bodyPosition = ScrollPosition(edge: .leading)
 
@@ -76,7 +77,10 @@ struct TimetableGridView: View {
           guard let target else { return }
           Task {
             await Task.yield()
-            withAnimation { proxy.scrollTo(Self.timeID(target), anchor: .top) }
+            // 열자마자 일어나는 자동 스크롤이라 동작 줄이기에서는 움직임 없이 바로 간다
+            withAnimation(reduceMotion ? nil : .default) {
+              proxy.scrollTo(Self.timeID(target), anchor: .top)
+            }
           }
         }
       }
