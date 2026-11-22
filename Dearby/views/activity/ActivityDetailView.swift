@@ -34,6 +34,8 @@ struct ActivityDetailView: View {
   @State private var answers = StageAnswerModel()
   /// 선발 결과를 남긴 지원함을 빼기 전에 묻는다
   @State private var confirmsRemoval = false
+  /// 참여 막대가 없는 사람(개설자)이 담기 메뉴에서 신청 · 참여를 취소할 때의 확인
+  @State private var confirmsApplicationCancel = false
   /// 모집 예정인 활동에 "열리면 알림"을 걸었는지
   @State private var isAlerted = false
   @State private var isChangingAlert = false
@@ -183,7 +185,8 @@ struct ActivityDetailView: View {
               // 모집 예정이면 행동 줄에 "열리면 알림" 칸이 담기 칸 뒤에 나란히 놓인다(계약 "열리면 알림")
               saveRow(
                 appliesOutside: activity.joinMode == .external,
-                showsAlert: activity.recruitmentStatus == .upcoming)
+                showsAlert: activity.recruitmentStatus == .upcoming,
+                application: barlessApplication(activity))
             }
           }
         }
@@ -407,11 +410,13 @@ struct ActivityDetailView: View {
 
   /// 행동 줄(시안 ③ ④): 담기 칸, 모집 예정이면 그 뒤에 "열리면 알림" 칸. 칸은 같은 부품(`DearbyActionTile`)이고 폭을 똑같이 나누며
   /// 높이는 큰 칸에 맞춘다. 캘린더 연동 칸은 캘린더 차례에 더한다
-  private func saveRow(appliesOutside: Bool, showsAlert: Bool) -> some View {
+  private func saveRow(
+    appliesOutside: Bool, showsAlert: Bool, application: ActivitySaveButton.BarlessApplication?
+  ) -> some View {
     HStack(spacing: 10) {
       ActivitySaveButton(
         saveType: saving.saveType, appliesOutside: appliesOutside, isBusy: saving.isBusy,
-        save: save, remove: requestRemoval)
+        save: save, remove: requestRemoval, application: application)
       if showsAlert {
         RecruitmentAlertTile(isOn: isAlerted, isBusy: isChangingAlert, action: toggleAlert)
       }
@@ -424,6 +429,47 @@ struct ActivityDetailView: View {
       Button("빼기", role: .destructive) { Task { await saving.remove(using: session) } }
     } message: {
       Text("남긴 선발 결과도 함께 지워져요. 다시 담아도 돌아오지 않아요")
+    }
+    .alert(
+      saving.record?.approvalStatus == .pending ? "신청 취소" : "참여 취소",
+      isPresented: $confirmsApplicationCancel
+    ) {
+      Button("돌아가기", role: .cancel) {}
+      Button("취소하기", role: .destructive) { cancelApplication() }
+    } message: {
+      Text("취소하면 이 활동의 내 기록이 지워져요. 낸 지원서도 함께 지워져요")
+    }
+  }
+
+  /// 참여 막대가 없는 사람(활동을 관리하는 개설자, `JoinBar`는 막대 대신 안내 한 줄)의 신청 기록: 막대에서 취소할 수 없으니 담기 메뉴가 안내하고
+  /// 취소를 맡는다(웹 #292와 같다). 대기 · 확정(바로 참여)은 `신청 취소` · `참여 취소`(확인 알림창 → `DELETE /v1/my-activities/{id}` → 토스트, 서버가 막으면 그 문장),
+  /// 거절은 `참여하지 못한 신청이에요`만, 팀으로 낸 신청은 취소를 팀 화면에서 한다. 막대가 있는 사람은 nil(담기 칸은 지금처럼 상태만 보인다)
+  private func barlessApplication(_ activity: Activity) -> ActivitySaveButton.BarlessApplication? {
+    guard activity.joinMode != .external, join.isHost, let record = saving.record,
+      let status = record.approvalStatus
+    else { return nil }
+    switch status {
+    case .rejected:
+      return .init(note: "참여하지 못한 신청이에요", cancelTitle: nil) {}
+    case .pending, .approved:
+      if record.teamId != nil {
+        return .init(note: "팀으로 지원한 활동이에요. 취소는 팀 화면에서 해요", cancelTitle: nil) {}
+      }
+      return .init(
+        note: status == .pending
+          ? "참여 신청한 활동이에요. 취소는 여기서 해요" : "참여가 확정된 활동이에요. 취소는 여기서 해요",
+        cancelTitle: status == .pending ? "신청 취소" : "참여 취소"
+      ) { confirmsApplicationCancel = true }
+    case .unknown:
+      return nil
+    }
+  }
+
+  private func cancelApplication() {
+    let message = saving.record?.approvalStatus == .pending ? "신청을 취소했어요" : "참여를 취소했어요"
+    Task {
+      await saving.remove(using: session)
+      if saving.record == nil { toast = ToastMessage(message) }
     }
   }
 
