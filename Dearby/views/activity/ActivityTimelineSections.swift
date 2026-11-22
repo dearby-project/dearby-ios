@@ -4,7 +4,7 @@ import SwiftUI
 /// 지금의 "일정" 묶음 자리에 놓인다. 같은 내용을 두 곳에 두지 않는다: 선발 과정이 앞, 일정에는 활동의 일정만이다.
 /// * 선발 과정: 방문자 · 다른 트랙을 둘러보는 지원자는 날짜 목록, 선발 중 · 탈락한 지원자는 접힌 모습(진행 막대 · 상태 한 줄 · 다음 날짜)이고
 ///   `날짜 보기`로 그 자리에서 펼친다. 확정된 참가자에게는 없다. 트랙을 고르기 전이면 단계 이름만과 `트랙 고르기`
-/// * 일정: 제목 줄 오른쪽 아이콘 단추로 목록(처음) · 달력(`ActivityMonthCalendarView`)을 바꿔 본다. 목록은 `활동` 아래 개강 → 활동 일정(반복은 `정규 일정`) → 수료. 선발 중인 지원자에게는 아래에 캘린더 안내 줄
+/// * 일정: 제목 줄 오른쪽 아이콘 단추로 달력(`ActivityMonthCalendarView`) · 목록을 바꿔 본다(처음은 프로그램이고 날짜 있는 일정이 있으면 달력). 목록은 `활동` 아래 개강 → 활동 일정(반복은 `정규 일정`) → 수료. 선발 중인 지원자에게는 아래에 캘린더 안내 줄
 /// * 바뀐 일정(계약 02 "반복 일정" · "쉬는 날과 보강"): 반복 일정 줄 아래에 앞으로의 회차 예외(`바뀐 일정` · 취소는 줄 긋기),
 ///   보강으로 표시한 일정은 이름 옆 `보강`, 수료 뒤에 앞으로의 쉬는 날
 struct ActivityTimelineSections: View {
@@ -20,15 +20,25 @@ struct ActivityTimelineSections: View {
   var onFileFailure: (String) -> Void = { _ in }
   /// 트랙 고르기 시트를 연다
   let choose: () -> Void
-  /// 일정 카드의 보기(달력 · 목록, 제목 줄 오른쪽 아이콘 단추). 처음은 목록이다
-  #if DEBUG
-    @State private var scheduleView =
-      DebugFixtures.value("SCHEDULEVIEW") == "calendar" ? ScheduleView.calendar : .list
-  #else
-    @State private var scheduleView = ScheduleView.list
-  #endif
+  /// 일정 카드에서 사용자가 고른 보기(달력 · 목록, 제목 줄 오른쪽 아이콘 단추). 고르기 전(nil)에는 `defaultScheduleView`
+  @State private var pickedScheduleView: ScheduleView?
 
   private enum ScheduleView { case calendar, list }
+
+  /// 처음 보기: 프로그램(이벤트가 아님)이고 날짜 있는 일정이 있으면 달력, 아니면 목록(계약 02 "활동의 시간표": 프로그램의 일정은 달력이 기본)
+  private var defaultScheduleView: ScheduleView {
+    #if DEBUG
+      if let forced = DebugFixtures.value("SCHEDULEVIEW") {
+        return forced == "calendar" ? .calendar : .list
+      }
+    #endif
+    let hasDates = !ScheduleCalendar.bars(
+      schedules: timeline.schedules, assignments: assignments, holidays: holidays, today: today
+    ).isEmpty
+    return activity.program.mode != "EVENT" && hasDates ? .calendar : .list
+  }
+
+  private var scheduleView: ScheduleView { pickedScheduleView ?? defaultScheduleView }
 
   var body: some View {
     let choice = timeline.trackChoice
@@ -79,7 +89,7 @@ struct ActivityTimelineSections: View {
                 .init(value: ScheduleView.calendar, systemImage: "calendar", label: "달력으로 보기"),
                 .init(value: ScheduleView.list, systemImage: "list.bullet", label: "목록으로 보기"),
               ], selection: scheduleView
-            ) { scheduleView = $0 }
+            ) { pickedScheduleView = $0 }
           }
           // 목록 줄 안의 버튼은 `.borderless`여야 줄 전체가 아니라 자기만 눌린다
           .buttonStyle(.borderless)
