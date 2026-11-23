@@ -8,6 +8,11 @@ nonisolated enum TimetableLabels {
     return "\(start.time.text) ~ \(end.time.text)\(tail)"
   }
 
+  /// 목록 줄의 시각: `13:00 – 13:30`
+  static func dashRange(_ start: TimetableMoment, _ end: TimetableMoment) -> String {
+    "\(start.time.text) – \(end.time.text)"
+  }
+
   /// 날짜가 있는 칸의 시각 범위. 시각을 모르면 날짜만
   static func momentRange(_ from: ActivityMoment?, _ to: ActivityMoment?) -> String? {
     guard let from else { return nil }

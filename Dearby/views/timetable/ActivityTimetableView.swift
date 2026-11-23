@@ -325,7 +325,8 @@ struct ActivityTimetableView: View {
 
 // MARK: 전체 · 목록
 
-/// 전체의 목록 모양: 시작 시각마다 묶고 줄은 제목 · 대상 · 장소 · 발표자. 확정된 참가자는 골라 담는 줄 오른쪽 `담기` · `담음`
+/// 전체의 목록 모양(1세대 "행사 일정"처럼 점을 잇는 선): 항목마다 한 줄. 왼쪽 시간, 가운데 점, 오른쪽 제목과 트랙 알약 · 발표자.
+/// 쉬는 시간은 옅은 제목 + 속 빈 점, 담은 항목은 체크 든 점. 확정된 참가자는 골라 담는 줄 오른쪽 끝 `담기` · `담음`
 struct TimetableAllList: View {
   let items: [TimetableItem]
   let groups: [ActivityTrackGroup<TrackChoiceTrack>]
@@ -337,64 +338,60 @@ struct TimetableAllList: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    let slots = Dictionary(grouping: items, by: \.start.minutes).sorted { $0.key < $1.key }
+    let sorted = items.enumerated().sorted {
+      ($0.element.start.minutes, $0.offset) < ($1.element.start.minutes, $1.offset)
+    }.map(\.element)
     ScrollViewReader { proxy in
-      List {
-        ForEach(slots, id: \.key) { minute, slot in
-          Section {
-            ForEach(slot) { item in
-              if item.isBreak {
-                Text("쉬는 시간 · \(item.title)")
-                  .dearbyText(.caption)
-                  .foregroundStyle(Color(.textSecondary))
-                  .listRowInsets(.dearbyRow)
-                  .dearbyRowSurface()
-              } else {
-                row(item)
-              }
-            }
-          } header: {
-            Text(slot.first.map { TimetableLabels.timeRange($0.start, $0.end) } ?? "")
-              .dearbyText(.innerTitle)
-              .monospacedDigit()
-              .foregroundStyle(Color(.textPrimary))
-              .textCase(nil)
+      ScrollView {
+        LazyVStack(alignment: .leading, spacing: 0) {
+          ForEach(sorted.indices, id: \.self) { index in
+            let item = sorted[index]
+            row(item, isFirst: index == 0, isLast: index == sorted.count - 1)
+              .id(item.id)
           }
-          .id(minute)
         }
+        .padding(.horizontal, DearbyMetrics.screenHorizontal)
+        .padding(.vertical, 8)
       }
-      .listStyle(.plain)
-      .scrollContentBackground(.hidden)
       .onChange(of: scrollTarget, initial: true) { _, target in
-        guard let target else { return }
+        guard let target, let first = sorted.first(where: { $0.start.minutes >= target }) else {
+          return
+        }
         Task {
           await Task.yield()
           // 열자마자 일어나는 자동 스크롤이라 동작 줄이기에서는 움직임 없이 바로 간다
-          withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(target, anchor: .top) }
+          withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(first.id, anchor: .top) }
         }
       }
     }
   }
 
-  private func row(_ item: TimetableItem) -> some View {
-    HStack(alignment: .center, spacing: 12) {
-      Button {
-        open(item)
-      } label: {
-        VStack(alignment: .leading, spacing: 3) {
-          Text(item.title)
-            .dearbyText(.innerTitle)
-            .foregroundStyle(Color(.textPrimary))
-            .multilineTextAlignment(.leading)
-          let meta = TimetableLabels.meta(item, groups: groups)
-          if !meta.isEmpty {
-            Text(meta).dearbyText(.caption).foregroundStyle(Color(.textSecondary))
-          }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect)
+  private func row(_ item: TimetableItem, isFirst: Bool, isLast: Bool) -> some View {
+    let speakers = ActivityTimelineLabels.join([
+      item.speakers.isEmpty ? nil : item.speakers.map(\.name).joined(separator: ", "),
+      ActivityLabels.nonEmpty(item.place?.name),
+    ])
+    let time = TimetableLabels.dashRange(item.start, item.end)
+    let meta = TimetableLabels.meta(item, groups: groups)
+    let parts: [String?] = [
+      item.isBreak ? "쉬는 시간, \(item.title)" : item.title, time, meta,
+      item.picked ? "담음" : nil,
+    ]
+    // swift-format-ignore: OnlyOneTrailingClosureArgument
+    return TimetableDotRow(
+      time: time, dot: item.isBreak ? .hollow : item.picked ? .picked : .plain,
+      isFirst: isFirst, isLast: isLast,
+      action: { open(item) },
+      spoken: parts.compactMap(\.self).filter { !$0.isEmpty }.joined(separator: ", ")
+    ) {
+      Text(item.isBreak ? "쉬는 시간 · \(item.title)" : item.title)
+        .dearbyText(.innerTitle)
+        .foregroundStyle(Color(item.isBreak ? .textSecondary : .textPrimary))
+        .multilineTextAlignment(.leading)
+      if !item.isBreak {
+        TimetableItemCaption(item: item, groups: groups, text: speakers)
       }
-      .buttonStyle(.dearbyPress)
+    } trailing: {
       if canPick, item.pickable {
         Button {
           setPicked(item, !item.picked)
@@ -406,11 +403,10 @@ struct TimetableAllList: View {
         }
         .buttonStyle(.dearby(item.picked ? .primary : .mint, size: .small))
         .disabled(busyItemID == item.id)
+        .padding(.top, 4)
         .accessibilityLabel(item.picked ? "\(item.title) 담음, 누르면 빼요" : "\(item.title) 담기")
       }
     }
-    .listRowInsets(.dearbyRow)
-    .listRowBackground(Color(item.picked ? .mintSolid : .screenBackground))
   }
 }
 
