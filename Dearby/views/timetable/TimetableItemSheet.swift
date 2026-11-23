@@ -29,6 +29,9 @@ struct TimetableItemSheet: View {
           if let place = ActivityLabels.nonEmpty(item.place?.name) {
             labeled("장소", place)
           }
+          if let target = item.place?.mapTarget {
+            PlaceMapBlock(target: target)
+          }
           if let url = URL.web(item.onlineUrl) {
             DearbyLinkRow(title: "온라인으로 참여하기", url: url)
           } else if item.online {

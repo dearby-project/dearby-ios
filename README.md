@@ -30,7 +30,7 @@ open Dearby.xcodeproj
 
 ## 설정 값
 
-빌드 설정은 `Dearby.xcodeproj`에 있습니다. Info.plist는 빌드 설정으로 만들고(`GENERATE_INFOPLIST_FILE`) 배열이라 빌드 설정으로 못 적는 항목(URL 스킴 · 글꼴 · 서버 주소 치환 · 로컬 네트워크 · 앱 아이콘 바로가기)과 카메라 권한 문구만 `Config/Info.plist`를 합칩니다(`INFOPLIST_FILE`).
+빌드 설정은 `Dearby.xcodeproj`에 있습니다. Info.plist는 빌드 설정으로 만들고(`GENERATE_INFOPLIST_FILE`) 배열이라 빌드 설정으로 못 적는 항목(URL 스킴 · 글꼴 · 서버 주소 치환 · 로컬 네트워크 · 앱 아이콘 바로가기 · 지도 앱 스킴 조회)과 카메라 권한 문구만 `Config/Info.plist`를 합칩니다(`INFOPLIST_FILE`).
 
 | 항목 | 값 | 이유 |
 | --- | --- | --- |
@@ -45,6 +45,7 @@ open Dearby.xcodeproj
 | 유니버설 링크 | `Config/Dearby.entitlements`의 `applinks:dearby.wid.io.kr` | [딥 링크](#딥-링크) |
 | 카메라 권한 문구 | `NSCameraUsageDescription`(`Config/Info.plist`): `상대의 QR을 찍어 명함을 교환할 때 카메라를 써요.` | [QR 탭](#qr-탭과-연락처-탭)의 찍기 |
 | 앱 아이콘 바로가기 | `UIApplicationShortcutItems`(`Config/Info.plist`): `QR 교환` | [QR 탭](#qr-탭과-연락처-탭) |
+| 지도 앱 스킴 조회 | `LSApplicationQueriesSchemes`(`Config/Info.plist`): `kakaomap` · `nmap` · `comgooglemaps`(깔린 지도 앱만 `지도 앱에서 열기`에 올리려고 `canOpenURL`로 묻는다) | 활동 상세 장소 · 시간표 항목 상세의 지도 |
 | Sign in with Apple | `Config/Dearby.entitlements`(`CODE_SIGN_ENTITLEMENTS`) | [로그인](#로그인) |
 | 푸시 | `Config/Dearby.entitlements`의 `aps-environment`, `FirebaseAppDelegateProxyEnabled` NO(`Config/Info.plist`) | [알림과 푸시](#알림과-푸시) |
 | 로그인 client id | `DEARBY_GOOGLE_CLIENT_PREFIX` · `DEARBY_DISCORD_CLIENT_ID`(xcconfig) | [로그인](#로그인) |
