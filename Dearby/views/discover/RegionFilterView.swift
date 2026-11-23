@@ -122,7 +122,7 @@ struct RegionFilterView: View {
   }
 
   private var listSub: String {
-    choice == .nearby ? "반경 \(radius)km, 가까운 순" : "모집 중, 모집 예정 순"
+    choice == .nearby ? "반경 \(radius)km, 가까운 순" : "모집 중, 모집 예정, 지난 시리즈 순"
   }
 
   private var isReady: Bool {
