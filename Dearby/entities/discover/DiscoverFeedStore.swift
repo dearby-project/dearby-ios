@@ -19,6 +19,8 @@ final class DiscoverFeedStore {
   /// 분야(태그 id). 바꾸면 처음부터 다시 받는다
   private(set) var fieldID: String?
   let pageSize: Int
+  /// 위치 조건의 쿼리(`near` · `nearOrganizationId` · `radiusKm` · `region` · `online` · `sort`, 서버 region-field.md "지역 색인")
+  private(set) var locationQuery: [URLQueryItem]
   private(set) var status: Status = .idle
   private(set) var lines: [DiscoverLine] = []
   /// 조건에 맞는 줄의 전체 수
@@ -31,10 +33,14 @@ final class DiscoverFeedStore {
   @ObservationIgnored private var loadedFor: String?
   @ObservationIgnored private var loadedAt: Date?
 
-  init(recruitmentStatus: RecruitmentStatus? = nil, fieldID: String? = nil, pageSize: Int = 20) {
+  init(
+    recruitmentStatus: RecruitmentStatus? = nil, fieldID: String? = nil, pageSize: Int = 20,
+    locationQuery: [URLQueryItem] = []
+  ) {
     self.recruitmentStatus = recruitmentStatus
     self.fieldID = fieldID
     self.pageSize = pageSize
+    self.locationQuery = locationQuery
   }
 
   var activities: [ActivitySummary] { lines.map(\.activity) }
@@ -44,6 +50,16 @@ final class DiscoverFeedStore {
   func select(fieldID: String?, using session: SessionStore) async {
     guard fieldID != self.fieldID else { return }
     self.fieldID = fieldID
+    lines = []
+    totalCount = 0
+    nextCursor = nil
+    status = .idle
+    await refresh(using: session)
+  }
+
+  /// 위치 조건을 바꾼다. 보이던 줄을 비우고 처음부터 받는다
+  func select(locationQuery: [URLQueryItem], using session: SessionStore) async {
+    self.locationQuery = locationQuery
     lines = []
     totalCount = 0
     nextCursor = nil
@@ -140,6 +156,7 @@ final class DiscoverFeedStore {
       query.append(URLQueryItem(name: "recruitmentStatus", value: recruitmentStatus.rawValue))
     }
     if let fieldID { query.append(URLQueryItem(name: "fieldId", value: fieldID)) }
+    query += locationQuery
     if let cursor { query.append(URLQueryItem(name: "cursor", value: cursor)) }
     let request = APIRequest(method: .get, path: "/v1/discover/activities", query: query)
     // 기다리는 화면이 취소돼도 요청은 끝까지 간다
@@ -168,7 +185,12 @@ final class DiscoverFeedStore {
           && (fieldID == nil || line.activity.program.tags.contains { $0.id == fieldID })
       }
       let empty = DebugFixtures.value("DISCOVER") == "empty"
-      return DiscoverPage(items: empty ? [] : Array(matched.prefix(pageSize)), total: matched.count)
+      var items = empty ? [] : Array(matched.prefix(pageSize))
+      // 거리 조건이면 줄마다 거리를 붙인다
+      if locationQuery.contains(where: { $0.name == "near" || $0.name == "nearOrganizationId" }) {
+        for index in items.indices { items[index].distanceKm = 0.8 + 1.7 * Double(index) }
+      }
+      return DiscoverPage(items: items, total: matched.count)
     }
   #endif
 }

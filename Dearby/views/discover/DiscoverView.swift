@@ -14,6 +14,9 @@ struct DiscoverView: View {
   /// 분야를 고른 동안의 목록(모집 중 → 모집 예정)
   @State private var inField = DiscoverFeedStore()
   @State private var browse = DiscoverBrowseStore()
+  @State private var regions = RegionStore()
+  /// 지역으로 찾기 칩을 눌러 연 목록 화면의 첫 조건
+  @State private var regionChoice: RegionChoice?
   @State private var search = DiscoverSearchModel()
   #if DEBUG
     @State private var query = DebugFixtures.value("SEARCH") ?? ""
@@ -52,6 +55,9 @@ struct DiscoverView: View {
       .background(Color(.screenBackground))
       .dearbyLeadingTitle("발견")
       .dearbyDetailDestinations()
+      .navigationDestination(item: $regionChoice) {
+        RegionFilterView(initial: $0, regions: regions)
+      }
       .dearbyToast($toast)
       // 검색은 탭 막대 바로 위 하단 유리 캡슐이고 스크롤하면 돋보기로 줄어든다(시안 ⑬ · ⑬-s, iOS 26 `searchToolbarBehavior(.minimize)`)
       .searchable(text: $query, prompt: "활동, 조직 검색")
@@ -61,6 +67,7 @@ struct DiscoverView: View {
       .task(id: session.userID) {
         async let lines: Void = feed.loadIfNeeded(using: session)
         if browse.fields.isEmpty { await browse.loadFields(using: session) }
+        await regions.loadIfNeeded(using: session)
         #if DEBUG
           // 가짜 상태: 분야 하나를 고른 모습, 묶음을 편 모습으로 시작한다
           if DebugFixtures.value("FIELD") != nil, field == nil, let first = browse.fields.first {
@@ -110,8 +117,36 @@ struct DiscoverView: View {
         .listRowSeparator(.hidden)
       }
     }
+    regionSections
     lineSections
     organizationSections
+  }
+
+  /// "지역으로 찾기": 내 주변 · 온라인 · 활동이 있는 시 · 도(많은 순). 눌러서 조건별 목록 화면을 연다.
+  /// 위치 권한은 "내 주변"을 눌러 그 화면이 열린 뒤에 처음 묻는다
+  private var regionSections: some View {
+    Group {
+      DearbySectionTitleRow(title: "지역으로 찾기")
+      Section {
+        ScrollView(.horizontal) {
+          HStack(spacing: 8) {
+            Button("내 주변") { regionChoice = .nearby }
+              .buttonStyle(.dearby(.mint, size: .small))
+            Button("온라인") { regionChoice = .online }
+              .buttonStyle(.dearby(.mint, size: .small))
+            ForEach(regions.provinces) { region in
+              Button(region.code) { regionChoice = .province(region.code) }
+                .buttonStyle(.dearby(.mint, size: .small))
+                .accessibilityLabel("\(region.code), 활동 \(region.activityCount)개")
+            }
+          }
+          .padding(.horizontal, DearbyMetrics.screenHorizontal)
+        }
+        .scrollIndicators(.hidden)
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+      }
+    }
   }
 
   /// "곧 모집해요" 또는 "{분야} 활동"
@@ -316,16 +351,18 @@ struct DiscoverView: View {
 
 /// 발견의 한 줄: 홈의 활동 행 그대로이고, 모집 예정이면 글 열 아래에 "열리면 알림" 단추가 붙는다(`alert`가 nil이면 단추가 없다).
 /// 행을 누르면 대표 회차의 활동 상세로 가고 단추는 따로 눌린다
-private struct DiscoverLineRow: View {
+struct DiscoverLineRow: View {
   let activity: ActivitySummary
   let alert: Bool?
   let isChangingAlert: Bool
+  /// 기준점에서의 거리(`1.2km`). 위치 조건으로 거른 목록만 준다
+  var distance: String?
   let onToggleAlert: () -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       NavigationLink(value: ActivityDestination(activity)) {
-        ActivityRow(activity: activity, style: .countdown)
+        ActivityRow(activity: activity, style: .countdown, distance: distance)
       }
       if let alert {
         RecruitmentAlertButton(isOn: alert, isBusy: isChangingAlert, action: onToggleAlert)

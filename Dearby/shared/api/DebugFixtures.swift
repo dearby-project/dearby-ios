@@ -139,5 +139,18 @@
     static let discoverOrganizations = #"""
       {"items": [{"id": "0a000000-0000-4000-8000-000000000002", "name": "가나 재단", "logoUrl": null, "brandColor": null, "initial": "가", "kind": null, "homepageDomain": null, "ancestorNames": [], "autoIconUrl": null, "region": null, "activityCount": 5, "programCount": 3}, {"id": "0a000000-0000-4000-8000-000000000001", "name": "삼성전자", "logoUrl": null, "brandColor": "#1428A0", "initial": "삼", "kind": null, "homepageDomain": null, "ancestorNames": [], "autoIconUrl": null, "region": null, "activityCount": 4, "programCount": 3}, {"id": "0a000000-0000-4000-8000-000000000003", "name": "APPLE", "logoUrl": null, "brandColor": "#007F80", "initial": "A", "kind": null, "homepageDomain": null, "ancestorNames": [], "autoIconUrl": null, "region": null, "activityCount": 2, "programCount": 2}, {"id": "0a000000-0000-4000-8000-000000000004", "name": "대학생 연합 IT 창업 동아리", "logoUrl": null, "brandColor": null, "initial": "대", "kind": null, "homepageDomain": null, "ancestorNames": [], "autoIconUrl": null, "region": null, "activityCount": 2, "programCount": 2}, {"id": "0a000000-0000-4000-8000-000000000010", "name": "서울대학교 컴퓨터공학부", "logoUrl": null, "brandColor": null, "initial": "서", "kind": null, "homepageDomain": null, "ancestorNames": [], "autoIconUrl": null, "region": null, "activityCount": 1, "programCount": 1}, {"id": "0a000000-0000-4000-8000-000000000011", "name": "카카오", "logoUrl": null, "brandColor": null, "initial": "카", "kind": null, "homepageDomain": null, "ancestorNames": [], "autoIconUrl": null, "region": null, "activityCount": 1, "programCount": 1}, {"id": "0a000000-0000-4000-8000-000000000012", "name": "네이버 커넥트재단", "logoUrl": null, "brandColor": null, "initial": "네", "kind": null, "homepageDomain": null, "ancestorNames": [], "autoIconUrl": null, "region": null, "activityCount": 1, "programCount": 1}], "totalCount": 7}
       """#
+
+    /// 지역 목록(서버 region-field.md "지역 목록의 활동 수")
+    static let regions = #"""
+      {"items": [
+        {"code": "서울", "programCount": 4, "activityCount": 9, "cities": [
+          {"code": "서울 강남구", "name": "강남구", "activityCount": 5}, {"code": "서울 관악구", "name": "관악구", "activityCount": 3}]},
+        {"code": "경기", "programCount": 3, "activityCount": 6, "cities": [
+          {"code": "경기 성남시", "name": "성남시", "activityCount": 4}, {"code": "경기 수원시", "name": "수원시", "activityCount": 2}]},
+        {"code": "부산", "programCount": 1, "activityCount": 2, "cities": []},
+        {"code": "세종", "programCount": 1, "activityCount": 1, "cities": []},
+        {"code": "제주", "programCount": 0, "activityCount": 0, "cities": []}],
+       "online": {"code": "온라인", "activityCount": 3}, "totalCount": 5}
+      """#
   }
 #endif
