@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// 맞춤 대기열의 카드(시안 ㉒ "소개팅 앱 카드식"): 카드 한 장이 활동 하나다. 프로그램 커버(없으면 브랜드 색 위 로고) 전면에 아래 스크림(검정 0 → 85%)을 깔고
-/// 종류 · 여는 쪽 → 활동 이름(글자 계층 title) → 유리 칩(활동 기간 · 장소 · 이유 칩에 없는 분야) → 마감 캡슐과 ⓘ.
+/// 맞춤 대기열의 카드(시안 ㉒ "소개팅 앱 카드식"): 카드 한 장이 시리즈(프로그램) 하나다(2026-11-23). 프로그램 커버(없으면 브랜드 색 위 로고) 전면에 아래 스크림(검정 0 → 85%)을 깔고
+/// 종류 · 여는 쪽 → 시리즈 이름(글자 계층 title) → 대표 활동 한 줄(`11기 · 모집 중`) → 유리 칩(기수 n개 · 활동 기간 · 장소 · 이유 칩에 없는 분야) → 마감 캡슐과 ⓘ.
+/// 시간 · 모집 상태 · 마감 캡슐은 대표 활동(`item.activity`)의 것이다.
 /// 비율은 세로 9:16이고 크기는 부르는 쪽이 정한다(계약 "맞춤 대기열 화면"). 위아래로 넘기는 일은 감싼 스크롤이 맡는다.
-/// 카드를 한 번 누르면 바로 자세히(`Button`, 두 번 누르기를 기다리지 않는다). 화면 읽기에는 한 덩어리로 읽고
-/// 자세히 · 찜 · 건너뛰기 · 관심 없어요를 동작으로 제공한다.
+/// 카드를 한 번 누르면 바로 시리즈 화면(`Button`, 두 번 누르기를 기다리지 않는다). 화면 읽기에는 한 덩어리로 읽고
+/// 자세히 · 찜 · 건너뛰기 · 이 시리즈 다시 안 보기(관심 없어요)를 동작으로 제공한다.
 /// 카드 안 글은 크기에 상한을 둔다(접근성 1단계까지): 9:16 카드는 크기가 정해져 있어 그보다 커지면 글이 카드 밖으로 밀려난다.
 /// 칩 · 마감 캡슐은 글자와 함께 커지고 두 줄까지 쓴다(자르지 않는다)
 struct QueueActivityCard: View {
@@ -29,26 +30,23 @@ struct QueueActivityCard: View {
   private var program: Program { item.program }
   private var host: String { program.hostName ?? program.name }
 
-  /// 모집 상태 칩의 글과 모양(`모집 중` · `모집 예정` · `모집 마감` · 활동 기간이 끝났으면 `끝남`). 모르는 상태면 nil
-  private var statusChip: Chip? {
-    let status = item.activity.recruitmentStatus
-    guard
-      let text = ActivityLabels.queueStatusText(
-        status, period: item.activity.period, today: .today())
-    else { return nil }
-    let symbol =
-      switch status {
-      case .open: "checkmark.circle"
-      case .upcoming: "clock"
-      default: "lock"
-      }
-    return Chip(systemImage: symbol, text: text)
+  /// 대표 활동의 모집 상태 글(`모집 중` · `모집 예정` · `모집 마감` · 활동 기간이 끝났으면 `끝남`). 모르는 상태면 nil
+  private var statusText: String? {
+    ActivityLabels.queueStatusText(
+      item.activity.recruitmentStatus, period: item.activity.period, today: .today())
   }
 
-  /// 모집 상태 · 활동 기간 · 장소 · 이유 칩에 없는 분야
+  /// 제목 아래 대표 활동 한 줄: `11기 · 모집 중`(마감 · 시작 날짜는 이유 칩과 마감 캡슐이 말한다)
+  private var representativeLine: String {
+    [item.representativeName, statusText].compactMap(\.self).joined(separator: " · ")
+  }
+
+  /// 기수 수 · 활동 기간 · 장소 · 이유 칩에 없는 분야
   private var chips: [Chip] {
     var chips: [Chip] = []
-    if let statusChip { chips.append(statusChip) }
+    if item.activityCount >= 2 {
+      chips.append(Chip(systemImage: "square.stack", text: "기수 \(item.activityCount)개"))
+    }
     if let period = ActivityLabels.headPeriod(item.activity.period, today: .today()) {
       chips.append(Chip(systemImage: "calendar", label: "활동", text: period))
     }
@@ -83,7 +81,7 @@ struct QueueActivityCard: View {
       .shadow(color: Color(.cardShadow), radius: 10, y: 4)
       .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("\(item.activity.name), \(host)")
+      .accessibilityLabel("\(program.name), \(host)")
       .accessibilityValue(spokenDetails)
       .accessibilityAddTraits(.isButton)
       .accessibilityAction(named: "자세히", onOpen)
@@ -98,7 +96,7 @@ struct QueueActivityCard: View {
           Button(item.programFollowed ? "시리즈 팔로우 취소" : "시리즈 팔로우", action: onToggleFollow)
         }
       }
-      .accessibilityAction(named: "관심 없어요", onDismiss)
+      .accessibilityAction(named: "이 시리즈 다시 안 보기", onDismiss)
       .accessibilityAction(.default, onOpen)
   }
 
@@ -110,9 +108,13 @@ struct QueueActivityCard: View {
         program: program, logoSize: 76, logoBottomInset: program.cover == nil ? textHeight : 0)
       VStack(alignment: .leading, spacing: 8) {
         kindLine
-        Text(item.activity.name)
+        Text(program.name)
           .dearbyText(.title)
           .lineSpacing(0)
+          .fixedSize(horizontal: false, vertical: true)
+        Text(representativeLine)
+          .dearbyText(.innerTitle)
+          .foregroundStyle(.white.opacity(0.9))
           .fixedSize(horizontal: false, vertical: true)
         if !chips.isEmpty {
           WrappingHStack(spacing: 6) {
@@ -175,7 +177,7 @@ struct QueueActivityCard: View {
 
   /// 화면 읽기에는 종류 · 태그 · 마감까지 한 덩어리로 읽는다
   private var spokenDetails: String {
-    var parts = [ProgramKind.label(for: program.kind)].compactMap { $0 }
+    var parts = [ProgramKind.label(for: program.kind), representativeLine].compactMap { $0 }
     parts += chips.map { [$0.label, $0.text].compactMap { $0 }.joined(separator: " ") }
     parts += item.reasons
     if let countdown { parts.append(countdown.spoken) }

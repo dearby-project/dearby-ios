@@ -34,16 +34,16 @@ final class MatchQueueModel {
   private(set) var entered = false
   /// 끝 화면의 닫기 단추 글(홈에서 열었으면 "홈으로", 발견에서 열었으면 "닫기")
   private(set) var closeTitle = "홈으로"
-  /// 프로그램 화면 시트가 열려 있는지
+  /// 시리즈(프로그램) 화면 시트가 열려 있는지
   var isSheetOpen = false
-  /// 세로로 넘기는 쪽: 지금 카드의 활동 id, 끝 화면이면 `endID`. 스크롤 위치와 묶여 있다
+  /// 세로로 넘기는 쪽: 지금 카드의 시리즈 id, 끝 화면이면 `endID`. 스크롤 위치와 묶여 있다
   var position: String?
   /// 다음 묶음을 받는 중 · 받지 못함 · 받았지만 고를 것이 하나도 없었음
   private(set) var isRefilling = false
   private(set) var refillFailed = false
   private(set) var isExhausted = false
   var toast: ToastMessage?
-  /// 열리면 알림 · 시리즈 팔로우를 보내는 중인 대상(`alert:<활동 id>` · `follow:<시리즈 id>`). 그동안 단추를 막는다
+  /// 열리면 알림 · 시리즈 팔로우를 보내는 중인 대상(`alert:<대표 활동 id>` · `follow:<시리즈 id>`). 그동안 단추를 막는다
   private(set) var busyToggles: Set<String> = []
 
   @ObservationIgnored private var loadedFor: String?
@@ -54,7 +54,7 @@ final class MatchQueueModel {
   @ObservationIgnored private var shownAt = Date.now
   /// 이미 반응을 남기며 넘긴 카드(떠날 때 `COMPLETE` · `SKIP_EARLY`를 더 남기지 않는다)
   @ObservationIgnored private var reactedOnLeave: Set<String> = []
-  /// 이 기기에서 이번에 본 것으로 센 반응을 남긴 활동(관심 취소가 본 수에서 빼도 되는지 가린다)
+  /// 이 기기에서 이번에 본 것으로 센 반응을 남긴 카드(시리즈 id. 관심 취소가 본 수에서 빼도 되는지 가린다)
   @ObservationIgnored private var otherReactions: Set<String> = []
   /// 날아간 뒤에 묶음에서 뺄 카드
   @ObservationIgnored private var pendingRemoval: (id: String, programID: String?)?
@@ -251,7 +251,7 @@ final class MatchQueueModel {
 
   // MARK: 반응
 
-  /// 반응 하나를 남긴다(받아 둔 묶음을 바로 고치고 서버에 보낸다). 카드를 떠나며 하는 반응이면 돌려주는 값이 다음에 갈 쪽이고,
+  /// 반응 하나를 남긴다(받아 둔 묶음을 바로 고치고 서버에 보낸다. 서버에는 대표 활동 id로 보낸다). 카드를 떠나며 하는 반응이면 돌려주는 값이 다음에 갈 쪽이고,
   /// 카드를 빼는 반응은 날아간 뒤(`settle`)에 뺀다
   @discardableResult
   func react(
@@ -268,18 +268,25 @@ final class MatchQueueModel {
       reactedOnLeave.insert(item.id)
       let hidesProgram = signal == .hideProgram
       target = nextID(after: item.id, skippingProgram: hidesProgram ? item.program.id : nil)
-      if signal.removesCard {
+      if signal.removesCard(of: item) {
         pendingRemoval = (item.id, hidesProgram ? item.program.id : nil)
       }
     }
-    post(signal, activityID: item.id, tagID: tag?.id, using: session) { [weak self] in
+    post(signal, activityID: item.activity.id, tagID: tag?.id, using: session) { [weak self] in
       guard let self else { return }
       if signal == .bookmark {
         mark(item.id) { $0.bookmarked = false }
         toast = .failure("찜하지 못했어요")
-      } else if signal.removesCard {
+      } else if signal.removesCard(of: item) {
         // 서버 묶음으로 되돌린다(뺀 카드가 서버에는 남아 있다)
         Task { await self.load(using: session) }
+      }
+    }
+    if signal == .ineligible, !signal.removesCard(of: item) {
+      // 시리즈에 다른 후보가 있으면 카드는 다음 대표로 남는다: 신호가 간 뒤 서버 묶음을 다시 받아 대표를 바꾼다
+      Task {
+        await outbox?.value
+        await load(using: session)
       }
     }
     return target
@@ -293,7 +300,7 @@ final class MatchQueueModel {
       $0.seen = keepsSeen
     }
     send(
-      APIRequest(method: .delete, path: "/v1/bookmarks/\(item.id)"),
+      APIRequest(method: .delete, path: "/v1/bookmarks/\(item.activity.id)"),
       using: session
     ) { [weak self] in
       self?.mark(item.id) {
@@ -315,12 +322,12 @@ final class MatchQueueModel {
       defer { busyToggles.remove(key) }
       #if DEBUG
         if DebugFixtures.isOn {
-          NSLog("[queue-signal] alert %@ %@", turnsOn ? "PUT" : "DELETE", item.id)
+          NSLog("[queue-signal] alert %@ %@", turnsOn ? "PUT" : "DELETE", item.activity.id)
           return
         }
       #endif
       do {
-        try await RecruitmentAlert.set(turnsOn, activityID: item.id, using: session)
+        try await RecruitmentAlert.set(turnsOn, activityID: item.activity.id, using: session)
         // 알림이 필요한 동작 직후라 이때 기기 알림 권한을 처음 묻는다
         if turnsOn { await PushCenter.shared.requestAuthorizationIfNeeded() }
       } catch {
@@ -331,8 +338,7 @@ final class MatchQueueModel {
     }
   }
 
-  /// 모집 마감 · 끝난 카드의 "시리즈 팔로우"를 걸거나 푼다(`PUT` · `DELETE /v1/program-follows/{programId}`).
-  /// 같은 시리즈의 다른 카드도 함께 바뀐다. 먼저 바꿔 보이고 실패하면 되돌린다
+  /// 모집 마감 · 끝난 카드의 "시리즈 팔로우"를 걸거나 푼다(`PUT` · `DELETE /v1/program-follows/{programId}`). 먼저 바꿔 보이고 실패하면 되돌린다
   func toggleProgramFollow(_ item: QueueItem, using session: SessionStore) {
     let key = Self.followKey(item)
     guard !busyToggles.contains(key) else { return }
@@ -366,10 +372,10 @@ final class MatchQueueModel {
     }
   }
 
-  static func alertKey(_ item: QueueItem) -> String { "alert:\(item.id)" }
+  static func alertKey(_ item: QueueItem) -> String { "alert:\(item.activity.id)" }
   static func followKey(_ item: QueueItem) -> String { "follow:\(item.program.id)" }
 
-  /// 카드나 ⓘ를 눌렀다: 프로그램 화면을 연다
+  /// 카드나 ⓘ를 눌렀다: 시리즈(프로그램) 화면을 연다
   func openDetail(using session: SessionStore) {
     guard let item = current, !isSheetOpen else { return }
     react(.openDetail, to: item, using: session)
