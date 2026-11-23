@@ -212,11 +212,25 @@ nonisolated struct TodayTimetable: Decodable, Hashable, Sendable {
   let cards: [TodayTimetableCard]
 }
 
-/// `PUT /v1/timetable-picks/{itemId}`
+/// `PUT /v1/timetable-picks/{itemId}`. `replacedItemIds`는 같은 시간대여서 서버가 대신 뺀 내가 담은 항목,
+/// `overlapItemIds`는 겹치지만 빼지 않은 공통 · 내 트랙 항목
 nonisolated struct TimetablePickResult: Decodable, Sendable {
   let itemId: String
   let picked: Bool
   let overlapItemIds: [String]
+  let replacedItemIds: [String]
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    itemId = try container.decode(String.self, forKey: .itemId)
+    picked = try container.decode(Bool.self, forKey: .picked)
+    overlapItemIds = try container.decodeIfPresent([String].self, forKey: .overlapItemIds) ?? []
+    replacedItemIds = try container.decodeIfPresent([String].self, forKey: .replacedItemIds) ?? []
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case itemId, picked, overlapItemIds, replacedItemIds
+  }
 }
 
 /// 시간표 화면이 쓰는 활동의 몇 칸(이름과 격자의 가로가 되는 구분). `GET /v1/activities/{id}`에서 이것만 읽는다

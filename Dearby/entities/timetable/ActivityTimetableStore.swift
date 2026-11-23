@@ -83,48 +83,125 @@ final class ActivityTimetableStore {
     }
   }
 
-  /// 담거나 뺀다. 담았는데 내 다른 항목과 시간이 겹치면 true(화면이 "겹쳐요"를 알린다). 실패하면 던진다
-  func setPicked(_ picked: Bool, itemID: String, using session: SessionStore) async throws -> Bool {
+  /// 담기의 결과: 겹치는 공통 · 내 트랙 항목이 있는지(`overlaps`)와, 같은 시간대여서 서버가 대신 뺀 내가 담은 항목(`replacedIDs`, 그 제목은 `replacedTitles`)
+  struct PickOutcome {
+    var overlaps = false
+    var replacedIDs: [String] = []
+    var replacedTitles: [String] = []
+  }
+
+  /// 담거나 뺀다. 담으면 같은 전체 시간에서 시간이 겹치던 내가 담은 항목은 서버가 대신 빼고(`replacedItemIds`), 그 항목은 화면에서도 끈다.
+  /// 실패하면 던지고 화면은 그대로다
+  func setPicked(_ picked: Bool, itemID: String, using session: SessionStore) async throws
+    -> PickOutcome
+  {
     busyItemID = itemID
     defer { busyItemID = nil }
-    var overlaps = false
+    var outcome = PickOutcome()
     #if DEBUG
-      if !DebugFixtures.isOn {
-        overlaps = try await send(picked, itemID: itemID, using: session)
+      if DebugFixtures.isOn {
+        // 가짜 응답: 서버처럼 겹치던 담은 항목을 대신 뺀다
+        if picked { outcome.replacedIDs = replacedByPicking(itemID).map(\.id) }
+      } else {
+        (outcome.overlaps, outcome.replacedIDs) = try await send(
+          picked, itemID: itemID, using: session)
       }
     #else
-      overlaps = try await send(picked, itemID: itemID, using: session)
+      (outcome.overlaps, outcome.replacedIDs) = try await send(
+        picked, itemID: itemID, using: session)
     #endif
-    apply(picked, itemID: itemID)
-    if timetable?.participant == true, session.userID != nil {
+    outcome.replacedTitles = outcome.replacedIDs.compactMap { item(id: $0)?.title }
+    apply(picked, itemID: itemID, replacedIDs: outcome.replacedIDs)
+    await refresh(using: session)
+    return outcome
+  }
+
+  /// `되돌리기`: 새로 담은 항목을 빼고 대신 빠졌던 항목을 다시 담는다(서버가 한 번에 한다). 실패하면 던진다.
+  /// 어느 쪽이든 서버의 값으로 다시 받는다
+  func undoReplace(
+    newItemID: String, restoring restoredIDs: [String], using session: SessionStore
+  ) async throws {
+    busyItemID = newItemID
+    defer { busyItemID = nil }
+    do {
       #if DEBUG
-        if DebugFixtures.isOn { return overlaps }
+        if !DebugFixtures.isOn {
+          try await sendUndo(newItemID: newItemID, restoring: restoredIDs, using: session)
+        }
+      #else
+        try await sendUndo(newItemID: newItemID, restoring: restoredIDs, using: session)
       #endif
-      mine = try? await session.send(
-        APIRequest(method: .get, path: "/v1/activities/\(activityID)/timetable/mine"))
+    } catch {
+      await refresh(using: session)
+      throw error
     }
-    return overlaps
+    apply(false, itemID: newItemID, restoringIDs: restoredIDs)
+    await refresh(using: session)
+  }
+
+  /// 시간표 · 내 일정을 다시 받는다(담은 수와 내 일정이 바뀌므로)
+  private func refresh(using session: SessionStore) async {
+    guard timetable?.participant == true, session.userID != nil else { return }
+    #if DEBUG
+      if DebugFixtures.isOn { return }
+    #endif
+    await load(using: session)
   }
 
   private func send(_ picked: Bool, itemID: String, using session: SessionStore) async throws
-    -> Bool
+    -> (overlaps: Bool, replacedIDs: [String])
   {
     let path = "/v1/timetable-picks/\(itemID)"
     if picked {
       let result: TimetablePickResult = try await session.send(
         APIRequest(method: .put, path: path))
-      return !result.overlapItemIds.isEmpty
+      return (!result.overlapItemIds.isEmpty, result.replacedItemIds)
     }
     try await session.send(APIRequest(method: .delete, path: path))
-    return false
+    return (false, [])
   }
 
-  private func apply(_ picked: Bool, itemID: String) {
+  /// `DELETE /v1/timetable-picks/{새 항목}?restore={id},{id}`
+  private func sendUndo(
+    newItemID: String, restoring restoredIDs: [String], using session: SessionStore
+  ) async throws {
+    try await session.send(
+      APIRequest(
+        method: .delete, path: "/v1/timetable-picks/\(newItemID)",
+        query: [URLQueryItem(name: "restore", value: restoredIDs.joined(separator: ","))]))
+  }
+
+  func item(id: String) -> TimetableItem? {
+    timetable?.sections.lazy.flatMap(\.items).first { $0.id == id }
+  }
+
+  /// `itemID`를 담으면 서버가 대신 뺄 항목(가짜 응답용): 같은 전체 시간에서 내가 담은 골라 담기 항목 가운데 시간이 (일부라도) 겹치는 것.
+  /// 겹침은 [시작, 끝)이라 끝과 시작이 같으면 겹치지 않는다
+  private func replacedByPicking(_ itemID: String) -> [TimetableItem] {
+    guard let section = timetable?.sections.first(where: { $0.items.contains { $0.id == itemID } }),
+      let target = section.items.first(where: { $0.id == itemID })
+    else { return [] }
+    return section.items.filter {
+      $0.id != itemID && $0.kind == "ITEM" && $0.pickable && $0.picked
+        && $0.start.minutes < target.end.minutes && target.start.minutes < $0.end.minutes
+    }
+  }
+
+  /// 화면의 표시를 서버의 답에 맞춘다. 담으면 `replacedIDs`는 끄고, 되돌리면 `restoringIDs`를 켠다
+  private func apply(
+    _ picked: Bool, itemID: String, replacedIDs: [String] = [], restoringIDs: [String] = []
+  ) {
     guard var table = timetable else { return }
     for sectionIndex in table.sections.indices {
-      for itemIndex in table.sections[sectionIndex].items.indices
-      where table.sections[sectionIndex].items[itemIndex].id == itemID {
-        table.sections[sectionIndex].items[itemIndex].picked = picked
+      for itemIndex in table.sections[sectionIndex].items.indices {
+        let id = table.sections[sectionIndex].items[itemIndex].id
+        if id == itemID {
+          table.sections[sectionIndex].items[itemIndex].picked = picked
+        } else if replacedIDs.contains(id) {
+          table.sections[sectionIndex].items[itemIndex].picked = false
+        } else if restoringIDs.contains(id) {
+          table.sections[sectionIndex].items[itemIndex].picked = true
+        }
       }
     }
     timetable = table
