@@ -80,7 +80,7 @@ nonisolated enum QueueSignal: String, Sendable {
   case bookmark = "BOOKMARK"
   /// 관심 없어요: 그 시리즈를 다시 보여 주지 않는다(시리즈 숨기기와 같은 결과, 대표 활동 id로 보낸다)
   case dismiss = "DISMISS"
-  /// ⋯ "{분야} 분야 덜 보기"(`tagId`와 함께)
+  /// ⋯ "{분야} 분야 덜 보기"(`tagId`와 함께). 그 카드는 목록에서 빠진다(계약 02)
   case lessField = "LESS_FIELD"
   /// ⋯ "이 시리즈 숨기기": 시리즈 전체가 빠진다(대표 활동 id로 보낸다)
   case hideProgram = "HIDE_PROGRAM"
@@ -100,7 +100,7 @@ nonisolated enum QueueSignal: String, Sendable {
   /// 후보가 더 있으면 카드가 다음 대표로 남으니 서버 묶음을 다시 받아 바꾼다(`MatchQueueModel.react`)
   func removesCard(of item: QueueItem) -> Bool {
     switch self {
-    case .dismiss, .hideProgram: true
+    case .dismiss, .hideProgram, .lessField: true
     case .ineligible: item.activityCount <= 1
     default: false
     }

@@ -260,7 +260,11 @@ final class MatchQueueModel {
   ) -> String? {
     if signal.countsAsSeen { mark(item.id) { $0.seen = true } }
     if signal != .bookmark, signal.countsAsSeen { otherReactions.insert(item.id) }
-    if signal == .bookmark { mark(item.id) { $0.bookmarked = true } }
+    if signal == .bookmark {
+      mark(item.id) { $0.bookmarked = true }
+      // 찜은 카드를 넘기지 않는다. 나중에 이 카드를 떠날 때 `SKIP_EARLY` · `COMPLETE`가 찜 뒤에 더 나가지 않게 한다
+      reactedOnLeave.insert(item.id)
+    }
     // 관심 없어요는 찜을 지운다(서버도 같다)
     if signal == .dismiss { mark(item.id) { $0.bookmarked = false } }
     var target: String?

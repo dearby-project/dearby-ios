@@ -358,13 +358,13 @@ struct MatchQueueView: View {
     }
   }
 
-  /// 찜: 북마크를 채우고 다음 카드로. 이미 찜한 카드에서 단추를 누르면 취소하고 넘기지 않는다(화면 읽기 동작 `찜`은 찜하기만)
+  /// 찜: 북마크를 채우고 그 카드에 머문다(계약 02 "단추를 눌렀을 때 카드가 넘어가는지"). 이미 찜한 카드에서 단추를 누르면 취소한다(화면 읽기 동작 `찜`은 찜하기만)
   private func bookmark(_ item: QueueItem, unbookmarks: Bool) {
     guard item.id == model.current?.id else { return }
     if item.bookmarked {
       if unbookmarks { model.unbookmark(item, using: session) }
     } else {
-      react(.bookmark, to: item)
+      model.react(.bookmark, to: item, using: session)
     }
   }
 
