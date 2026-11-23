@@ -26,7 +26,7 @@ struct QueueIntroView: View {
       .frame(width: 220, height: 300)
       .accessibilityHidden(true)
       VStack(spacing: 6) {
-        Text("오늘 활동 \(items.count)개를 골랐어요")
+        Text("오늘 시리즈 \(items.count)개를 골랐어요")
           .dearbyText(.section)
           .foregroundStyle(Color(.textPrimary))
         Text(isPersonalized ? "프로필과 활동 기록을 바탕으로" : "마감이 가까운 순으로")
