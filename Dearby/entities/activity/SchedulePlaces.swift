@@ -54,9 +54,15 @@ nonisolated enum SchedulePlaces {
     name(place) == nil ? nil : place
   }
 
-  /// 같은 장소 묶음의 열쇠: 이름 + 주소(공백을 다듬어)
+  /// 같은 장소 묶음의 열쇠: 이름 + 주소(공백을 다듬어). 이름 · 주소가 없고 짧은 꼴만 있는 장소는 짧은 꼴이 다르면 다른 장소다
+  /// (일정 줄에도 그 짧은 꼴이 장소 이름으로 보이므로 "서울"과 "부산"을 한 묶음으로 합치지 않는다. 웹 · Android와 같다)
   static func key(_ place: ActivityPlace) -> String {
-    "\(ActivityLabels.nonEmpty(place.name) ?? "")\n\(ActivityLabels.nonEmpty(place.address) ?? "")"
+    let name = ActivityLabels.nonEmpty(place.name) ?? ""
+    let address = ActivityLabels.nonEmpty(place.address) ?? ""
+    if name.isEmpty, address.isEmpty {
+      return "\n\n\(ActivityLabels.nonEmpty(place.short) ?? "")"
+    }
+    return "\(name)\n\(address)"
   }
 
   // MARK: 물려받기
