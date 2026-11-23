@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 홈 탭의 루트(시안 14 "홈의 내 활동", 계약 02 "홈의 오늘과 내 활동"): 큰 제목 `홈` 아래 오늘(빠른 단추 `오늘 시간표` · 오늘 카드) · `내 활동 ›`(참여 이력으로) ·
+/// 홈 탭의 루트(시안 14 "홈의 내 활동", 계약 02 "홈의 오늘과 내 활동" · "앱의 Live 카드"): 큰 제목 `홈` 아래 Live 카드(잠금 화면에 띄워 둔 활동만) · 빠른 단추 `오늘 시간표` · `내 활동 ›`(참여 이력으로) ·
 /// 지원 중(선발 중, 발표가 가까운 순) · 참가 중 카드(활동마다 그림자 카드), 이어서 "지원할 수 있는 활동"(계약의 "지금 모집 중": 마감이 가까운 순 다섯 줄과 모두 보기) 묶음이다.
 /// 맞춤 대기열 카드는 로그아웃 상태(로그인 안내)이거나 오늘 · 지원 중 · 참가 중이 모두 비었을 때만 보인다.
 /// 모집 예정인 활동은 발견 탭의 "곧 모집해요"에 있다. 지원할 수 있는 활동은 웹 홈처럼 마감 날짜 소제목(서울 날짜)으로 묶고 줄에는 마감 시각을 쓴다(`모집 17:00 마감`). 아래로 당겨 둘을 다시 받는다.
@@ -24,6 +24,9 @@ struct HomeView: View {
   /// 오늘 걸친 내 시간표 칸(없으면 오늘 카드와 "오늘 시간표" 단추가 없다). 앱에 하나이고 잠금 화면의 진행 중 표시와 함께 쓴다
   @Environment(TodayTimetableStore.self) private var today
   @State private var showsMyTimetable = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /// 지금 잠금 화면에 띄워 둔 활동(카드로 올라가는 활동). 켜고 끄는 대로 바뀐다
+  private let live = TodayLiveActivityController.shared
   @State private var toast: ToastMessage?
   @Namespace private var zoomSource
 
@@ -115,6 +118,8 @@ struct HomeView: View {
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
     .refreshable { await refreshAll() }
+    // 켜면 카드가 맨 위로 올라오고 끄면 내 활동 줄로 돌아가는 사이는 기본 전환이고, 동작 줄이기면 바로 바뀐다
+    .animation(reduceMotion ? nil : .default, value: liveCards.map(\.id))
   }
 
   // MARK: 묶음
@@ -168,13 +173,32 @@ struct HomeView: View {
 
   // MARK: 내 활동(시안 14)
 
-  /// 참가 중 카드 목록(오늘 카드에 나오는 활동은 뺀다). 지원 중 · 참가 중은 다섯 장까지 보인다
+  /// 홈 맨 위 Live 카드(계약 02 "앱의 Live 카드"): 지금 잠금 화면에 떠 있는 활동만. 둘까지 보이고 나머지는 `오늘 일정 더 보기`
+  private var liveCards: [TodayLiveCards.Card] {
+    guard session.userID != nil else { return [] }
+    let all = TodayLiveCards.cards(
+      todayCards: today.cards, shownIDs: live.isEnabled ? live.shownIDs : [])
+    return Array(all.prefix(Self.liveCardLimit))
+  }
+  private var hasMoreLive: Bool {
+    session.userID != nil
+      && TodayLiveCards.cards(
+        todayCards: today.cards, shownIDs: live.isEnabled ? live.shownIDs : []
+      ).count
+        > Self.liveCardLimit
+  }
+  private static let liveCardLimit = 2
+
+  /// 참가 중 카드 목록(Live 카드로 올라간 활동은 뺀다). 지원 중 · 참가 중은 다섯 장까지 보인다
   private var applying: [MyActivity] { Array(MyActivityCardLabels.applying(mine.items).prefix(5)) }
-  private var participating: [MyActivity] {
-    Array(
-      MyActivityCardLabels.participating(
-        mine.items, todayIDs: Set(today.cards.map(\.block.activityId))
-      ).prefix(5))
+  private func participatingRows(excluding liveIDs: Set<String>) -> [MyActivity] {
+    Array(MyActivityCardLabels.participating(mine.items, todayIDs: liveIDs).prefix(5))
+  }
+
+  /// 활동의 오늘 카드(오늘 일정이 있는 활동의 줄에 오늘 시각 줄과 `LIVE` 토글을 붙인다). 끝나지 않은 것을 먼저 고른다
+  private func todayCard(for activityID: String) -> TodayTimetableCard? {
+    let cards = today.cards.filter { $0.block.activityId == activityID && !$0.block.cancelled }
+    return cards.first { $0.state != "ENDED" } ?? cards.first
   }
 
   /// 로그아웃: 빈 표시(로그인 안내는 맞춤 대기열 카드가 맡는다)
@@ -189,14 +213,17 @@ struct HomeView: View {
   private var signedInSections: some View {
     let title = "내 활동"
     let applying = applying
-    let participating = participating
-    let hasCards = !today.cards.isEmpty || !applying.isEmpty || !participating.isEmpty
-    // 오늘 카드가 하나도 없을 때(받는 중 포함)는 빠른 단추도 오늘 카드도 없다
+    let liveCards = liveCards
+    let participating = participatingRows(excluding: Set(liveCards.map(\.id)))
+    let hasCards = !liveCards.isEmpty || !applying.isEmpty || !participating.isEmpty
+    // 맨 위: Live 카드(켜진 활동만, 없으면 자리 없음) → 빠른 단추(오늘 일정이 있는 날만)
+    if !liveCards.isEmpty {
+      TodayLiveCardsSection(
+        cards: liveCards, hasMore: hasMoreLive, openMyTimetable: { showsMyTimetable = true })
+    }
     if !today.cards.isEmpty {
-      TodayTimetableSection(
-        cards: today.cards,
-        activity: { id in mine.items.first { $0.activityId == id } },
-        openMyTimetable: { showsMyTimetable = true })
+      TodayQuickButton(
+        isLive: today.cards.contains(where: \.isLive), openMyTimetable: { showsMyTimetable = true })
     }
     // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 오늘 · 지원 중 · 참가 중이 모두 비었을 때만 함께 보인다
     if mine.status == .loaded && today.isLoaded(for: session.userID) && !hasCards {
@@ -225,7 +252,8 @@ struct HomeView: View {
           HomeSectionHeader(title: "참가 중")
           ForEach(participating) { item in
             MyActivityLinkRow(
-              item: item, tasks: tasks.tasks[item.activityId], answers: answers,
+              item: item, tasks: tasks.tasks[item.activityId],
+              today: todayCard(for: item.activityId), answers: answers,
               onAnswered: { mine.replace($0) }, onFailure: { toast = $0 }
             )
             .listRowInsets(.dearbyRow)
@@ -253,7 +281,9 @@ struct HomeView: View {
   /// 참가 중 카드(다섯 장까지)의 과제 줄을 받는다. 실패해도 카드는 다음 일정 줄로 그려진다
   private func loadTasks() async {
     guard session.userID != nil else { return tasks.reset() }
-    await tasks.load(activityIDs: participating.map(\.activityId), using: session)
+    // Live 카드를 끄면 줄로 돌아오니 카드로 올라간 활동의 과제도 함께 받는다
+    await tasks.load(
+      activityIDs: participatingRows(excluding: []).map(\.activityId), using: session)
   }
 
   private func row(_ activity: ActivitySummary) -> some View {

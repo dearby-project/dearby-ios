@@ -11,7 +11,7 @@ nonisolated enum MyActivityCardLabels {
       .sorted { nextDate($0) < nextDate($1) }
   }
 
-  /// 참가 중: 확정된 활동(참여 중 · 대기 중) 가운데 오늘 카드에 나오지 않은 것을 다음 일정이 가까운 순으로
+  /// 참가 중: 확정된 활동(참여 중 · 대기 중) 가운데 홈 맨 위 Live 카드로 올라가지 않은 것을(`todayIDs`는 Live 카드의 활동) 다음 일정이 가까운 순으로
   static func participating(_ items: [MyActivity], todayIDs: Set<String>) -> [MyActivity] {
     items.filter {
       ($0.status == .participating || $0.status == .waiting) && !todayIDs.contains($0.activityId)

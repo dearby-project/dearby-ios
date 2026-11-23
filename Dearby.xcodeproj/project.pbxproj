@@ -55,6 +55,7 @@
 				"shared/assets/fonts/pretendard/Pretendard-Regular.otf",
 				"shared/assets/fonts/pretendard/Pretendard-SemiBold.otf",
 				"shared/live-activity/TodayActivityAttributes.swift",
+				"shared/live-activity/TodayLockScreenView.swift",
 			);
 			target = D1A000000000000000000410 /* DearbyWidgets */;
 		};
