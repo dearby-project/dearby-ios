@@ -11,7 +11,7 @@ struct ActivityTimetableDestination: Hashable {
 
 /// 활동 시간표(서버 timetable.md, 계약 02 "활동의 시간표", 시안 Grid · Mine):
 /// * `전체`(고르는 화면): 호스트의 기본 보기(`view`)로 격자 또는 목록. 격자는 일간 타임라인이고 트랙 머리와 시간 열이 고정된다.
-///   칸을 누르면 항목 시트에서 담기 · 빼기(담은 항목이 다른 항목과 겹치면 `겹쳐요`)
+///   칸을 누르면 항목 시트에서 담기 · 빼기(같은 시간대에서는 하나만 담아 겹치던 담은 항목은 저절로 빠지고 `되돌리기`, 공통 · 내 트랙 항목과 겹치면 `겹쳐요`)
 /// * `내 일정`(확정된 참가자만): 타임라인(`TimetableMineList`). 공통 · 내 구분 · 담은 항목과 고를 것이 남은 시간대(`아직 고르지 않았어요 · 고르기`, 제목 없이). 고르기를 누르면 전체의 그 시간으로
 /// * 여러 날 · 여러 일정이면 위의 칩으로 그날을 고른다
 /// * 반복 일정의 앞으로의 회차 예외(바뀐 일정 · 취소)나 쉬는 날이 있으면 위에 `바뀐 일정 · 쉬는 날 보기` 줄이 있고 누르면 그 목록 시트
@@ -259,12 +259,41 @@ struct ActivityTimetableView: View {
 
   private func pick(_ picked: Bool, item: TimetableItem) async {
     do {
-      let overlaps = try await store.setPicked(picked, itemID: item.id, using: session)
-      toast = ToastMessage(
-        picked ? (overlaps ? "담았어요. 내 다른 일정과 시간이 겹쳐요" : "내 일정에 담았어요") : "내 일정에서 뺐어요")
+      let outcome = try await store.setPicked(picked, itemID: item.id, using: session)
+      if !picked {
+        toast = ToastMessage("내 일정에서 뺐어요")
+      } else if outcome.replacedIDs.isEmpty {
+        toast = ToastMessage(outcome.overlaps ? "담았어요. 내 다른 일정과 시간이 겹쳐요" : "내 일정에 담았어요")
+      } else {
+        // 같은 시간대의 항목을 대신 뺐다: 되돌리기가 보이도록 항목 시트를 닫는다
+        opened = nil
+        let replacedIDs = outcome.replacedIDs
+        toast = ToastMessage(
+          Self.replacedText(titles: outcome.replacedTitles, overlaps: outcome.overlaps),
+          action: .init(label: "되돌리기") {
+            Task { await undoReplace(newItemID: item.id, restoring: replacedIDs) }
+          })
+      }
     } catch {
       toast = .failure(ActivityTimetableStore.pickFailureMessage(for: error))
     }
+  }
+
+  /// `되돌리기`: 새로 담은 항목을 빼고 대신 빠졌던 항목을 다시 담는다(서버가 한 번에 한다)
+  private func undoReplace(newItemID: String, restoring replacedIDs: [String]) async {
+    do {
+      try await store.undoReplace(newItemID: newItemID, restoring: replacedIDs, using: session)
+      toast = ToastMessage("되돌렸어요")
+    } catch {
+      toast = .failure("되돌리지 못했어요. 다시 시도해 주세요")
+    }
+  }
+
+  /// `○○ 대신 담았어요`(여럿이면 `○○ 외 n개 대신 담았어요`). 공통 · 내 트랙 항목과도 겹치면 뒤에 `내 다른 일정과도 시간이 겹쳐요`
+  static func replacedText(titles: [String], overlaps: Bool) -> String {
+    let first = titles.first.map { $0.count > 20 ? "\($0.prefix(20))…" : $0 } ?? "다른 항목"
+    let head = titles.count > 1 ? "\(first) 외 \(titles.count - 1)개" : first
+    return "\(head) 대신 담았어요" + (overlaps ? ". 내 다른 일정과도 시간이 겹쳐요" : "")
   }
 
   // MARK: 쪽(일정 · 날)
