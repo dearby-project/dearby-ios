@@ -30,13 +30,13 @@ final class RegionStore {
 
   func region(code: String) -> Region? { provinces.first { $0.code == code } }
 
-  /// 활동이 하나도 없는 시 · 도는 뺀다. 같은 수면 서버 순서를 지킨다(안정 정렬)
+  /// 목록에 나올 줄이 하나도 없는 시 · 도는 뺀다. 같은 수면 서버 순서를 지킨다(안정 정렬)
   private static func sorted(_ items: [Region]) -> [Region] {
     items.enumerated()
-      .filter { $0.element.activityCount > 0 }
+      .filter { $0.element.programCount > 0 }
       .sorted {
-        $0.element.activityCount != $1.element.activityCount
-          ? $0.element.activityCount > $1.element.activityCount : $0.offset < $1.offset
+        $0.element.programCount != $1.element.programCount
+          ? $0.element.programCount > $1.element.programCount : $0.offset < $1.offset
       }
       .map(\.element)
   }

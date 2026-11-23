@@ -189,7 +189,7 @@ struct RegionFilterView: View {
     ]
     items += regions.provinces.map {
       .init(
-        value: .province($0.code), title: $0.code, spoken: "\($0.code), 활동 \($0.activityCount)개")
+        value: .province($0.code), title: $0.code, spoken: "\($0.code), 활동 \($0.programCount)개")
     }
     return items
   }
@@ -197,7 +197,7 @@ struct RegionFilterView: View {
   private func cityItems(_ region: Region) -> [RegionChipRow<String>.Item] {
     [.init(value: Self.allCities, title: "전체", spoken: "\(region.code) 전체")]
       + region.cities.map {
-        .init(value: $0.code, title: $0.name, spoken: "\($0.name), 활동 \($0.activityCount)개")
+        .init(value: $0.code, title: $0.name, spoken: "\($0.name), 활동 \($0.programCount)개")
       }
   }
 

@@ -11,8 +11,11 @@ struct DiscoverView: View {
   @Environment(\.openLogin) private var openLogin
 
   @State private var upcoming = DiscoverFeedStore(recruitmentStatus: .upcoming)
-  /// 분야를 고른 동안의 목록(모집 중 → 모집 예정)
+  /// 분야를 고른 동안의 목록(모집 중 → 모집 예정 → 지난 시리즈)
   @State private var inField = DiscoverFeedStore()
+  /// "전체" 칩을 고른 동안의 목록: 분야 없이 모든 공개 시리즈를 같은 순서로
+  @State private var inAll = DiscoverFeedStore()
+  @State private var allSelected = false
   @State private var browse = DiscoverBrowseStore()
   @State private var regions = RegionStore()
   /// 지역으로 찾기 칩을 눌러 연 목록 화면의 첫 조건
@@ -35,7 +38,9 @@ struct DiscoverView: View {
   private var isSearching: Bool {
     !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
-  private var feed: DiscoverFeedStore { field == nil ? upcoming : inField }
+  private var feed: DiscoverFeedStore {
+    field != nil ? inField : allSelected ? inAll : upcoming
+  }
 
   var body: some View {
     NavigationStack {
@@ -103,6 +108,9 @@ struct DiscoverView: View {
       Section {
         ScrollView(.horizontal) {
           HStack(spacing: 8) {
+            Button("전체") { selectAll(!allSelected) }
+              .buttonStyle(.dearby(allSelected ? .primary : .mint, size: .small))
+              .accessibilityAddTraits(allSelected ? .isSelected : [])
             ForEach(browse.fields) { item in
               let isSelected = item.id == field?.id
               Button(item.name) { select(isSelected ? nil : item) }
@@ -137,7 +145,7 @@ struct DiscoverView: View {
             ForEach(regions.provinces) { region in
               Button(region.code) { regionChoice = .province(region.code) }
                 .buttonStyle(.dearby(.mint, size: .small))
-                .accessibilityLabel("\(region.code), 활동 \(region.activityCount)개")
+                .accessibilityLabel("\(region.code), 활동 \(region.programCount)개")
             }
           }
           .padding(.horizontal, DearbyMetrics.screenHorizontal)
@@ -152,8 +160,8 @@ struct DiscoverView: View {
   /// "곧 모집해요" 또는 "{분야} 활동"
   @ViewBuilder
   private var lineSections: some View {
-    let title = field.map { "\($0.name) 활동" } ?? "곧 모집해요"
-    let sub = field == nil ? "시작이 가까운 순" : "모집 중, 모집 예정, 지난 시리즈 순"
+    let title = field.map { "\($0.name) 활동" } ?? (allSelected ? "전체" : "곧 모집해요")
+    let sub = field == nil && !allSelected ? "시작이 가까운 순" : "모집 중, 모집 예정, 지난 시리즈 순"
     switch feed.status {
     case .loaded where feed.lines.isEmpty:
       // 분야도 조직도 줄도 없으면 화면이 비지 않게 한 줄 빈 표시를 둔다. 그 밖에는 묶음을 그리지 않는다
@@ -306,8 +314,29 @@ struct DiscoverView: View {
 
   // MARK: 동작
 
+  /// "전체" 칩: 분야를 풀고 분야 없는 전체 목록을 연다. 다시 누르면 푼다. 조직은 분야를 고르지 않았을 때와 같다
+  private func selectAll(_ on: Bool) {
+    let hadField = field != nil
+    field = nil
+    allSelected = on
+    showsAllLines = false
+    showsAllOrganizations = false
+    Task {
+      async let organizations: Void =
+        hadField
+        ? browse.loadOrganizations(fieldID: nil, using: session) : ()
+      if on {
+        await inAll.loadIfNeeded(using: session)
+      } else {
+        await upcoming.loadIfNeeded(using: session)
+      }
+      _ = await organizations
+    }
+  }
+
   private func select(_ item: DiscoverField?) {
     field = item
+    allSelected = false
     showsAllLines = false
     showsAllOrganizations = false
     Task {
