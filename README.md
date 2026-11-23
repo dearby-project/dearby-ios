@@ -127,15 +127,15 @@ Dearby/
     classification/ 직무 · 직급 분류 나무 모델(ClassificationModels)·나무 불러오기(ClassificationTreeStore)·이름 · 별칭 검색(ClassificationSearch)·조직에서 쓸 직급(OrganizationRankStore)
     activity/       공개 활동 목록 상태(ActivityFeedStore: 홈은 모집 상태별, 프로그램 화면은 `programId`로 100개씩)·상세 상태(ActivityDetailStore)·응답 모델(ActivityModels)·행 · 머리 글과 날짜 묶기 · 남은 시간(ActivityLabels)·상세로 가는 값(ActivityDestination)·머리 값(ActivityHead)
     organization/   조직 응답 모델(OrganizationModels: 조직 · 요약 · 쪽)·조직 이름 검색(OrganizationSearch)·조직 화면으로 가는 값(OrganizationDestination)·하위 조직 상태(OrganizationChildrenStore)·썸네일(OrganizationThumbnail). 프로그램이 조직을 참조하고 조직은 프로그램을 모른다
-    program/        프로그램 응답 모델(ProgramModels)·종류 글과 아이콘(ProgramKind · 라벨 ProgramKindLabel)·썸네일(ProgramThumbnail)·커버(ProgramCover)·화면으로 가는 값(ProgramDestination)·개수 줄 · 최근 활동 · 공유 주소 글(ProgramLabels)·조직의 프로그램 목록 상태(OrganizationProgramsStore)
+    program/        프로그램 응답 모델(ProgramModels)·종류 글과 아이콘(ProgramKind · 라벨 ProgramKindLabel)·썸네일(ProgramThumbnail)·커버(ProgramCover)·화면으로 가는 값(ProgramDestination)·개수 줄 · 최근 활동(ProgramLabels)·조직의 프로그램 목록 상태(OrganizationProgramsStore)
     session/        세션(SessionStore)·토큰 없이 한 건 읽기(PublicDetailStore: 프로그램 · 조직 조회)·토큰(SessionTokens)·키체인(SessionKeychain)·제공자 증표(SignInCredential)
     profile/        내 프로필 상태(MyProfileStore)·다른 사람 프로필(PublicProfileStore)·모델(ProfileModels)·아이콘 줄과 주소 만들기(ProfileLinks)·핸들 규칙(HandleRule)·수정 본문과 입력 정리(ProfileEdit)·직업 모델(ProfileJobs)과 표시 글(ProfileJobText)·현직업 저장 본문(ProfileJobEditing)·수정 종류(ProfileEntryKind)·서비스 로고(ProfileServiceLogo)
     project/        내 프로젝트 목록 상태(ProjectsStore)·모델(ProjectModels)·폼 값과 요청 본문(ProjectEdit)·조회(ProjectLookups)·GitHub 저장소 목록(GitHubRepositoryCatalog)·기여 수 세기(ContributionCounter)·실패 문구(ProjectFailure)·글(ProjectLabels)·줄 내용(ProjectRowLabels)·관련 앱 아이콘(RelatedAppIcon)
   shared/
     api/            서버 주소(AppConfig)·API 클라이언트(APIClient)·오류(APIError, ProblemDetail)·불러오기 실패 문구(LoadFailure)
     live-activity/  앱과 위젯 확장이 함께 컴파일하는 라이브 액티비티 값과 시점 계산(TodayActivityAttributes)
-    lib/            바깥으로 여는 웹 주소 검사(WebURL, 링크 줄의 호스트 `displayHost` 포함)·유니코드 문자 수로 자르기(StringClamp)·OAuth 인가 요청(OAuthAuthorization)과 인증 브라우저로 코드 받기(WebAuthorize)·연 · 월(YearMonth)·서울 달력의 날짜와 시각(CalendarDay · ClockTime)·화면 밝기 올렸다 되돌리기(ScreenBrightness)
-    ui/             목록 묶음(DearbyGroup: 선 묶음 · 줄 · 라디오 DearbyRadio)·글자 계층과 줄 간격(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·채움 버튼 모양(DearbyButton)·배지(DearbyBadge)·목록 틀과 고정 CTA(DearbyList)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)·`#RRGGBB` 색(HexColor)·메타 줄(DearbyMetaLine)·로고 또는 첫 글자 썸네일(DearbyLogoTile)·개수 줄(DearbyCountLine)·태그 칩(DearbyTagChips)·바깥 링크 줄(DearbyLinkRow)·목록 큰 제목 · 날짜 소제목 · 실패 줄 · 이어 받기 줄(DearbyListRows)·QR 그림(DearbyQRCode)
+    lib/            바깥으로 여는 웹 주소 검사(WebURL, 링크 줄의 호스트 `displayHost` 포함)·유니코드 문자 수로 자르기(StringClamp)·OAuth 인가 요청(OAuthAuthorization)과 인증 브라우저로 코드 받기(WebAuthorize)·상세의 공유 웹 주소와 문구(DetailShareTarget)·연 · 월(YearMonth)·서울 달력의 날짜와 시각(CalendarDay · ClockTime)·화면 밝기 올렸다 되돌리기(ScreenBrightness)
+    ui/             목록 묶음(DearbyGroup: 선 묶음 · 줄 · 라디오 DearbyRadio)·글자 계층과 줄 간격(DearbyFont)·여백과 모서리(DearbyMetrics)·카드 면(DearbySurface)·채움 버튼 모양(DearbyButton)·배지(DearbyBadge)·목록 틀과 고정 CTA(DearbyList)·루트 시트 여는 환경 값(PresentAction)·줄바꿈하는 가로 배치(WrappingHStack)·토스트(DearbyToast)·이름 첫 글자 원(DearbyAvatar)·입력 시트 틀(EntrySheetFrame)·연 · 월 휠(YearMonthWheel)·`#RRGGBB` 색(HexColor)·메타 줄(DearbyMetaLine)·로고 또는 첫 글자 썸네일(DearbyLogoTile)·개수 줄(DearbyCountLine)·태그 칩(DearbyTagChips)·바깥 링크 줄(DearbyLinkRow)·목록 큰 제목 · 날짜 소제목 · 실패 줄 · 이어 받기 줄(DearbyListRows)·QR 그림(DearbyQRCode)·상세 툴바의 공유하기(DetailShareLink)
     assets/fonts/   Pretendard 글꼴과 라이선스
   Assets.xcassets   색 역할(Any·Dark)·강조 색·앱 아이콘·로그인 버튼 로고(GoogleG·DiscordSymbol)·서비스 로고(Logo…)
 ```
@@ -423,7 +423,7 @@ Dearby/
 * 지난 활동은 서버가 모집이 끝난 활동을 모두(진행 중인 기수 포함, 미래 날짜 소제목이 맨 위에 올 수 있음) 주는 묶음입니다. 가르는 규칙은 서버 결정을 기다리므로 앱이 짓지 않습니다. 행은 모집 줄 · 장소 줄 · 구분 줄 없이 `활동 종료` 줄만 두는데(시안 ⑥), 기준일이 활동 기간의 끝이고 이미 지났을 때만 그립니다(진행 중인 기수에 `종료`라고 쓰지 않으려고).
 * 100개를 넘으면(서버 최대) 마지막 행이 나타날 때 다음 쪽을 이어 받습니다. 더 있는지는 받은 쪽이 꽉 찼는지로 정합니다.
 * 상태: 불러오는 중은 자리 표시 행, 실패는 `다시 시도` 줄, 프로그램이 없으면(404 · 400) `찾을 수 없는 프로그램이에요` 빈 상태 하나입니다. 활동이 하나도 없는 프로그램은 머리만 보입니다(안내할 동작이 없다).
-* 오른쪽 위 `ShareLink`는 웹 주소 `{DEARBY_WEB_ORIGIN}/programs/{id}`를 내보냅니다. 웹에 이 라우트가 아직 없어 추천안으로 정했습니다(웹 이슈 #109가 만들면 맞춥니다).
+* 오른쪽 위 `공유하기`(`DetailShareLink`, SF Symbol `square.and.arrow.up`)는 웹 주소 `{DEARBY_WEB_ORIGIN}/programs/{id}`와 `시리즈 이름 · Dearby` 문구를 공유 시트로 내보냅니다(계약 02 "상세의 주소와 공유하기"). 이름을 알기 전에는 단추를 두지 않습니다. 활동 · 조직 · 다른 사람 프로필(`/activities/{id}` · `/organizations/{id}` · `/users/{핸들}`) 상세 툴바도 같은 단추를 씁니다. 주소는 `DetailShareTarget`이 만들고 `DeepLink`가 받는 모양과 같아 앱이 깔린 기기에서는 유니버설 링크로 같은 상세가 열립니다. Debug 빌드는 웹 주소가 localhost라 그 주소를 내보냅니다.
 * 팔로우 버튼(서버 #107)은 서버가 없어 그리지 않았고 자리는 로고 줄 오른쪽입니다.
 
 ## 조직 화면

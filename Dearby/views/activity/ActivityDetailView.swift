@@ -100,6 +100,14 @@ struct ActivityDetailView: View {
     .navigationTitle("")
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
+    .toolbar {
+      // 이름을 알기 전에는 단추를 두지 않는다(빈 유리 알약이 먼저 뜨지 않게)
+      if let head {
+        ToolbarItem(placement: .topBarTrailing) {
+          DetailShareLink(target: .activity(id: store.id), title: head.name)
+        }
+      }
+    }
     .task {
       async let others: Void = relating.load(using: session)
       async let days = ScheduleChangesStore.holidays(activityID: store.id, using: session)

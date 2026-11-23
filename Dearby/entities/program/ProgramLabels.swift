@@ -47,10 +47,4 @@ nonisolated enum ProgramLabels {
     if let kind = ProgramKind.label(for: program.kind) { parts.append(kind) }
     return parts.joined(separator: ", ")
   }
-
-  /// 공유하는 웹 주소(`DEARBY_WEB_ORIGIN`의 `/programs/{id}` · `/organizations/{id}`).
-  /// 웹에 이 두 라우트가 아직 없어 추천안으로 정했다
-  static func webURL(path: String, id: String) -> URL {
-    AppConfig.current.webOrigin.appending(path: "\(path)/\(id)")
-  }
 }

@@ -55,9 +55,10 @@ struct OrganizationDetailView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
     .toolbar {
-      ToolbarItem(placement: .topBarTrailing) {
-        ShareLink(item: ProgramLabels.webURL(path: "/organizations", id: id)) {
-          Label("공유", systemImage: "square.and.arrow.up")
+      // 이름을 알기 전에는 단추를 두지 않는다(빈 유리 알약이 먼저 뜨지 않게)
+      if let head {
+        ToolbarItem(placement: .topBarTrailing) {
+          DetailShareLink(target: .organization(id: id), title: head.name)
         }
       }
     }
