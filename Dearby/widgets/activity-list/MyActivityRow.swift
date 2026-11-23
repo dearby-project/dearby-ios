@@ -9,6 +9,9 @@ struct MyActivityRow: View {
   var isLive = false
   /// 참가 중인 활동의 과제 진행(홈): 있으면 다음 일정 줄 아래에 `과제` 줄
   var tasks: ActivityTasks?
+  /// 오늘 일정이 있는 활동(홈, 계약 02 "앱의 Live 카드"): 다음 일정 줄 대신 `오늘` 시각 줄과 오늘의 장소를 보인다. 끝난 날이면 `끝났어요` 배지.
+  /// 끝나지 않았으면 로고 아래 알약 자리(`liveSlot`)를 두고 부르는 쪽이 `LIVE` 토글을 얹는다
+  var today: TodayTimetableCard?
 
   var body: some View {
     ActivityRowFrame(
@@ -16,14 +19,16 @@ struct MyActivityRow: View {
       glyph: MyActivityLabels.glyph(item).map {
         DearbyStateGlyph(symbol: $0.kind.symbol, tint: $0.kind.tint, title: $0.title)
       },
-      isLive: isLive
+      isLive: isLive, liveSlot: hasLiveSlot
     ) {
-      if let next = MyActivityLabels.nextLine(item) {
+      if let today {
+        todayLines(today)
+      } else if let next = MyActivityLabels.nextLine(item) {
         DearbyMetaLine(systemImage: "calendar", label: next.label, value: "", lead: next.value)
       } else if let ended = MyActivityLabels.endedLine(item, today: .today()) {
         DearbyMetaLine(systemImage: "calendar", label: ended.label, value: ended.value)
       }
-      if let place = MyActivityLabels.placeLine(item) {
+      if today == nil, let place = MyActivityLabels.placeLine(item) {
         DearbyMetaLine(systemImage: "mappin", label: "장소", value: place)
       }
       if let tasks {
@@ -52,6 +57,28 @@ struct MyActivityRow: View {
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(MyActivityLabels.spoken(item))
+  }
+}
+
+extension MyActivityRow {
+  /// 끝난 날에는 알약이 없다(`LIVE`로 띄울 것이 없다)
+  var hasLiveSlot: Bool { today.map { $0.state != "ENDED" } ?? false }
+
+  /// 오늘 시각 줄 · 장소 줄(오늘 칸의 장소를 먼저, 없으면 활동의 장소) · 바뀐 일정 · 보강 · 끝났어요
+  @ViewBuilder
+  fileprivate func todayLines(_ card: TodayTimetableCard) -> some View {
+    let block = card.block
+    if let time = TimetableLabels.momentRange(block.from, block.to) {
+      DearbyMetaLine(systemImage: "clock", label: "오늘", value: time)
+    }
+    if let place = ActivityLabels.placeLine(block.place) ?? MyActivityLabels.placeLine(item) {
+      DearbyMetaLine(systemImage: "mappin", label: "장소", value: place)
+    }
+    if block.changed || block.makeup {
+      HStack(spacing: 6) { TimetableBlockBadges(block: block) }.padding(.top, 2)
+    } else if card.state == "ENDED" {
+      DearbyBadge("끝났어요", kind: .muted).padding(.top, 2)
+    }
   }
 }
 

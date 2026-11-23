@@ -42,6 +42,8 @@ struct StageQuestionPanel: View {
 struct MyActivityLinkRow: View {
   let item: MyActivity
   var tasks: ActivityTasks?
+  /// 오늘 일정이 있는 활동의 오늘 카드(홈). 있으면 줄이 오늘 시각을 보이고 로고 아래에 `LIVE` 토글이 붙는다
+  var today: TodayTimetableCard?
   let answers: StageAnswerModel
   let onAnswered: (MyActivity) -> Void
   let onFailure: (ToastMessage) -> Void
@@ -71,9 +73,10 @@ struct MyActivityLinkRow: View {
   }
 
   private var link: some View {
-    NavigationLink(value: ActivityDestination(item.activity)) {
-      MyActivityRow(item: item, tasks: tasks)
-    }
+    let row = MyActivityRow(item: item, tasks: tasks, today: today)
+    // `LIVE` 토글은 링크 밖에서 알약 자리에 얹는다(링크와 겹치지 않고 따로 눌리며, 화면 읽기에서도 따로 읽힌다)
+    return NavigationLink(value: ActivityDestination(item.activity)) { row }
+      .todayLiveToggleOverlay(activityID: item.activityId, isOn: row.hasLiveSlot)
   }
 }
 
