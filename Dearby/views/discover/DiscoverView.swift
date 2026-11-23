@@ -26,6 +26,8 @@ struct DiscoverView: View {
   #else
     @State private var query = ""
   #endif
+  /// 검색 막대가 열려 있는지. 뒤로 가기가 검색어를 비우면서 막대와 키보드도 닫는다
+  @State private var isSearchPresented = false
   @State private var field: DiscoverField?
   @State private var showsAllLines = false
   @State private var showsAllOrganizations = false
@@ -58,14 +60,28 @@ struct DiscoverView: View {
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
       .background(Color(.screenBackground))
-      .dearbyLeadingTitle("발견")
+      // 검색어가 있으면 제목은 "검색"이고 머리에 뒤로 가기가 있다(계약 02 "검색 중인 상태")
+      .dearbyLeadingTitle(isSearching ? "검색" : "발견")
+      .toolbar {
+        if isSearching {
+          ToolbarItem(placement: .topBarLeading) {
+            Button {
+              query = ""
+              isSearchPresented = false
+            } label: {
+              Label("뒤로", systemImage: "chevron.backward")
+            }
+            .accessibilityHint("검색을 닫고 발견으로 돌아가요")
+          }
+        }
+      }
       .dearbyDetailDestinations()
       .navigationDestination(item: $regionChoice) {
         RegionFilterView(initial: $0, regions: regions)
       }
       .dearbyToast($toast)
       // 검색은 탭 막대 바로 위 하단 유리 캡슐이고 스크롤하면 돋보기로 줄어든다(시안 ⑬ · ⑬-s, iOS 26 `searchToolbarBehavior(.minimize)`)
-      .searchable(text: $query, prompt: "활동, 조직 검색")
+      .searchable(text: $query, isPresented: $isSearchPresented, prompt: "활동, 조직 검색")
       .searchToolbarBehavior(.minimize)
       .refreshable { await reload() }
       // 로그인 · 로그아웃마다 다시 받아 줄의 "열리면 알림"을 맞춘다. 스택 안쪽이라 상세에서 돌아올 때도 돈다(오래됐을 때만 다시 받는다)
