@@ -127,9 +127,13 @@ nonisolated struct MyActivitySchedule: Decodable, Hashable, Identifiable, Sendab
   let dateLabel: String?
   let statusOptions: [ScheduleStatusOption]
   let record: MyStageRecord?
+  /// 반복 일정인지(서버 `repeat`가 있다). 쉬는 날은 반복 일정의 회차만 뺀다
+  let isRepeating: Bool
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
+    isRepeating =
+      container.contains(.repeating) && (try? container.decodeNil(forKey: .repeating)) == false
     id = try container.decode(String.self, forKey: .id)
     phase = try container.decode(SchedulePhase.self, forKey: .phase)
     title = try container.decode(String.self, forKey: .title)
@@ -143,6 +147,7 @@ nonisolated struct MyActivitySchedule: Decodable, Hashable, Identifiable, Sendab
 
   private enum CodingKeys: String, CodingKey {
     case id, phase, title, from, to, dateLabel, statusOptions, record
+    case repeating = "repeat"
   }
 }
 

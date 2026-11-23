@@ -21,6 +21,8 @@ struct HomeView: View {
   @State private var answers = StageAnswerModel()
   /// 참가 중 카드의 과제 줄("3주차 과제 4개 중 1개를 냈어요")
   @State private var tasks = MyActivityTasksStore()
+  /// 오늘의 변경: 오늘 걸친 쉬는 날 · 오늘 취소된 회차(계약 02 "Live 카드")
+  @State private var todayChanges = TodayChangesStore()
   /// 오늘 걸친 내 시간표 칸(없으면 오늘 카드와 "오늘 시간표" 단추가 없다). 앱에 하나이고 잠금 화면의 진행 중 표시와 함께 쓴다
   @Environment(TodayTimetableStore.self) private var today
   @State private var showsMyTimetable = false
@@ -55,6 +57,7 @@ struct HomeView: View {
           await mine.load(using: session)
           await todayCards
           await loadTasks()
+          await loadTodayChanges()
         }
         // 종 배지: 홈이 보일 때, 앱이 앞으로 올 때, 앱이 앞에 있는 동안 알림이 올 때 다시 센다
         .task(id: session.userID) { await notifications.refreshUnreadCount(using: session) }
@@ -223,6 +226,8 @@ struct HomeView: View {
       TodayQuickButton(
         isLive: today.cards.contains(where: \.isLive), openMyTimetable: { showsMyTimetable = true })
     }
+    // Live 카드 아래, 내 활동 줄 위: 오늘의 변경(둘 다 없으면 자리 없음, Live 카드가 없어도 보인다)
+    TodayChangesSection(holidays: todayChanges.holidays, cancelled: todayChanges.cancelled)
     // 맞춤 대기열의 제자리는 발견 맨 위다. 홈에는 오늘 · 지원 중 · 참가 중이 모두 비었을 때만 함께 보인다
     if mine.status == .loaded && today.isLoaded(for: session.userID) && !hasCards {
       queueEntry
@@ -275,6 +280,10 @@ struct HomeView: View {
   }
 
   /// 참가 중 카드(다섯 장까지)의 과제 줄을 받는다. 실패해도 카드는 다음 일정 줄로 그려진다
+  private func loadTodayChanges() async {
+    await todayChanges.load(activities: mine.items, using: session)
+  }
+
   private func loadTasks() async {
     guard session.userID != nil else { return tasks.reset() }
     await tasks.load(activityIDs: participatingRows.map(\.activityId), using: session)
@@ -304,6 +313,7 @@ struct HomeView: View {
     async let third: Void = today.load(using: session)
     let (openSucceeded, mineSucceeded, _) = await (first, second, third)
     await loadTasks()
+    await loadTodayChanges()
     if (!openSucceeded && hadOpen) || (!mineSucceeded && hadMine) {
       toast = .failure("새로 고치지 못했어요. 잠시 뒤 다시 시도해 주세요")
     }
