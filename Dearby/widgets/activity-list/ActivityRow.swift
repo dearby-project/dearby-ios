@@ -9,12 +9,14 @@ struct ActivityRowFrame<Lines: View>: View {
   var glyph: DearbyStateGlyph?
   /// 오늘 진행 중이면 글리프 아래에 `LIVE` 알약(시안 `livep`)
   var isLive = false
+  /// 썸네일 바로 아래에 비워 둘 자리의 높이(`ActivityRowShell.thumbnailSlot`)
+  var thumbnailSlot: CGFloat?
   @ViewBuilder let lines: Lines
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     ActivityRowShell(
-      kind: program.kind, name: name, glyph: glyph, isLive: isLive,
+      kind: program.kind, name: name, glyph: glyph, isLive: isLive, thumbnailSlot: thumbnailSlot,
       thumbnail: { ProgramThumbnail(program: program, size: 64) },
       host: {
         HStack(spacing: 6) {
@@ -37,6 +39,9 @@ struct ActivityRowShell<Thumbnail: View, Host: View, Lines: View>: View {
   let name: String
   var glyph: DearbyStateGlyph?
   var isLive = false
+  /// 썸네일 바로 아래에 이 높이(썸네일 폭)의 빈자리를 두고 그 테두리를 `RowThumbnailSlotKey`로 올린다. 행을 감싼 링크 밖에서
+  /// 따로 눌리는 단추(오늘 카드의 Live 아이콘)를 부르는 쪽이 그 자리에 얹는다. nil이면 자리를 두지 않는다
+  var thumbnailSlot: CGFloat?
   @ViewBuilder let thumbnail: Thumbnail
   @ViewBuilder let host: Host
   @ViewBuilder let lines: Lines
@@ -48,7 +53,11 @@ struct ActivityRowShell<Thumbnail: View, Host: View, Lines: View>: View {
       // 접근성 글자 크기(AX1~): 64 폭 왼쪽 열에는 종류 · 상태 · LIVE가 들어가지 않아 `…`로 잘린다. 썸네일만 왼쪽에 두고
       // 세 가지를 글 열 맨 위 메타 줄로 올린다(각각 한 줄씩, 말줄임 없이). 썸네일은 위에 맞춘다
       HStack(alignment: .top, spacing: 12) {
-        thumbnail.frame(width: 64)
+        VStack(spacing: 0) {
+          thumbnail
+          slot
+        }
+        .frame(width: 64)
         VStack(alignment: .leading, spacing: 3) {
           VStack(alignment: .leading, spacing: 4) {
             ProgramKindLabel(kind: kind)
@@ -66,8 +75,11 @@ struct ActivityRowShell<Thumbnail: View, Host: View, Lines: View>: View {
       HStack(alignment: .dearbyRowThumbnail, spacing: 12) {
         VStack(spacing: 6) {
           ProgramKindLabel(kind: kind)
-          thumbnail
-            .alignmentGuide(.dearbyRowThumbnail) { $0[VerticalAlignment.center] }
+          VStack(spacing: 0) {
+            thumbnail
+              .alignmentGuide(.dearbyRowThumbnail) { $0[VerticalAlignment.center] }
+            slot
+          }
           if let glyph { glyph }
           if isLive { DearbyLivePill().padding(.top, 2) }
         }
@@ -76,6 +88,17 @@ struct ActivityRowShell<Thumbnail: View, Host: View, Lines: View>: View {
           .frame(maxWidth: .infinity, alignment: .leading)
       }
       .dearbyCompactRow()
+    }
+  }
+
+  /// 썸네일 아래 빈자리(`thumbnailSlot`). 썸네일과 겹치지 않게 바로 아래에 붙인다
+  @ViewBuilder
+  private var slot: some View {
+    if let thumbnailSlot {
+      Color.clear
+        .frame(width: 64, height: thumbnailSlot)
+        .anchorPreference(key: RowThumbnailSlotKey.self, value: .bounds) { $0 }
+        .accessibilityHidden(true)
     }
   }
 
@@ -117,6 +140,15 @@ private struct RowHostLogo: View {
   private var initial: String {
     program.organization?.initial ?? program.host?.initial
       ?? String((program.hostName ?? program.name).prefix(1))
+  }
+}
+
+/// 행의 썸네일 아래 빈자리(`ActivityRowShell.thumbnailSlot`)의 테두리. 부르는 쪽이 `overlayPreferenceValue`로 받아 단추를 얹는다
+struct RowThumbnailSlotKey: PreferenceKey {
+  static var defaultValue: Anchor<CGRect>? { nil }
+
+  static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+    value = value ?? nextValue()
   }
 }
 
