@@ -8,6 +8,8 @@ nonisolated struct DiscoverLine: Decodable, Hashable, Identifiable, Sendable {
   let activity: ActivitySummary
   /// 내가 그 대표 회차에 "열리면 알림"을 걸었는지. 토큰 없이 불렀으면 nil
   var recruitmentAlert: Bool?
+  /// 기준점에서 가장 가까운 위치까지의 거리(km, 소수 첫째 자리). 반경으로 걸렀을 때만 온다
+  var distanceKm: Double?
 
   var id: String { activity.id }
 
@@ -15,10 +17,11 @@ nonisolated struct DiscoverLine: Decodable, Hashable, Identifiable, Sendable {
     activity = try ActivitySummary(from: decoder)
     let container = try decoder.container(keyedBy: CodingKeys.self)
     recruitmentAlert = try container.decodeIfPresent(Bool.self, forKey: .recruitmentAlert)
+    distanceKm = try container.decodeIfPresent(Double.self, forKey: .distanceKm)
   }
 
   private enum CodingKeys: String, CodingKey {
-    case recruitmentAlert
+    case recruitmentAlert, distanceKm
   }
 }
 

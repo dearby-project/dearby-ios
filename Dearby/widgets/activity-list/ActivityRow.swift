@@ -171,6 +171,8 @@ struct ActivityRow: View {
 
   let activity: ActivitySummary
   var style = Style.recruiting
+  /// 기준점에서의 거리(`1.2km`). 지역으로 찾기와 조직의 주변 활동 목록만 준다
+  var distance: String?
 
   var body: some View {
     // 남은 시간은 지금에 따라 바뀌므로 화면에 떠 있는 동안 1분마다 다시 계산한다
@@ -187,7 +189,11 @@ struct ActivityRow: View {
         }
         if ActivityLabels.showsPlace(with: line) {
           if let place = ActivityLabels.rowPlace(activity) {
-            DearbyMetaLine(systemImage: "mappin", label: "장소", value: place)
+            DearbyMetaLine(
+              systemImage: "mappin", label: "장소",
+              value: distance.map { "\(place) · \($0)" } ?? place)
+          } else if let distance {
+            DearbyMetaLine(systemImage: "mappin", label: "거리", value: distance)
           }
           ForEach(ActivityLabels.rowTrackLines(activity)) { line in
             DearbyMetaLine(systemImage: line.symbol, label: line.name, value: line.values)
@@ -195,7 +201,9 @@ struct ActivityRow: View {
         }
       }
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(ActivityLabels.rowSpoken(activity, line: line))
+      .accessibilityLabel(
+        ActivityLabels.rowSpoken(activity, line: line) + (distance.map { ", 거리 \($0)" } ?? "")
+      )
     }
   }
 

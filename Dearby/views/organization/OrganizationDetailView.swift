@@ -10,6 +10,8 @@ struct OrganizationDetailView: View {
   @State private var programs: OrganizationProgramsStore
   @State private var children: OrganizationChildrenStore
   @State private var follow: FollowStore
+  /// 조직 위치 기준 반경 10km의 주변 활동(처음 5개)
+  @State private var nearby: DiscoverFeedStore
   @State private var toast: ToastMessage?
   @State private var ancestor: PushedOrganization?
   /// 이 조직(과 하위 조직)에 등록된 프로그램. 받기 전이거나 못 받았으면 nil
@@ -26,6 +28,9 @@ struct OrganizationDetailView: View {
     _programs = State(initialValue: OrganizationProgramsStore(organizationID: destination.id))
     _children = State(initialValue: OrganizationChildrenStore(id: destination.id))
     _follow = State(initialValue: FollowStore(target: .organization(destination.id)))
+    _nearby = State(
+      initialValue: .nearOrganization(
+        id: destination.id, radius: RegionLabels.defaultRadius, pageSize: 5))
   }
 
   private var head: OrganizationSummary? { detail.value?.summary ?? summary }
@@ -92,6 +97,8 @@ struct OrganizationDetailView: View {
           default:
             EmptyView()
           }
+          NearbyActivitiesSection(
+            organizationID: id, organizationName: head?.name ?? "조직", feed: nearby)
           programSections(today: today)
           registeredSections(today: today)
           childSections
@@ -205,13 +212,19 @@ struct OrganizationDetailView: View {
     async let list: Void = loadProgramsIfNeeded()
     async let sub: Void = loadChildrenIfNeeded()
     async let members: Void = loadRegisteredIfNeeded()
-    _ = await (head, list, sub, members)
+    async let near: Void = loadNearbyIfNeeded()
+    _ = await (head, list, sub, members, near)
   }
 
   private func loadRegisteredIfNeeded() async {
     if registered == nil {
       registered = await RegisteredPrograms.load(organizationID: id, using: session)
     }
+  }
+
+  /// 주변 활동: 한 번만 받는다. 조직 위치를 모르거나 못 받으면 묶음이 그려지지 않는다
+  private func loadNearbyIfNeeded() async {
+    if nearby.status == .idle { await nearby.refresh(using: session) }
   }
 
   private func loadDetailIfNeeded() async {
@@ -232,7 +245,8 @@ struct OrganizationDetailView: View {
     async let list: Void = programs.refresh(using: session)
     async let sub: Void = children.load(using: session)
     async let members = RegisteredPrograms.load(organizationID: id, using: session)
-    _ = await (head, list, sub)
+    async let near: Bool = nearby.refresh(using: session)
+    _ = await (head, list, sub, near)
     registered = await members ?? registered
   }
 }

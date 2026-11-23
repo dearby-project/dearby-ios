@@ -8,6 +8,8 @@
     case myCards, editCard, newCard
     /// 내 프로필의 찜한 활동(`DEARBY_FIXTURE_BOOKMARKS=empty|fail`)
     case bookmarkedActivities
+    /// 지역으로 찾기 목록(`DEARBY_FIXTURE_REGION=province|online|nearby`, 내 주변은 위치를 묻는다)
+    case regionFilter
     case profileEdit, settings
     case openActivities
     /// 일정 달력(월 보기). 개발 부트캠프 일정 + 과제 마감 + 쉬는 날. `DEARBY_FIXTURE_TIMELINE=confirmed`가 바뀐 일정 · 보강을 포함한다
@@ -336,6 +338,16 @@
               activityID: "ac000000-0000-4000-8000-000000000001", selfRecorded: true))
         }
       case .blockedUsers: NavigationStack { BlockedUsersView() }
+      case .regionFilter:
+        let store = RegionStore()
+        NavigationStack {
+          RegionFilterView(
+            initial: DebugFixtures.value("REGION") == "online"
+              ? .online : DebugFixtures.value("REGION") == "nearby" ? .nearby : .province("서울"),
+            regions: store
+          )
+          .dearbyDetailDestinations()
+        }
       case .bookmarkedActivities:
         NavigationStack { BookmarkedActivitiesView().dearbyDetailDestinations() }
       case .applySheet, .myApplication: JoinPreview(showsApplication: screen == .myApplication)

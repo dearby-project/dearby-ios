@@ -27,6 +27,9 @@ extension View {
         ActivityDetailView(destination: destination)
       }
     }
+    .navigationDestination(for: NearbyActivitiesDestination.self) {
+      NearbyActivitiesView(destination: $0)
+    }
     .navigationDestination(for: ProgramDestination.self) { ProgramDetailView(destination: $0) }
     .navigationDestination(for: OrganizationDestination.self) {
       OrganizationDetailView(destination: $0)
