@@ -44,8 +44,10 @@ struct TodayTimetableSection: View {
   }
 }
 
-/// 오늘 카드의 `잠금 화면에 띄우기` · `그만 띄우기`(계약 02 "잠금 화면의 진행 중 표시"): 누르면 1시간 전 규칙과 상관없이 그 활동의 라이브 액티비티(다이나믹 아일랜드 포함)를
-/// 바로 시작하고, 다시 누르면 끝낸다. 시스템 설정에서 라이브 액티비티가 꺼져 있으면 단추 대신 안내와 `설정 열기`다
+/// 오늘 카드의 작은 `Live` 단추(계약 02 "잠금 화면의 진행 중 표시"): 누르면 1시간 전 규칙과 상관없이 그 활동의 라이브 액티비티(다이나믹 아일랜드 포함)를
+/// 바로 시작하고 단추가 켜진 모양이 되며, 다시 누르면 끝낸다. 꺼짐은 조작 면 캡슐(`.outline`)에 방송 아이콘, 켜짐은 민트 캡슐(`.mint`)에 점이다.
+/// 글은 `Live`뿐이라 화면 읽기에는 `잠금 화면에 띄우기` · `그만 띄우기`와 켜짐 상태(`isSelected`)를 따로 준다.
+/// 시스템 설정에서 라이브 액티비티가 꺼져 있으면 단추 대신 안내와 `설정 열기`다
 private struct TodayLivePinRow: View {
   let activityID: String
   @Environment(\.openURL) private var openURL
@@ -54,20 +56,28 @@ private struct TodayLivePinRow: View {
   var body: some View {
     if controller.isEnabled {
       let isShown = controller.shownIDs.contains(activityID)
-      Button {
-        Task {
-          if isShown {
-            await controller.unpin(activityID)
-          } else {
-            await controller.pin(activityID)
+      HStack {
+        Spacer(minLength: 0)
+        Button {
+          Task {
+            if isShown {
+              await controller.unpin(activityID)
+            } else {
+              await controller.pin(activityID)
+            }
+          }
+        } label: {
+          HStack(spacing: 5) {
+            Image(systemName: isShown ? "circle.fill" : "dot.radiowaves.left.and.right")
+              .imageScale(.small)
+              .accessibilityHidden(true)
+            Text("Live")
           }
         }
-      } label: {
-        Label(
-          isShown ? "그만 띄우기" : "잠금 화면에 띄우기",
-          systemImage: isShown ? "iphone.slash" : "iphone.gen3.radiowaves.left.and.right")
+        .buttonStyle(.dearby(isShown ? .mint : .outline, size: .small))
+        .accessibilityLabel(isShown ? "그만 띄우기" : "잠금 화면에 띄우기")
+        .accessibilityAddTraits(isShown ? .isSelected : [])
       }
-      .buttonStyle(.dearby(.mint, size: .small))
     } else {
       HStack(spacing: 10) {
         Text("설정에서 라이브 액티비티를 켜 주세요")
@@ -122,7 +132,7 @@ private struct TodayTimetableCardView: View {
       }
       .navigationLinkIndicatorVisibility(.hidden)
       .accessibilityElement(children: .combine)
-      // 지금 · 다음 줄과 잠금 화면 단추는 글 열(왼쪽 76)에 맞춘다
+      // 지금 · 다음 줄과 `Live` 단추는 글 열(왼쪽 76)에 맞춘다
       if card.current != nil || card.next != nil {
         VStack(alignment: .leading, spacing: 10) {
           if let current = card.current { line("지금", current) }
