@@ -43,14 +43,31 @@ nonisolated struct DiscoverPage: Decodable, Sendable {
   }
 }
 
-/// 분야(`GET /v1/fields?recruiting=true`의 항목): 모집 중이거나 모집 예정인 활동이 있는 공개 프로그램이 붙은 태그
+/// 분야(`GET /v1/fields?recruiting=true`의 항목): 그 분야로 거른 발견 목록이 비지 않는 태그(지난 시리즈만 있는 분야 포함).
+/// 순서는 서버 순서 그대로다
 nonisolated struct DiscoverField: Decodable, Hashable, Identifiable, Sendable {
   let id: String
   let name: String
+  /// 그 분야 목록의 줄 수(지난 시리즈 포함). 서버가 안 주면 nil
+  let programCount: Int?
+  /// 그 가운데 모집 중 · 예정인 시리즈 수. 없을 수 있다
+  let recruitingProgramCount: Int?
 }
 
 nonisolated struct DiscoverFieldList: Decodable, Sendable {
   let items: [DiscoverField]
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    // 줄이 하나도 없다고 온(`programCount` 0) 분야는 칩으로 내지 않는다
+    items = try container.decode([DiscoverField].self, forKey: .items).filter {
+      ($0.programCount ?? 1) > 0
+    }
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case items
+  }
 }
 
 /// 발견의 조직 한 줄(`GET /v1/discover/organizations`의 항목): 조직 요약에 `activityCount`(화면의 "활동 n개")를 더했다

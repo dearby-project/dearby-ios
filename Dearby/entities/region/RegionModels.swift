@@ -7,14 +7,30 @@ nonisolated struct RegionCity: Decodable, Hashable, Identifiable, Sendable {
   let code: String
   let name: String
   let activityCount: Int
+  /// 그 시 · 시 · 군 · 구로 거른 목록의 줄 수(시리즈, 지난 시리즈 포함). 서버가 안 주면 `activityCount`
+  let programCount: Int
 
   var id: String { code }
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    code = try container.decode(String.self, forKey: .code)
+    name = try container.decode(String.self, forKey: .name)
+    activityCount = try container.decodeIfPresent(Int.self, forKey: .activityCount) ?? 0
+    programCount = try container.decodeIfPresent(Int.self, forKey: .programCount) ?? activityCount
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case code, name, activityCount, programCount
+  }
 }
 
 /// 시 · 도(`code`는 약칭 "서울" · "충북"). `activityCount`는 공개 목록에 나오는 활동 가운데 그 시 · 도에 위치가 있는 것의 수다
 nonisolated struct Region: Decodable, Hashable, Identifiable, Sendable {
   let code: String
   let activityCount: Int
+  /// 그 시 · 도로 거른 목록의 줄 수(시리즈, 지난 시리즈 포함). 서버가 안 주면 `activityCount`
+  let programCount: Int
   let cities: [RegionCity]
 
   var id: String { code }
@@ -23,11 +39,12 @@ nonisolated struct Region: Decodable, Hashable, Identifiable, Sendable {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     code = try container.decode(String.self, forKey: .code)
     activityCount = try container.decodeIfPresent(Int.self, forKey: .activityCount) ?? 0
+    programCount = try container.decodeIfPresent(Int.self, forKey: .programCount) ?? activityCount
     cities = try container.decodeIfPresent([RegionCity].self, forKey: .cities) ?? []
   }
 
   private enum CodingKeys: String, CodingKey {
-    case code, activityCount, cities
+    case code, activityCount, programCount, cities
   }
 }
 
