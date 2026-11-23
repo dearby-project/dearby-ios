@@ -155,29 +155,60 @@ nonisolated enum MyActivityLabels {
     }
   }
 
-  // MARK: 참여 이력 묶음
+  // MARK: 다음 날짜 묶음
 
-  /// 같은 `date`(서버가 정한 참여 이력의 날짜)끼리 한 묶음. 활동 줄과 개인 기록이 함께 든다
-  struct DayGroup: Identifiable, Sendable {
-    let day: CalendarDay
-    var items: [MyActivityEntry]
+  /// 줄마다의 다음 날짜(줄 오른쪽 `D-n · 무엇`과 같은 날: 다음 일정 · 발표 · 마감)가 같은 줄의 묶음(계약 02 "내 활동 줄의 날짜 묶음").
+  /// `day`가 nil이면 다음 날짜가 없는 줄의 묶음(`날짜 없음`)이다
+  struct NextDayGroup<Element: Identifiable & Sendable>: Identifiable, Sendable {
+    let day: CalendarDay?
+    var items: [Element]
 
-    var id: String { day.isoDate }
+    var id: String { day?.isoDate ?? "none" }
   }
 
-  /// 서버 순서(날짜 오름차순, 과거가 위)를 지키며 같은 날짜끼리 모은다
-  static func groupByDate(_ items: [MyActivityEntry]) -> [DayGroup] {
-    var groups: [DayGroup] = []
-    var indexByDay: [CalendarDay: Int] = [:]
+  /// 줄의 다음 날짜. 줄이 `D-n · 무엇`을 보일 때만 있다(`nextLine`이 같은 조건이다). 이미 시작한 일정(`진행 중`)은 오늘로 본다.
+  /// 오늘 일정이 있는 활동(홈의 `오늘` 줄)은 `hasTodayCard`로 알려 오늘로 둔다
+  static func nextDay(_ item: MyActivity, today: CalendarDay, hasTodayCard: Bool = false)
+    -> CalendarDay?
+  {
+    if hasTodayCard { return today }
+    guard let next = item.next, nextLine(item, now: today.date(at: .startOfDay)) != nil
+    else { return nil }
+    return today.days(until: next.at.day) < 0 ? today : next.at.day
+  }
+
+  /// 같은 날짜끼리 한 묶음으로 모으고, 가까운 날짜부터 쌓고, 날짜가 없는 묶음은 맨 끝에 둔다. 묶음 안의 순서는 받은 순서를 지킨다
+  static func groupByNextDay<Element: Identifiable & Sendable>(
+    _ items: [Element], day dayOf: (Element) -> CalendarDay?
+  ) -> [NextDayGroup<Element>] {
+    var groups: [NextDayGroup<Element>] = []
+    var indexByDay: [CalendarDay?: Int] = [:]
     for item in items {
-      if let index = indexByDay[item.date] {
+      let day = dayOf(item)
+      if let index = indexByDay[day] {
         groups[index].items.append(item)
       } else {
-        indexByDay[item.date] = groups.count
-        groups.append(DayGroup(day: item.date, items: [item]))
+        indexByDay[day] = groups.count
+        groups.append(NextDayGroup(day: day, items: [item]))
       }
     }
-    return groups
+    return groups.sorted { lhs, rhs in
+      switch (lhs.day, rhs.day) {
+      case (let left?, let right?): return left.days(until: right) > 0
+      case (_?, nil): return true
+      default: return false
+      }
+    }
+  }
+
+  /// 묶음 소제목: `오늘` · `내일` · `11월 25일 (수)`(올해가 아니면 `2027년 1월 5일 (화)`) · 날짜가 없으면 `날짜 없음`
+  static func dayHeading(_ day: CalendarDay?, today: CalendarDay) -> String {
+    guard let day else { return "날짜 없음" }
+    switch today.days(until: day) {
+    case 0: return "오늘"
+    case 1: return "내일"
+    default: return day.text(.parenthesized, today: today)
+    }
   }
 
   // MARK: 화면 읽기

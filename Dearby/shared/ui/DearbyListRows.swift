@@ -61,11 +61,19 @@ struct DearbySectionLinkRow<Value: Hashable>: View {
 
 /// 날짜 소제목(시안 `dh`, 17/600)
 struct DearbyDayHeader: View {
-  let day: CalendarDay
-  let today: CalendarDay
+  let title: String
+
+  init(day: CalendarDay, today: CalendarDay) {
+    title = day.text(.full, today: today)
+  }
+
+  /// 날짜 대신 고른 글(`오늘` · `내일` · `날짜 없음`)
+  init(title: String) {
+    self.title = title
+  }
 
   var body: some View {
-    Text(day.text(.full, today: today))
+    Text(title)
       .dearbyText(.headline)
       .foregroundStyle(Color(.textPrimary))
       .textCase(nil)

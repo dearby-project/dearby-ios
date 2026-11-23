@@ -11,11 +11,10 @@ nonisolated enum MyActivityCardLabels {
       .sorted { nextDate($0) < nextDate($1) }
   }
 
-  /// 참가 중: 확정된 활동(참여 중 · 대기 중) 가운데 홈 맨 위 Live 카드로 올라가지 않은 것을(`todayIDs`는 Live 카드의 활동) 다음 일정이 가까운 순으로
-  static func participating(_ items: [MyActivity], todayIDs: Set<String>) -> [MyActivity] {
-    items.filter {
-      ($0.status == .participating || $0.status == .waiting) && !todayIDs.contains($0.activityId)
-    }.sorted { nextDate($0) < nextDate($1) }
+  /// 참가 중: 확정된 활동(참여 중 · 대기 중)을 다음 일정이 가까운 순으로. 홈 맨 위 Live 카드에 오른 활동도 그대로 둔다(계약 02 "Live 카드")
+  static func participating(_ items: [MyActivity]) -> [MyActivity] {
+    items.filter { $0.status == .participating || $0.status == .waiting }
+      .sorted { nextDate($0) < nextDate($1) }
   }
 
   private static func nextDate(_ item: MyActivity) -> Date { nextInstant(item) ?? .distantFuture }
