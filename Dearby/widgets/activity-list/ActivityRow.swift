@@ -167,6 +167,8 @@ struct ActivityRow: View {
     case recruiting
     /// 날짜 소제목이 없는 목록(발견 · 검색 결과): `모집 마감` · `D-3`, `모집 시작` · `12월 1일 (화)` · `D-15`
     case countdown
+    /// 발견의 시리즈 목록: `countdown`과 같되 대표 회차가 모집 마감인 지난 시리즈는 마감일 대신 `지난 기수` · 기수의 활동 기간
+    case series
   }
 
   let activity: ActivitySummary
@@ -178,8 +180,11 @@ struct ActivityRow: View {
     // 남은 시간은 지금에 따라 바뀌므로 화면에 떠 있는 동안 1분마다 다시 계산한다
     TimelineView(.everyMinute) { context in
       let line = line(now: context.date)
+      let past = isPastSeries ? ActivityLabels.pastSeriesLine(activity) : nil
       ActivityRowFrame(program: activity.program, name: activity.name) {
-        if let line {
+        if let past {
+          DearbyMetaLine(systemImage: "calendar", label: "지난 기수", value: past.value)
+        } else if let line {
           // D-n · 무엇(DayCount): `D-2 · 모집 시작 11월 20일 (금)`. 14일을 넘게 남으면 앞이 날짜가 되는데
           // 값에 이미 같은 날짜가 있으면 한 번만 쓴다
           let lead = line.remaining.map { DayCount.limited($0) }
@@ -202,7 +207,8 @@ struct ActivityRow: View {
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(
-        ActivityLabels.rowSpoken(activity, line: line) + (distance.map { ", 거리 \($0)" } ?? "")
+        ActivityLabels.rowSpoken(activity, line: line, pastSeries: past?.spoken)
+          + (distance.map { ", 거리 \($0)" } ?? "")
       )
     }
   }
@@ -211,8 +217,11 @@ struct ActivityRow: View {
     switch style {
     case .recruiting: ActivityLabels.rowFeedLine(activity, now: now)
     case .countdown: ActivityLabels.rowDiscoverLine(activity, now: now)
+    case .series: isPastSeries ? nil : ActivityLabels.rowDiscoverLine(activity, now: now)
     }
   }
+
+  private var isPastSeries: Bool { style == .series && activity.recruitmentStatus == .closed }
 }
 
 /// 불러오는 동안의 자리 표시 행: 행 모양대로 옅은 청록(`TealSoft`) 막대를 놓는다(시스템 `redacted`의 회색 막대를 쓰지 않는다)

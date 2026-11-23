@@ -25,6 +25,15 @@ nonisolated enum ActivityLabels {
       periodEnd: activity.period.to?.day.core, now: Int64(now.timeIntervalSince1970))
   }
 
+  /// 발견 목록의 지난 시리즈 줄(대표 회차가 모집 마감): 마감일(D-n) 대신 "지난 기수"와 가장 최근 기수의 활동 기간(계약 02 "한 줄의 단위").
+  /// 기간을 모르면 값 없이 라벨만 쓴다
+  static func pastSeriesLine(_ activity: ActivitySummary, today: CalendarDay = .today()) -> (
+    value: String, spoken: String
+  ) {
+    let period = headPeriod(activity.period, today: today) ?? ""
+    return (period, period.isEmpty ? "지난 기수" : "지난 기수, \(period)")
+  }
+
   /// 행의 장소 줄. 장소를 덮어쓰는 구분 항목이 있으면 `캠퍼스별로 달라요`(묶음이 여럿이면 `캠퍼스·트랙별로 달라요`),
   /// 없으면 활동의 짧은 장소(없으면 장소 이름, 주소)
   static func rowPlace(_ activity: ActivitySummary) -> String? {
@@ -71,8 +80,11 @@ nonisolated enum ActivityLabels {
 
   /// 행 하나를 화면 읽기로 읽는 글: 제목 → 일정 줄(코어의 `spoken`) → 장소 → 구분 → 조직 · 프로그램 → 종류.
   /// 모집이 끝난 활동의 줄(`활동 종료` · `모집 마감`)이면 장소와 구분은 읽지 않는다(화면에도 없다)
-  static func rowSpoken(_ activity: ActivitySummary, line: ScheduleLine?) -> String {
+  static func rowSpoken(
+    _ activity: ActivitySummary, line: ScheduleLine?, pastSeries: String? = nil
+  ) -> String {
     var parts = [activity.name]
+    if let pastSeries { parts.append(pastSeries) }
     if let line { parts.append(line.spoken) }
     if showsPlace(with: line) {
       if let place = rowPlace(activity) { parts.append("장소 \(place)") }

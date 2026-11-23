@@ -153,7 +153,7 @@ struct DiscoverView: View {
   @ViewBuilder
   private var lineSections: some View {
     let title = field.map { "\($0.name) 활동" } ?? "곧 모집해요"
-    let sub = field == nil ? "시작이 가까운 순" : "모집 중, 모집 예정 순"
+    let sub = field == nil ? "시작이 가까운 순" : "모집 중, 모집 예정, 지난 시리즈 순"
     switch feed.status {
     case .loaded where feed.lines.isEmpty:
       // 분야도 조직도 줄도 없으면 화면이 비지 않게 한 줄 빈 표시를 둔다. 그 밖에는 묶음을 그리지 않는다
@@ -171,7 +171,11 @@ struct DiscoverView: View {
           DiscoverLineRow(
             activity: line.activity,
             alert: isUpcoming ? line.recruitmentAlert ?? false : nil,
-            isChangingAlert: changingAlert == line.id
+            isChangingAlert: changingAlert == line.id,
+            follow: PastSeriesFollow(
+              isOn: feed.followedProgramIDs.contains(line.activity.program.id),
+              isBusy: feed.busyFollowIDs.contains(line.activity.program.id)
+            ) { toggleFollow(line.activity.program.id) }
           ) { toggleAlert(line.id, isOn: line.recruitmentAlert ?? false) }
           .listRowInsets(.dearbyRow)
           .onAppear {
@@ -327,6 +331,19 @@ struct DiscoverView: View {
     }
   }
 
+  /// 지난 시리즈의 "시리즈 팔로우"를 걸거나 푼다. 로그아웃 상태면 로그인 시트를 거쳐 이어서 건다
+  private func toggleFollow(_ programID: String) {
+    let feed = feed
+    let session = session
+    openLogin {
+      Task { @MainActor in
+        if let failure = await feed.toggleProgramFollow(programID: programID, using: session) {
+          toast = .failure(failure)
+        }
+      }
+    }
+  }
+
   /// "열리면 알림"을 걸거나 푼다. 로그아웃 상태면 로그인 시트를 거쳐 이어서 건다
   private func toggleAlert(_ activityID: String, isOn: Bool) {
     let feed = feed
@@ -357,19 +374,53 @@ struct DiscoverLineRow: View {
   let isChangingAlert: Bool
   /// 기준점에서의 거리(`1.2km`). 위치 조건으로 거른 목록만 준다
   var distance: String?
+  /// 지난 시리즈(대표 회차가 모집 마감)의 "시리즈 팔로우" 상태. 지난 시리즈 줄이 아니면 단추가 없다
+  var follow: PastSeriesFollow?
   let onToggleAlert: () -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       NavigationLink(value: ActivityDestination(activity)) {
-        ActivityRow(activity: activity, style: .countdown, distance: distance)
+        ActivityRow(activity: activity, style: .series, distance: distance)
       }
+      // 썸네일 열(64)과 간격(12) 뒤, 글 열에 맞춘다
       if let alert {
         RecruitmentAlertButton(isOn: alert, isBusy: isChangingAlert, action: onToggleAlert)
-          // 썸네일 열(64)과 간격(12) 뒤, 글 열에 맞춘다
+          .padding(.leading, 76)
+      } else if activity.recruitmentStatus == .closed, let follow {
+        SeriesFollowButton(isOn: follow.isOn, isBusy: follow.isBusy, action: follow.action)
           .padding(.leading, 76)
       }
     }
+  }
+}
+
+/// 지난 시리즈 줄의 팔로우 단추에 넘기는 값
+struct PastSeriesFollow {
+  let isOn: Bool
+  let isBusy: Bool
+  let action: () -> Void
+}
+
+/// 지난 시리즈 줄의 "시리즈 팔로우"(다음 기수가 열리면 알림). 맞춤 대기열의 모집 마감 카드와 같은 말: 걸기 전 `시리즈 팔로우`, 건 뒤 `팔로잉`
+struct SeriesFollowButton: View {
+  let isOn: Bool
+  var isBusy = false
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: 4) {
+        Image(systemName: isOn ? "checkmark" : "plus")
+          .accessibilityHidden(true)
+        Text(isOn ? "팔로잉" : "시리즈 팔로우")
+      }
+    }
+    .buttonStyle(.dearby(isOn ? .outline : .mint, size: .small))
+    .disabled(isBusy)
+    .accessibilityLabel("시리즈 팔로우")
+    .accessibilityValue(isOn ? "켜짐" : "꺼짐")
+    .accessibilityHint(isOn ? "누르면 팔로우를 취소해요" : "다음 기수가 열리면 알림을 받아요")
   }
 }
 

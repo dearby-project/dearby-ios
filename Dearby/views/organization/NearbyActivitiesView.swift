@@ -10,7 +10,8 @@ extension DiscoverFeedStore {
   /// 조직 위치 기준 주변 활동(`nearOrganizationId`, 가까운 순). 반경은 km
   static func nearOrganization(id: String, radius: Int, pageSize: Int) -> DiscoverFeedStore {
     DiscoverFeedStore(
-      pageSize: pageSize, locationQuery: nearOrganizationQuery(id: id, radius: radius))
+      pageSize: pageSize, excludesPast: true,
+      locationQuery: nearOrganizationQuery(id: id, radius: radius))
   }
 
   static func nearOrganizationQuery(id: String, radius: Int) -> [URLQueryItem] {

@@ -19,6 +19,9 @@ final class DiscoverFeedStore {
   /// 분야(태그 id). 바꾸면 처음부터 다시 받는다
   private(set) var fieldID: String?
   let pageSize: Int
+  /// 지난 시리즈(`CLOSED`)를 떼고 받는다. 모집 중 · 예정만 보여야 하는 목록(조직의 주변 활동)이 켠다.
+  /// 서버가 `recruitmentStatus`를 하나만 받아 받은 뒤 거른다
+  let excludesPast: Bool
   /// 위치 조건의 쿼리(`near` · `nearOrganizationId` · `radiusKm` · `region` · `online` · `sort`, 서버 region-field.md "지역 색인")
   private(set) var locationQuery: [URLQueryItem]
   private(set) var status: Status = .idle
@@ -27,6 +30,9 @@ final class DiscoverFeedStore {
   private(set) var totalCount = 0
   private(set) var moreState: LoadMoreState = .idle
   private(set) var failureMessage: String?
+  /// 내가 팔로우한 시리즈(프로그램) id. 지난 시리즈 줄의 "시리즈 팔로우" 단추가 쓴다(로그인했고 지난 시리즈 줄이 있을 때만 받는다)
+  private(set) var followedProgramIDs: Set<String> = []
+  private(set) var busyFollowIDs: Set<String> = []
 
   @ObservationIgnored private var nextCursor: String?
   @ObservationIgnored private var generation = 0
@@ -35,8 +41,9 @@ final class DiscoverFeedStore {
 
   init(
     recruitmentStatus: RecruitmentStatus? = nil, fieldID: String? = nil, pageSize: Int = 20,
-    locationQuery: [URLQueryItem] = []
+    excludesPast: Bool = false, locationQuery: [URLQueryItem] = []
   ) {
+    self.excludesPast = excludesPast
     self.recruitmentStatus = recruitmentStatus
     self.fieldID = fieldID
     self.pageSize = pageSize
@@ -98,6 +105,7 @@ final class DiscoverFeedStore {
       failureMessage = nil
       loadedFor = userID
       loadedAt = .now
+      await loadFollowsIfNeeded(using: session)
       return true
     case .failure(let error):
       if lines.isEmpty {
@@ -121,6 +129,7 @@ final class DiscoverFeedStore {
       totalCount = page.totalCount
       nextCursor = page.nextCursor
       moreState = .idle
+      await loadFollowsIfNeeded(using: session)
     case .failure:
       moreState = .failed
     }
@@ -138,6 +147,50 @@ final class DiscoverFeedStore {
     lines[index].recruitmentAlert = alerted
   }
 
+  /// 지난 시리즈 줄이 있으면 내 팔로우(`GET /v1/follows/me`)를 받아 단추의 처음 상태를 맞춘다. 받지 못하면 모두 "팔로우 안 함"으로 둔다
+  private func loadFollowsIfNeeded(using session: SessionStore) async {
+    guard session.userID != nil, lines.contains(where: { $0.activity.recruitmentStatus == .closed })
+    else { return }
+    #if DEBUG
+      if DebugFixtures.isOn { return }
+    #endif
+    if let follows: MyFollows = try? await session.send(
+      APIRequest(method: .get, path: "/v1/follows/me"))
+    {
+      followedProgramIDs = Set(follows.programs.map(\.id))
+    }
+  }
+
+  /// 지난 시리즈 줄의 "시리즈 팔로우"를 걸거나 푼다(`PUT` · `DELETE /v1/program-follows/{programId}`, 맞춤 대기열의 모집 마감 카드와 같다).
+  /// 먼저 바꿔 보이고 실패하면 되돌린다. 실패했으면 알릴 문구를 돌려준다
+  func toggleProgramFollow(programID: String, using session: SessionStore) async -> String? {
+    guard !busyFollowIDs.contains(programID) else { return nil }
+    let target = FollowTarget.program(programID)
+    let turnsOn = !followedProgramIDs.contains(programID)
+    if turnsOn {
+      followedProgramIDs.insert(programID)
+    } else {
+      followedProgramIDs.remove(programID)
+    }
+    busyFollowIDs.insert(programID)
+    defer { busyFollowIDs.remove(programID) }
+    #if DEBUG
+      if DebugFixtures.isOn { return nil }
+    #endif
+    do {
+      try await session.send(APIRequest(method: turnsOn ? .put : .delete, path: target.path))
+      return nil
+    } catch {
+      if turnsOn {
+        followedProgramIDs.remove(programID)
+      } else {
+        followedProgramIDs.insert(programID)
+      }
+      if case SessionError.signedOut = error { return nil }
+      return FollowLabels.failureMessage(for: error, target: target, cancelling: !turnsOn)
+    }
+  }
+
   private static func unique(_ items: [DiscoverLine], excluding seen: Set<String>)
     -> [DiscoverLine]
   {
@@ -145,7 +198,30 @@ final class DiscoverFeedStore {
     return items.filter { seen.insert($0.id).inserted }
   }
 
+  /// 한 쪽을 받는다. 지난 시리즈를 떼는 목록(`excludesPast`)은 거르고 남은 줄이 쪽 크기에 모자라면 다음 쪽을 이어 받아 채운다
+  /// (거리순처럼 지난 시리즈가 뒤에만 몰리지 않는 정렬에서도 빈 쪽 때문에 이어 받기가 멈추지 않게 한다. 최대 8번)
   private func fetch(cursor: String?, using session: SessionStore) async -> Result<
+    DiscoverPage, any Error
+  > {
+    guard excludesPast else { return await fetchPage(cursor: cursor, using: session) }
+    var kept: [DiscoverLine] = []
+    var next = cursor
+    var total = 0
+    for _ in 0..<8 {
+      switch await fetchPage(cursor: next, using: session) {
+      case .failure(let error):
+        return .failure(error)
+      case .success(let page):
+        kept += page.items.filter { $0.activity.recruitmentStatus != .closed }
+        next = page.nextCursor
+        total = page.totalCount
+      }
+      if kept.count >= pageSize || next == nil { break }
+    }
+    return .success(DiscoverPage(items: kept, nextCursor: next, total: total))
+  }
+
+  private func fetchPage(cursor: String?, using session: SessionStore) async -> Result<
     DiscoverPage, any Error
   > {
     #if DEBUG
@@ -195,15 +271,13 @@ final class DiscoverFeedStore {
   #endif
 }
 
-#if DEBUG
-  extension DiscoverPage {
-    fileprivate init(items: [DiscoverLine], total: Int) {
-      self.items = items
-      nextCursor = nil
-      totalCount = total
-    }
+extension DiscoverPage {
+  fileprivate init(items: [DiscoverLine], nextCursor: String? = nil, total: Int) {
+    self.items = items
+    self.nextCursor = nextCursor
+    totalCount = total
   }
-#endif
+}
 
 /// 발견의 분야 칩과 조직 묶음(`GET /v1/fields?recruiting=true`, `GET /v1/discover/organizations?fieldId=`). 둘 다 토큰 없이 부른다.
 /// 분야는 한 번 받고, 조직은 고른 분야가 바뀔 때마다 다시 받는다. 받지 못한 묶음은 비워 둔다(화면이 그 묶음을 그리지 않는다)

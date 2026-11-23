@@ -50,7 +50,7 @@ struct RegionChipRow<Chip: Hashable>: View {
 }
 
 /// 위치 조건으로 거른 활동 줄들(지역으로 찾기 화면 · 조직의 주변 활동 "모두" 목록): 받는 중 · 실패 · 빈 상태 · 줄(거리 포함) · 이어 받기.
-/// 줄은 발견의 다른 목록과 같고(`DiscoverLineRow`) 모집 예정이면 "열리면 알림"이 붙는다
+/// 줄은 발견의 다른 목록과 같고(`DiscoverLineRow`) 모집 예정이면 "열리면 알림", 지난 시리즈면 "시리즈 팔로우"가 붙는다
 struct RegionLineSections: View {
   @Environment(SessionStore.self) private var session
   @Environment(\.openLogin) private var openLogin
@@ -93,7 +93,11 @@ struct RegionLineSections: View {
             activity: line.activity,
             alert: isUpcoming ? line.recruitmentAlert ?? false : nil,
             isChangingAlert: changingAlert == line.id,
-            distance: line.distanceKm.map(RegionLabels.distance)
+            distance: line.distanceKm.map(RegionLabels.distance),
+            follow: PastSeriesFollow(
+              isOn: feed.followedProgramIDs.contains(line.activity.program.id),
+              isBusy: feed.busyFollowIDs.contains(line.activity.program.id)
+            ) { toggleFollow(line.activity.program.id) }
           ) { toggleAlert(line.id, isOn: line.recruitmentAlert ?? false) }
           .listRowInsets(.dearbyRow)
           .onAppear {
@@ -117,6 +121,19 @@ struct RegionLineSections: View {
       Section {
         ForEach(0..<3, id: \.self) { index in
           ActivityRowPlaceholder(announcesLoading: index == 0).listRowInsets(.dearbyRow)
+        }
+      }
+    }
+  }
+
+  /// 지난 시리즈의 "시리즈 팔로우"를 걸거나 푼다. 로그아웃 상태면 로그인 시트를 거쳐 이어서 건다
+  private func toggleFollow(_ programID: String) {
+    let feed = feed
+    let session = session
+    openLogin {
+      Task { @MainActor in
+        if let failure = await feed.toggleProgramFollow(programID: programID, using: session) {
+          toast = .failure(failure)
         }
       }
     }
