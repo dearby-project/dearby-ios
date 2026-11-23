@@ -44,12 +44,12 @@ struct TodayTimetableSection: View {
   }
 }
 
-/// 오늘 카드의 Live 아이콘 단추(계약 02 "잠금 화면의 진행 중 표시", 2026-11-23 사용자 결정 "프로그램 로고 아래에 Live 로띠 아이콘 버튼"):
-/// 썸네일 바로 아래 빈자리에 얹고 그 자리(썸네일 폭 64 × 44) 전체가 눌린다. 그림은 24pt `DearbyLiveIcon`(직접 만든 Lottie)이다.
+/// 오늘 카드의 `LIVE` 알약 토글(계약 02 "잠금 화면의 진행 중 표시", 2026-11-23 사용자 결정 "그냥 Live 비활성화 상태랑 활성화 상태만"):
+/// 로고 아래의 `LIVE` 알약(`DearbyLivePill`) 자체가 단추다. 알약 크기는 그대로 두고 누르는 자리만 44pt 이상으로 넓힌다.
 ///
-/// * 꺼짐: 멈춘 아이콘(보조 글자색). 누르면 30분 전 규칙과 상관없이 그 활동의 라이브 액티비티(다이나믹 아일랜드 포함)를 바로 띄우고(`pin`)
-///   아이콘이 강조색으로 움직인다(전파가 퍼지는 1.4초 고리, 동작 줄이기면 정지). 다시 누르면 내린다(`unpin`)
-/// * 시스템 설정에서 라이브 액티비티가 꺼져 있으면 아이콘을 흐리게 두고, 누르면 켜는 방법과 `설정 열기`를 알림창으로 알린다
+/// * 꺼짐(비활성): 면 없이 선 + 보조 글자색인 알약. 누르면 30분 전 규칙과 상관없이 그 활동의 라이브 액티비티(다이나믹 아일랜드 포함)를 바로 띄우고(`pin`)
+///   켜진 모양(청록으로 채운 알약)이 된다. 다시 누르면 내린다(`unpin`)
+/// * 시스템 설정에서 라이브 액티비티가 꺼져 있으면 꺼진 모양으로 두고, 누르면 켜는 방법과 `설정 열기`를 알림창으로 알린다
 /// * 화면 읽기: 이름 `잠금 화면에 띄우기` · `그만 띄우기`, 켜짐은 `isSelected`
 private struct TodayLiveButton: View {
   let activityID: String
@@ -73,8 +73,7 @@ private struct TodayLiveButton: View {
         }
       }
     } label: {
-      DearbyLiveIcon(isOn: isShown)
-        .opacity(isEnabled ? 1 : 0.4)
+      DearbyLivePill(isOn: isShown)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(.rect)
     }
@@ -102,20 +101,21 @@ private struct TodayTimetableCardView: View {
   var body: some View {
     let block = card.block
     VStack(alignment: .leading, spacing: 10) {
-      // Live 아이콘 단추는 썸네일 바로 아래 빈자리에 링크 밖에서 얹는다(링크와 겹치지 않고 따로 눌리며, 화면 읽기에서도 따로 읽힌다)
+      // `LIVE` 알약 토글은 로고 아래 알약 자리에 링크 밖에서 얹는다(링크와 겹치지 않고 따로 눌리며, 화면 읽기에서도 따로 읽힌다).
+      // 알약 자리 크기는 그대로 두고 누르는 자리만 44pt 이상으로 넓힌다
       HStack(alignment: .top, spacing: 4) {
         link
-        // 썸네일이 없는 카드(내 활동에서 같은 활동을 못 찾음)는 단추를 오른쪽 위에 둔다
+        // 썸네일이 없는 카드(내 활동에서 같은 활동을 못 찾음)는 알약을 오른쪽 위에 둔다
         if hasLiveButton, mine?.activity.program == nil {
-          TodayLiveButton(activityID: block.activityId).frame(width: 44, height: 44)
+          TodayLiveButton(activityID: block.activityId).frame(minWidth: 64, minHeight: 44)
         }
       }
-      .overlayPreferenceValue(RowThumbnailSlotKey.self) { anchor in
+      .overlayPreferenceValue(RowLiveSlotKey.self) { anchor in
         if hasLiveButton, let anchor {
           GeometryReader { proxy in
             let slot = proxy[anchor]
             TodayLiveButton(activityID: block.activityId)
-              .frame(width: slot.width, height: slot.height)
+              .frame(width: max(slot.width, 44), height: max(slot.height, 44))
               .position(x: slot.midX, y: slot.midY)
           }
         }
@@ -131,36 +131,25 @@ private struct TodayTimetableCardView: View {
     }
   }
 
-  /// 끝난 카드에는 Live 단추가 없다
+  /// 끝난 카드에는 `LIVE` 알약이 없다
   private var hasLiveButton: Bool { card.state != "ENDED" }
 
   /// 카드 윗부분(종류 · 썸네일 · 이름 · 시각 · 장소): 그 활동의 내 일정으로 가는 링크
   private var link: some View {
     let block = card.block
     return NavigationLink(value: ActivityTimetableDestination(activityID: block.activityId)) {
-      // 간결 행(시안 `row.cz`): 종류 → 썸네일 → (Live 단추 자리) → 상태 → LIVE, 글 열은 조직 줄 → 활동 이름 → 오늘 시각 · 장소
+      // 간결 행(시안 `row.cz`): 종류 → 썸네일 → 상태 → LIVE(알약 자리), 글 열은 조직 줄 → 활동 이름 → 오늘 시각 · 장소
       if let program = mine?.activity.program {
         ActivityRowFrame(
           program: program, name: block.activityName,
           glyph: mine.flatMap(MyActivityLabels.glyph).map {
             DearbyStateGlyph(symbol: $0.kind.symbol, tint: $0.kind.tint, title: $0.title)
           },
-          isLive: card.isLive,
-          thumbnailSlot: hasLiveButton ? 44 : nil
+          liveSlot: hasLiveButton
         ) { info }
       } else {
         VStack(alignment: .leading, spacing: 3) {
-          // 큰 글씨에서 알약이 이름 옆에 못 앉으면 이름 아래로 내린다
-          ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-              title
-              if card.isLive { DearbyLivePill() }
-            }
-            VStack(alignment: .leading, spacing: 6) {
-              title
-              if card.isLive { DearbyLivePill() }
-            }
-          }
+          title
           info
         }
         .frame(maxWidth: .infinity, alignment: .leading)
