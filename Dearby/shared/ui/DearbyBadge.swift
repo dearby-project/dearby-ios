@@ -10,6 +10,8 @@ struct DearbyBadge: View {
     case mint
     /// 투명한 바탕 + 1pt 선 + 보조 글자(카드 위에서도 그 면이 비친다): 모집 상태, `직접 입력`
     case muted
+    /// 옅은 위험색 면 + 위험색 글자: `취소`
+    case danger
   }
 
   let text: String
@@ -47,6 +49,7 @@ struct DearbyBadge: View {
     case .primary: Color(.tealFill)
     case .mint: Color(.tealSoft)
     case .muted: .clear
+    case .danger: Color(.danger).opacity(0.12)
     }
   }
 
@@ -55,6 +58,7 @@ struct DearbyBadge: View {
     case .primary: .white
     case .mint: Color(.mintForeground)
     case .muted: Color(.textSecondary)
+    case .danger: Color(.danger)
     }
   }
 }
