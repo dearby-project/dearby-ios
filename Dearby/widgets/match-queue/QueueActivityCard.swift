@@ -13,6 +13,9 @@ struct QueueActivityCard: View {
   let onLike: () -> Void
   let onSkip: () -> Void
   let onDismiss: () -> Void
+  /// 모집 예정 카드의 "열리면 알림" · 모집 마감 카드의 "시리즈 팔로우"(화면 읽기 동작으로만 쓴다. 단추는 행동 줄에 있다)
+  let onToggleAlert: () -> Void
+  let onToggleFollow: () -> Void
 
   /// 글 묶음의 잰 높이(로고 상자 자리)
   @State private var textHeight: CGFloat = 200
@@ -26,9 +29,26 @@ struct QueueActivityCard: View {
   private var program: Program { item.program }
   private var host: String { program.hostName ?? program.name }
 
-  /// 활동 기간 · 장소 · 이유 칩에 없는 분야
+  /// 모집 상태 칩의 글과 모양(`모집 중` · `모집 예정` · `모집 마감` · 활동 기간이 끝났으면 `끝남`). 모르는 상태면 nil
+  private var statusChip: Chip? {
+    let status = item.activity.recruitmentStatus
+    guard
+      let text = ActivityLabels.queueStatusText(
+        status, period: item.activity.period, today: .today())
+    else { return nil }
+    let symbol =
+      switch status {
+      case .open: "checkmark.circle"
+      case .upcoming: "clock"
+      default: "lock"
+      }
+    return Chip(systemImage: symbol, text: text)
+  }
+
+  /// 모집 상태 · 활동 기간 · 장소 · 이유 칩에 없는 분야
   private var chips: [Chip] {
     var chips: [Chip] = []
+    if let statusChip { chips.append(statusChip) }
     if let period = ActivityLabels.headPeriod(item.activity.period, today: .today()) {
       chips.append(Chip(systemImage: "calendar", label: "활동", text: period))
     }
@@ -69,6 +89,15 @@ struct QueueActivityCard: View {
       .accessibilityAction(named: "자세히", onOpen)
       .accessibilityAction(named: item.bookmarked ? "찜 취소" : "찜", onLike)
       .accessibilityAction(named: "건너뛰기", onSkip)
+      .accessibilityActions {
+        // 모집 상태에 맞는 것만 둔다: 모집 예정이면 알림, 모집 마감이면 시리즈 팔로우
+        if item.activity.recruitmentStatus == .upcoming {
+          Button(item.recruitmentAlert ? "열리면 알림 취소" : "열리면 알림", action: onToggleAlert)
+        }
+        if item.activity.recruitmentStatus == .closed {
+          Button(item.programFollowed ? "시리즈 팔로우 취소" : "시리즈 팔로우", action: onToggleFollow)
+        }
+      }
       .accessibilityAction(named: "관심 없어요", onDismiss)
       .accessibilityAction(.default, onOpen)
   }

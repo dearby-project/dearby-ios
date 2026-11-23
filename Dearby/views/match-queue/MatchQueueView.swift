@@ -181,7 +181,9 @@ struct MatchQueueView: View {
           onOpen: { open(item) },
           onLike: { bookmark(item, unbookmarks: false) },
           onSkip: skip,
-          onDismiss: { react(.dismiss, to: item) }
+          onDismiss: { react(.dismiss, to: item) },
+          onToggleAlert: { model.toggleRecruitmentAlert(item, using: session) },
+          onToggleFollow: { model.toggleProgramFollow(item, using: session) }
         )
         .frame(width: width, height: width * 16 / 9)
       }
@@ -194,14 +196,17 @@ struct MatchQueueView: View {
   private func reasonChips(_ item: QueueItem) -> some View {
     WrappingHStack(spacing: 6) {
       ForEach(item.reasons, id: \.self) { reason in
-        Label(reason, systemImage: reason.hasSuffix(" 마감") ? "flag" : "sparkles")
-          .dearbyText(.controlLabel)
-          .lineLimit(2)
-          .multilineTextAlignment(.leading)
-          .foregroundStyle(Color(.mintForeground))
-          .padding(.horizontal, 10)
-          .padding(.vertical, 6)
-          .background(Color(.tealSoft), in: .rect(cornerRadius: 16, style: .continuous))
+        Label(
+          reason,
+          systemImage: reason.hasSuffix(" 마감") || reason.hasSuffix(" 모집 시작") ? "flag" : "sparkles"
+        )
+        .dearbyText(.controlLabel)
+        .lineLimit(2)
+        .multilineTextAlignment(.leading)
+        .foregroundStyle(Color(.mintForeground))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color(.tealSoft), in: .rect(cornerRadius: 16, style: .continuous))
       }
     }
     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -209,18 +214,51 @@ struct MatchQueueView: View {
 
   // MARK: 행동 줄
 
+  /// 행동 줄 글자의 밀도: 모두 글 + 아이콘 → 주된 행동만 글(모집 예정 · 마감 카드의 단추 넷) → 모두 아이콘
+  private enum ActionDensity {
+    case full, primaryOnly, icons
+  }
+
   /// 같은 폭으로 나눈 높이 52 버튼 줄: 덜 중요한 행동은 선 버튼, 주된 행동은 청록 채움.
-  /// 큰 글씨에서 글이 한 줄에 안 들어가면 아이콘만 있는 줄로 바뀐다(`ViewThatFits`, 이름은 화면 읽기 이름으로 남는다)
+  /// 큰 글씨에서 글이 한 줄에 안 들어가면 글을 줄여 아이콘만 있는 단추로 바뀐다(`ViewThatFits`, 이름은 화면 읽기 이름으로 남는다)
   private var actionRow: some View {
     ViewThatFits(in: .horizontal) {
-      actionButtons.labelStyle(.titleAndIcon)
-      actionButtons.labelStyle(.iconOnly)
+      actionButtons(.full)
+      // 단추가 넷인 카드(모집 예정 · 마감)만 주된 행동의 글을 남기는 중간 단계가 있다
+      if hasPrimaryToggle { actionButtons(.primaryOnly) }
+      actionButtons(.icons)
     }
     .padding(.horizontal, DearbyMetrics.screenHorizontal)
     .padding(.bottom, 8)
   }
 
-  private var actionButtons: some View {
+  /// 지금 카드가 모집 예정이나 모집 마감이라 신청 대신 "열리면 알림" · "시리즈 팔로우"가 주된 자리에 오는지
+  private var hasPrimaryToggle: Bool {
+    guard !model.isAtEnd, let status = model.current?.activity.recruitmentStatus else {
+      return false
+    }
+    return status == .upcoming || status == .closed
+  }
+
+  @ViewBuilder
+  private func actionLabel(
+    _ title: String, systemImage: String, density: ActionDensity, isPrimary: Bool = false
+  ) -> some View {
+    switch density {
+    case .full:
+      Label(title, systemImage: systemImage).labelStyle(.titleAndIcon)
+    case .primaryOnly:
+      if isPrimary {
+        Label(title, systemImage: systemImage).labelStyle(.titleAndIcon)
+      } else {
+        Label(title, systemImage: systemImage).labelStyle(.iconOnly)
+      }
+    case .icons:
+      Label(title, systemImage: systemImage).labelStyle(.iconOnly)
+    }
+  }
+
+  private func actionButtons(_ density: ActionDensity) -> some View {
     HStack(spacing: 8) {
       if model.isAtEnd {
         Button(model.refillFailed ? "다시 받기" : "더 받기") {
@@ -232,22 +270,64 @@ struct MatchQueueView: View {
           .buttonStyle(.dearby(size: .large, fillsWidth: true))
       } else {
         let item = model.current
+        let status = item?.activity.recruitmentStatus
+        // 모집 중이 아니면 찜은 선 버튼이고, 주된 자리는 모집 예정의 "열리면 알림" · 마감의 "시리즈 팔로우"가 맡는다
+        // 글을 줄인 단추는 폭을 나누지 않고 아이콘만큼만 쓴다(주된 행동이 남는 폭을 쓴다)
+        let secondaryFills = !(hasPrimaryToggle && density == .primaryOnly)
         Button {
           if let item { react(.dismiss, to: item) }
         } label: {
-          Label("관심 없음", systemImage: "xmark")
+          actionLabel("관심 없음", systemImage: "xmark", density: density)
         }
-        .buttonStyle(.dearby(.outline, size: .large, fillsWidth: true))
-        Button(action: skip) { Label("건너뛰기", systemImage: "chevron.right") }
-          .buttonStyle(.dearby(.outline, size: .large, fillsWidth: true))
+        .buttonStyle(.dearby(.outline, size: .large, fillsWidth: secondaryFills))
+        .frame(minWidth: secondaryFills ? nil : 52)
+        Button(action: skip) {
+          actionLabel("건너뛰기", systemImage: "chevron.right", density: density)
+        }
+        .buttonStyle(.dearby(.outline, size: .large, fillsWidth: secondaryFills))
+        .frame(minWidth: secondaryFills ? nil : 52)
         Button {
           if let item { bookmark(item, unbookmarks: true) }
         } label: {
-          Label("찜", systemImage: item?.bookmarked == true ? "bookmark.fill" : "bookmark")
+          actionLabel(
+            "찜", systemImage: item?.bookmarked == true ? "bookmark.fill" : "bookmark",
+            density: density, isPrimary: !hasPrimaryToggle)
         }
         .accessibilityLabel(item?.bookmarked == true ? "찜 취소" : "찜")
-        .buttonStyle(.dearby(size: .large, fillsWidth: true))
+        .buttonStyle(
+          .dearby(hasPrimaryToggle ? .outline : .primary, size: .large, fillsWidth: secondaryFills)
+        )
+        .frame(minWidth: secondaryFills ? nil : 52)
         .accessibilityAddTraits(item?.bookmarked == true ? .isSelected : [])
+        if let item, status == .upcoming {
+          let isOn = item.recruitmentAlert
+          Button {
+            model.toggleRecruitmentAlert(item, using: session)
+          } label: {
+            actionLabel(
+              isOn ? "알림 받는 중" : "열리면 알림", systemImage: isOn ? "bell.fill" : "bell",
+              density: density, isPrimary: true)
+          }
+          .buttonStyle(.dearby(isOn ? .mint : .primary, size: .large, fillsWidth: true))
+          .disabled(model.busyToggles.contains(MatchQueueModel.alertKey(item)))
+          .accessibilityLabel("열리면 알림")
+          .accessibilityValue(isOn ? "켜짐" : "꺼짐")
+          .accessibilityHint(isOn ? "누르면 알림을 취소해요" : "모집이 시작되면 알림을 한 번 보내요")
+        } else if let item, status == .closed {
+          let isOn = item.programFollowed
+          Button {
+            model.toggleProgramFollow(item, using: session)
+          } label: {
+            actionLabel(
+              isOn ? "팔로잉" : "시리즈 팔로우", systemImage: isOn ? "checkmark" : "plus",
+              density: density, isPrimary: true)
+          }
+          .buttonStyle(.dearby(isOn ? .mint : .primary, size: .large, fillsWidth: true))
+          .disabled(model.busyToggles.contains(MatchQueueModel.followKey(item)))
+          .accessibilityLabel("시리즈 팔로우")
+          .accessibilityValue(isOn ? "켜짐" : "꺼짐")
+          .accessibilityHint(isOn ? "누르면 팔로우를 취소해요" : "다음 기수가 열리면 알림을 받아요")
+        }
       }
     }
   }
