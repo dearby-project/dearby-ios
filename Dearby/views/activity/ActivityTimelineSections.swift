@@ -16,8 +16,6 @@ struct ActivityTimelineSections: View {
   var assignments: [ActivityAssignment] = []
   let today: CalendarDay
   let now: Date
-  /// 캘린더 파일을 받지 못했을 때(상세가 토스트로 알린다)
-  var onFileFailure: (String) -> Void = { _ in }
   /// 트랙 고르기 시트를 연다
   let choose: () -> Void
   /// 일정 카드에서 사용자가 고른 보기(달력 · 목록, 제목 줄 오른쪽 아이콘 단추). 고르기 전(nil)에는 `defaultScheduleView`
@@ -127,15 +125,6 @@ struct ActivityTimelineSections: View {
             .accessibilityHint("캘린더 구독을 열어요")
             .listRowSeparator(.hidden)
           }
-          // 파일로 받기: 승인이 필요한 활동은 확정된 뒤에만(계약 "파일로 받기도 확정된 뒤에만 됩니다")
-          CalendarFileRow(
-            activityID: activity.id, activityName: activity.name,
-            trackIDs: timeline.trackChoice.trackIds,
-            locked: activity.joinMode == .approval
-              && !ActivityTimelineLabels.isConfirmed(timeline.selection),
-            onFailure: onFileFailure
-          )
-          .listRowSeparator(.hidden)
           // 내 캘린더와 겹치는지 보기: 지원하기 전에도 쓸 수 있다. 이미 받은 일정으로 비교하고 누를 때만 권한을 묻는다
           CalendarOverlapRow(
             source: {

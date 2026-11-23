@@ -21,6 +21,7 @@ struct ActivityDetailView: View {
   /// 선발 과정 · 일정 카드의 재료. 없는 서버이거나 받지 못하면 지금의 일정 묶음을 그린다
   @State private var timeline: ActivityTimelineStore
   @State private var isChoosingTrack = false
+  @State private var showsCalendarFeed = false
   /// 시간표가 있으면 "시간표" 묶음에서 시간표 화면으로 간다
   @State private var timetable: ActivityTimetableStore
   /// 챕터와 과제
@@ -198,7 +199,7 @@ struct ActivityDetailView: View {
             if case .loaded(let activity) = store.status {
               // 모집 예정이면 행동 줄에 "열리면 알림" 칸이 담기 칸 뒤에 나란히 놓인다(계약 "열리면 알림")
               saveRow(
-                appliesOutside: activity.joinMode == .external,
+                activity: activity, appliesOutside: activity.joinMode == .external,
                 showsAlert: activity.recruitmentStatus == .upcoming,
                 application: barlessApplication(activity))
             }
@@ -233,7 +234,7 @@ struct ActivityDetailView: View {
             ActivityTimelineSections(
               activity: activity, timeline: progress, holidays: holidays,
               assignments: curriculum.assignments, today: today,
-              now: .now, onFileFailure: { toast = .failure($0) }
+              now: .now
             ) { isChoosingTrack = true }
           case .loading:
             Section {
@@ -322,6 +323,7 @@ struct ActivityDetailView: View {
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
+    .navigationDestination(isPresented: $showsCalendarFeed) { CalendarSubscriptionView() }
     .navigationDestination(item: $program) { ProgramDetailView(destination: $0.destination) }
     .refreshable {
       async let activity: Void = store.load(using: session)
@@ -397,6 +399,22 @@ struct ActivityDetailView: View {
     }
   }
 
+  // MARK: 캘린더 파일
+
+  /// 파일로 받을 때 넘길 고른 트랙(일정 카드가 쓰는 타임라인의 선택. 아직 받기 전이면 없음)
+  private var fileTrackIDs: [String] {
+    if case .loaded(let progress) = timeline.status { progress.trackChoice.trackIds } else { [] }
+  }
+
+  /// 참가가 확정됐나(타임라인을 받기 전이면 모르니 막지 않고 서버가 판단한다)
+  private var isFileConfirmed: Bool {
+    if case .loaded(let progress) = timeline.status {
+      ActivityTimelineLabels.isConfirmed(progress.selection)
+    } else {
+      true
+    }
+  }
+
   // MARK: 열리면 알림
 
   /// 걸거나 푼다. 로그아웃 상태면 로그인 시트를 거쳐 이어서 건다
@@ -423,20 +441,26 @@ struct ActivityDetailView: View {
 
   // MARK: 담기
 
-  /// 행동 줄(시안 ③ ④): 담기 칸, 모집 예정이면 그 뒤에 "열리면 알림" 칸. 칸은 같은 부품(`DearbyActionTile`)이고 폭을 똑같이 나누며
-  /// 높이는 큰 칸에 맞춘다. 캘린더 연동 칸은 캘린더 차례에 더한다
+  /// 행동 줄(시안 ③ ④): 담기 칸, 모집 예정이면 그 뒤에 "열리면 알림" 칸, 이어서 "캘린더 구독" · "파일로 받기" 칸(웹 · Android와 같은 차례).
+  /// 칸은 같은 부품(`DearbyActionTile`)이고 두 칸씩 줄로 놓아(`DearbyTileGrid`) 폭을 똑같이 나누며 같은 줄 칸의 높이는 큰 칸에 맞춘다
   private func saveRow(
-    appliesOutside: Bool, showsAlert: Bool, application: ActivitySaveButton.BarlessApplication?
+    activity: Activity, appliesOutside: Bool, showsAlert: Bool,
+    application: ActivitySaveButton.BarlessApplication?
   ) -> some View {
-    HStack(spacing: 10) {
+    DearbyTileGrid(spacing: 10) {
       ActivitySaveButton(
         saveType: saving.saveType, appliesOutside: appliesOutside, isBusy: saving.isBusy,
         save: save, remove: requestRemoval, application: application)
       if showsAlert {
         RecruitmentAlertTile(isOn: isAlerted, isBusy: isChangingAlert, action: toggleAlert)
       }
+      // 구독 화면은 로그인한 사람의 것이라 로그아웃 상태면 로그인 시트를 거친 뒤 그리로 간다(웹 · Android와 같다)
+      CalendarSubscribeTile { openLogin { showsCalendarFeed = true } }
+      CalendarFileTile(
+        activityID: store.id, activityName: activity.name, trackIDs: fileTrackIDs,
+        locked: activity.joinMode == .approval && !isFileConfirmed,
+        onFailure: { toast = .failure($0) })
     }
-    .fixedSize(horizontal: false, vertical: true)
     .padding(.top, 12)
     .listRowInsets(.dearbyRow)
     .listRowSeparator(.hidden)
