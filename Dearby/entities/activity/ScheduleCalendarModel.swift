@@ -109,7 +109,7 @@ nonisolated enum ScheduleCalendar {
   }
 
   /// 매일 · 매주(간격 1)를 날짜로 펼친다. 시작 뒤 400일까지. 건너뛸 날은 뺀다(회차 수는 빼기 전에 센다)
-  private static func expand(_ rule: ScheduleRepeat, from start: CalendarDay) -> [CalendarDay] {
+  static func expand(_ rule: ScheduleRepeat, from start: CalendarDay) -> [CalendarDay] {
     guard rule.frequency == .daily || (rule.frequency == .weekly && rule.interval == 1) else {
       return []
     }

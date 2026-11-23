@@ -7,7 +7,7 @@ import SwiftUI
 /// 담긴 활동이면 고른 구분은 내 기록의 것이고, 담긴 뒤 구분을 바꾸면 기록도 바꾼다. 고른 뒤 값이 달라진 칸은 아래 토스트로 알린다(③-i).
 /// 모집 중이면 아래에 떠 있는 버튼이 신청 링크(없으면 공식 안내)를, 아니면 공식 안내를 연다.
 /// 앱에서 참여하는 활동(`INSTANT` · `APPROVAL`)은 그 자리가 참여 막대다(`JoinBar`: 신청 · 지원서 · 취소).
-/// 이 화면은 `NavigationStack` 안에 push한다(탭 막대는 숨긴다). 캘린더 · 겹침 확인 · 지도는 이슈 #19의 다음 차례
+/// 이 화면은 `NavigationStack` 안에 push한다(탭 막대는 숨긴다). 겹침 확인은 일정 카드의 `내 캘린더와 겹치는지 보기`(`CalendarOverlapRow`). 지도는 이슈 #19의 다음 차례
 struct ActivityDetailView: View {
   @Environment(SessionStore.self) private var session
   @Environment(\.openURL) private var openURL

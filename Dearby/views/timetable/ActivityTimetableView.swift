@@ -171,6 +171,10 @@ struct ActivityTimetableView: View {
           }
           .buttonStyle(.dearbyPress)
         }
+        // 내 캘린더와 겹치는지 보기: 활동의 일정(전체 시간)을 눌렀을 때 받아 와 비교한다
+        CalendarOverlapRow(source: {
+          await CalendarOverlapSource.load(activityID: store.activityID, using: session)
+        })
         if timetable.participant {
           DearbySegmentedControl(
             values: [Mode.mine, Mode.all],

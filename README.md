@@ -117,6 +117,7 @@ Dearby/
     inquiry/        지원팀 문의 시트(InquirySheet)
     affiliation/    소속 추가 단계(AffiliationAddModel)·Firebase 이메일 링크 REST(EmailLink)
     calendar-file/  활동의 일정을 캘린더 파일(ics)로 받아 임시 파일로 두기(CalendarFile)
+    calendar-overlap/ 기기 캘린더 읽기 권한을 묻고 활동 일정과 비교하기(CalendarOverlapChecker)
     live-activity/  오늘 카드로 라이브 액티비티를 띄우기 · 고치기 · 끝내기(TodayLiveActivityController)
     theme-mode/     화면 모드 값(ThemeMode)
   entities/
@@ -348,6 +349,10 @@ Dearby/
   * 승인이 필요한 활동(`joinMode` `APPROVAL`)은 확정 전에는 줄이 꺼지고 `참가가 확정되면 받을 수 있어요`. 서버 409(`NOT_CONFIRMED`)도 같은 문장의 토스트, 404는 `받을 일정이 없어요`.
   * 일정 하나만 받기(`GET /v1/schedules/{id}/calendar.ics`)는 넣지 않았습니다(일정 줄에 행동을 두지 않는 지금 카드 모양을 지켰습니다).
   * 가짜 상태: `DEARBY_FIXTURE_SCREEN=activityTimeline`(+ `DEARBY_FIXTURE_TIMELINE=confirmed`, `DEARBY_FIXTURE_FILE=open`이면 받은 파일의 미리 보기를 바로 연다) · `calendarFile`(줄 두 모양만).
+* 내 캘린더와 겹치는지 보기(계약 02 "내 캘린더와 겹치는지 보기", DECISIONS 2026-11-16 "겹침 확인" · "바쁨/한가함"): 활동 상세 일정 카드의 `파일로 받기` 아래와 활동 시간표 화면 위쪽 줄(`바뀐 일정 · 쉬는 날 보기` 아래)에 `내 캘린더와 겹치는지 보기`(`CalendarOverlapRow`). 지원하기 전에도 누를 수 있고 웹에는 없습니다. 비교는 기기 안에서만 하고 서버로 보내거나 저장하지 않으며, 겹쳐도 지원 · 담기를 막지 않고, 달력에 개인 일정을 항상 겹쳐 보이는 기능은 없습니다.
+  * 권한: 누를 때만 `EKEventStore.requestFullAccessToEvents()`를 묻습니다(비교할 회차가 없으면 묻지 않음). `NSCalendarsFullAccessUsageDescription`(`Config/Info.plist`): `활동 일정과 내 캘린더 일정이 겹치는지 기기 안에서만 비교해요.` 거절 · 제한 · 추가만 허용이면 결과 시트가 설정에서 `전체 접근`을 켜는 방법과 `설정 열기`를 보입니다.
+  * 규칙은 화면과 EventKit에서 떨어진 순수 함수 `entities/activity/CalendarOverlap`에 있고(Android도 같은 규칙), 주석이 기준입니다. 겹침은 반열린 구간 `[s1, e1)` · `[s2, e2)`가 `s1 < e2 && s2 < e1`일 때이고 끝과 시작이 같으면 겹치지 않습니다. 비교하는 회차는 일정 카드가 받은 타임라인(내 구분으로 해석: 공통 + 내 트랙의 활동 일정)에서 만들고, 프로그램은 아직 지나지 않은 회차(`end > now`), 이벤트는 전체 시간입니다(일정이 없으면 활동 기간). 반복은 서버 회차(92일) + 회차 예외 + 매일 · 매주 펼침(일정 달력과 같음)입니다. 기기 일정 중 종일 · 취소 · 내가 거절(attendee `isCurrentUser` + declined) · 한가함(availability free)과, ics가 넣은 URL(`/activities/{활동 id}`) · UID(`schedule-{일정 id}` · `activity-{id}` · `recruitment-end-{id}` · `assignment-due-{id}-…`@`dearby.wid.io.kr`)가 같은 활동을 가리키는 항목은 세지 않습니다(URL · 메모 · `calendarItemExternalIdentifier`로 확인).
+  * 결과 시트(`CalendarOverlapSheet`): `일정 120개 중 3개가 겹쳐요`, 겹치는 날짜별 소제목 아래 겹친 회차(제목 · 시간)와 겹친 개인 일정(제목 · 시간). 없으면 `겹치는 일정이 없어요`. 갈리는 구분을 고르기 전이면 `트랙 고르기`로 안내합니다. 읽는 기간은 회차의 첫 시작부터 마지막 끝까지이고 EventKit 한 번 읽기 한도(4년)를 넘으면 앞의 4년만 봅니다. 가짜 상태는 만들지 않았습니다(시뮬레이터 확인 안 함).
 
 ## 활동 상세
 
@@ -404,7 +409,7 @@ Dearby/
   * `팀` 묶음의 시트(답하기 · 팀 만들기 · 신고)와 알림창은 묶음(`Section`)이 아니라 묶음 머리에 단다. 묶음에 달면 줄마다 붙어 서로 막아 시트가 열리지 않았다(가짜 상태에서 확인).
   * 알림 `TEAM_INVITED` · `TEAM_JOIN_REQUESTED` · `TEAM_ASSIGNED` · `TEAM_BELOW_MIN`은 기본 규칙대로 활동 상세를 열고, 받은 초대는 그 상세의 `팀` 묶음에 보인다(`invitationId`로 시트를 바로 띄우지는 않는다).
   * 가짜 상태: `DEARBY_FIXTURE_SCREEN=teamSection|team|teamFind`(+ `DEARBY_FIXTURE_TEAM=leader|member|applied|formation`, `DEARBY_FIXTURE_TEAMINVITE=1`(+ `DEARBY_FIXTURE_TEAMREPORT=sheet|afterReport|answer`: 메시지 신고 시트 · 신고 뒤 차단 묻기 · 답하기 시트). 팀원 하린은 연락처와 받은 명함이 있고 민지는 없다), 관리자 막대 `activityOpen` + `DEARBY_FIXTURE_JOIN=approval DEARBY_FIXTURE_HOST=1`.
-* 그리지 않는 것: 소개 글(서버에 칸이 없음), 분야 태그(분야 화면은 서버가 없음), 내 활동에 추가 · 캘린더 연동 · 겹침 확인 · 지도(#19), 선발 결과 선택지(`statusOptions`, 내 활동).
+* 그리지 않는 것: 소개 글(서버에 칸이 없음), 분야 태그(분야 화면은 서버가 없음), 내 활동에 추가 · 캘린더 연동 · 지도(#19), 선발 결과 선택지(`statusOptions`, 내 활동).
 
 ## 프로그램 화면
 
@@ -637,7 +642,7 @@ Apple · Google · 디스코드 세 가지입니다([서버 auth.md](https://git
 * 탈퇴(`SessionStore.deleteAccount`)는 복구 없음 · 모든 로그인 수단 끊김 · 30일 뒤 파기 · 핸들 2년 못 씀을 알리는 확인(파괴적 역할)을 받은 뒤 `DELETE /v1/users/me`, 204면 `signOut()`입니다. 이미 탈퇴해 refresh가 거절되면(`signedOut`) 성공으로 봅니다. 네트워크 · 서버 오류면 로그인을 유지하고 알림창으로 알립니다.
 * 핸들 바꾸기(`features/change-handle`)는 프로필 만들기와 같은 입력 묶음(`entities/profile/HandleFieldSection`)을 쓰고 `MyProfileStore.changeHandle`로 저장합니다. 지금 핸들과 같으면 변경 버튼이 꺼집니다.
 * 화면 모드는 `@AppStorage("dearby-theme-mode")`(UserDefaults, 이 기기에만. 토큰이 아님)에 `system` · `light` · `dark`로 두고 `RootView`가 `preferredColorScheme`으로 적용합니다.
-* 권한 줄은 허용됨 · 추가만 허용됨 · 허용 안 됨 · 제한됨이면 시스템 설정으로 보냅니다. 앱이 아직 묻지 않았으면(`notDetermined`) 설정 앱에 이 앱의 캘린더 항목이 없어 누를 수 없는 줄입니다. 권한 요청은 캘린더를 쓰는 기능(겹침 확인)이 한다.
+* 권한 줄은 허용됨 · 추가만 허용됨 · 허용 안 됨 · 제한됨이면 시스템 설정으로 보냅니다. 앱이 아직 묻지 않았으면(`notDetermined`) 설정 앱에 이 앱의 캘린더 항목이 없어 누를 수 없는 줄입니다. 권한 요청은 캘린더를 쓰는 기능(겹침 확인, [캘린더 구독](#캘린더-구독))이 한다.
 * 스토어 리뷰는 `https://apps.apple.com/app/id{DEARBY_APP_STORE_ID}?action=write-review`입니다. 앱 id가 비어 있으면 줄을 숨깁니다(저장소에서 앱 id를 알 수 없었음).
 * 바닥 줄 약관 링크는 `DEARBY_WEB_ORIGIN` 기준 `/terms` · `/privacy` · `/licenses`를 브라우저로 엽니다(웹 페이지는 웹 #40).
 * 지원팀 문의는 이메일(프로필 이메일 연락처로 미리 채움)과 내용(2000자)을 보냅니다. 입력이 있으면 아래로 쓸어 닫지 못하고 취소가 한 번 묻습니다. 429는 "지금은 문의를 받지 못해요" 안내입니다.
