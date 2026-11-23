@@ -4,7 +4,7 @@ import SwiftUI
 /// 서버에 칸이 없는 소개 글은 그리지 않는다. 값이 없는 묶음은 통째로 그리지 않는다.
 /// 값은 고른 구분으로 해석한 것(`resolved`)이고, 남은 묶음이 있는 칸(장소 · 자격의 필수와 우대 · 참여비 · 혜택 · 활동 기간 · 대신당하는 기본 일정)은
 /// 값 대신 `〈묶음〉을 선택하면 볼 수 있어요`와 `선택하기 ›`(구분 고르기 메뉴)를 보인다(서버 표시 규칙, `ActivityChoices`, 시안 ③-f ③-g ③-h).
-/// 겹침 확인은 일정 카드의 `내 캘린더와 겹치는지 보기`(`CalendarOverlapRow`). 지도 · 캘린더는 활동 상세 이슈 #19의 다음 차례
+/// 겹침 확인은 일정 카드의 `내 캘린더와 겹치는지 보기`(`CalendarOverlapRow`). 장소의 지도(`PlaceMapBlock`)는 장소 묶음 안에 붙는다. 캘린더는 활동 상세 이슈 #19의 다음 차례
 struct ActivityDetailSections: View {
   let activity: Activity
   let resolved: ResolvedActivity
@@ -175,6 +175,9 @@ struct ActivityDetailSections: View {
             }
           }
           .accessibilityElement(children: .combine)
+          if let target = resolved.place?.mapTarget {
+            PlaceMapBlock(target: target)
+          }
         } else {
           pendingRow(pending, what: "장소를 볼 수 있어요")
         }
