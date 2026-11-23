@@ -10,6 +10,7 @@
 		D1A0000000000000000002A1 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = D1A0000000000000000003A2 /* GoogleSignIn */; };
 		D1A0000000000000000002B1 /* DearbyCore in Frameworks */ = {isa = PBXBuildFile; productRef = D1A0000000000000000003B2 /* DearbyCore */; };
 		D1A0000000000000000002C1 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = D1A0000000000000000003C2 /* FirebaseMessaging */; };
+		D1A0000000000000000002D1 /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = D1A0000000000000000003D2 /* Lottie */; };
 		D1A000000000000000000405 /* DearbyWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D1A000000000000000000401 /* DearbyWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -84,6 +85,7 @@
 				D1A0000000000000000002A1 /* GoogleSignIn in Frameworks */,
 				D1A0000000000000000002B1 /* DearbyCore in Frameworks */,
 				D1A0000000000000000002C1 /* FirebaseMessaging in Frameworks */,
+				D1A0000000000000000002D1 /* Lottie in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -153,6 +155,7 @@
 				D1A0000000000000000003A2 /* GoogleSignIn */,
 				D1A0000000000000000003B2 /* DearbyCore */,
 				D1A0000000000000000003C2 /* FirebaseMessaging */,
+				D1A0000000000000000003D2 /* Lottie */,
 			);
 			productName = Dearby;
 			productReference = D1A0000000000000000000A1 /* Dearby.app */;
@@ -211,6 +214,7 @@
 				D1A0000000000000000003A1 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 				D1A0000000000000000003B1 /* XCLocalSwiftPackageReference "Vendor/DearbyCore" */,
 				D1A0000000000000000003C1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				D1A0000000000000000003D1 /* XCRemoteSwiftPackageReference "lottie-spm" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = D1A0000000000000000000E2 /* Products */;
@@ -575,6 +579,14 @@
 				minimumVersion = 13.0.0;
 			};
 		};
+		D1A0000000000000000003D1 /* XCRemoteSwiftPackageReference "lottie-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/airbnb/lottie-spm";
+			requirement = {
+				kind = exactVersion;
+				version = 4.6.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -591,6 +603,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D1A0000000000000000003C1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseMessaging;
+		};
+		D1A0000000000000000003D2 /* Lottie */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D1A0000000000000000003D1 /* XCRemoteSwiftPackageReference "lottie-spm" */;
+			productName = Lottie;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -44,51 +44,51 @@ struct TodayTimetableSection: View {
   }
 }
 
-/// 오늘 카드의 작은 `Live` 단추(계약 02 "잠금 화면의 진행 중 표시"): 누르면 1시간 전 규칙과 상관없이 그 활동의 라이브 액티비티(다이나믹 아일랜드 포함)를
-/// 바로 시작하고 단추가 켜진 모양이 되며, 다시 누르면 끝낸다. 꺼짐은 조작 면 캡슐(`.outline`)에 방송 아이콘, 켜짐은 민트 캡슐(`.mint`)에 점이다.
-/// 글은 `Live`뿐이라 화면 읽기에는 `잠금 화면에 띄우기` · `그만 띄우기`와 켜짐 상태(`isSelected`)를 따로 준다.
-/// 시스템 설정에서 라이브 액티비티가 꺼져 있으면 단추 대신 안내와 `설정 열기`다
-private struct TodayLivePinRow: View {
+/// 오늘 카드의 Live 아이콘 단추(계약 02 "잠금 화면의 진행 중 표시", 2026-11-23 사용자 결정 "프로그램 로고 아래에 Live 로띠 아이콘 버튼"):
+/// 썸네일 바로 아래 빈자리에 얹고 그 자리(썸네일 폭 64 × 44) 전체가 눌린다. 그림은 24pt `DearbyLiveIcon`(직접 만든 Lottie)이다.
+///
+/// * 꺼짐: 멈춘 아이콘(보조 글자색). 누르면 30분 전 규칙과 상관없이 그 활동의 라이브 액티비티(다이나믹 아일랜드 포함)를 바로 띄우고(`pin`)
+///   아이콘이 강조색으로 움직인다(전파가 퍼지는 1.4초 고리, 동작 줄이기면 정지). 다시 누르면 내린다(`unpin`)
+/// * 시스템 설정에서 라이브 액티비티가 꺼져 있으면 아이콘을 흐리게 두고, 누르면 켜는 방법과 `설정 열기`를 알림창으로 알린다
+/// * 화면 읽기: 이름 `잠금 화면에 띄우기` · `그만 띄우기`, 켜짐은 `isSelected`
+private struct TodayLiveButton: View {
   let activityID: String
   @Environment(\.openURL) private var openURL
+  @State private var isExplainingOff = false
   private let controller = TodayLiveActivityController.shared
 
   var body: some View {
-    if controller.isEnabled {
-      let isShown = controller.shownIDs.contains(activityID)
-      HStack {
-        Spacer(minLength: 0)
-        Button {
-          Task {
-            if isShown {
-              await controller.unpin(activityID)
-            } else {
-              await controller.pin(activityID)
-            }
-          }
-        } label: {
-          HStack(spacing: 5) {
-            Image(systemName: isShown ? "circle.fill" : "dot.radiowaves.left.and.right")
-              .imageScale(.small)
-              .accessibilityHidden(true)
-            Text("Live")
-          }
-        }
-        .buttonStyle(.dearby(isShown ? .mint : .outline, size: .small))
-        .accessibilityLabel(isShown ? "그만 띄우기" : "잠금 화면에 띄우기")
-        .accessibilityAddTraits(isShown ? .isSelected : [])
+    let isEnabled = controller.isEnabled
+    let isShown = isEnabled && controller.shownIDs.contains(activityID)
+    Button {
+      guard isEnabled else {
+        isExplainingOff = true
+        return
       }
-    } else {
-      HStack(spacing: 10) {
-        Text("설정에서 라이브 액티비티를 켜 주세요")
-          .dearbyText(.caption)
-          .foregroundStyle(Color(.textSecondary))
-          .frame(maxWidth: .infinity, alignment: .leading)
-        Button("설정 열기") {
-          if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+      Task {
+        if isShown {
+          await controller.unpin(activityID)
+        } else {
+          await controller.pin(activityID)
         }
-        .buttonStyle(.dearby(.mint, size: .small))
       }
+    } label: {
+      DearbyLiveIcon(isOn: isShown)
+        .opacity(isEnabled ? 1 : 0.4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(.rect)
+    }
+    .buttonStyle(.dearbyPress(cornerRadius: DearbyRadius.control))
+    .accessibilityLabel(isShown ? "그만 띄우기" : "잠금 화면에 띄우기")
+    .accessibilityAddTraits(isShown ? .isSelected : [])
+    .accessibilityHint(isEnabled ? "" : "라이브 액티비티가 꺼져 있어요. 누르면 켜는 방법을 알려 줘요")
+    .alert("라이브 액티비티가 꺼져 있어요", isPresented: $isExplainingOff) {
+      Button("설정 열기") {
+        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+      }
+      Button("닫기", role: .cancel) {}
+    } message: {
+      Text("설정의 Dearby에서 라이브 액티비티를 켜면 오늘 일정을 잠금 화면과 다이나믹 아일랜드에 띄울 수 있어요.")
     }
   }
 }
@@ -102,37 +102,25 @@ private struct TodayTimetableCardView: View {
   var body: some View {
     let block = card.block
     VStack(alignment: .leading, spacing: 10) {
-      NavigationLink(value: ActivityTimetableDestination(activityID: block.activityId)) {
-        // 간결 행(시안 `row.cz`): 종류 → 썸네일 → 상태 → LIVE, 글 열은 조직 줄 → 활동 이름 → 오늘 시각 · 장소
-        if let program = mine?.activity.program {
-          ActivityRowFrame(
-            program: program, name: block.activityName,
-            glyph: mine.flatMap(MyActivityLabels.glyph).map {
-              DearbyStateGlyph(symbol: $0.kind.symbol, tint: $0.kind.tint, title: $0.title)
-            },
-            isLive: card.isLive
-          ) { info }
-        } else {
-          VStack(alignment: .leading, spacing: 3) {
-            // 큰 글씨에서 알약이 이름 옆에 못 앉으면 이름 아래로 내린다
-            ViewThatFits(in: .horizontal) {
-              HStack(spacing: 8) {
-                title
-                if card.isLive { DearbyLivePill() }
-              }
-              VStack(alignment: .leading, spacing: 6) {
-                title
-                if card.isLive { DearbyLivePill() }
-              }
-            }
-            info
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
+      // Live 아이콘 단추는 썸네일 바로 아래 빈자리에 링크 밖에서 얹는다(링크와 겹치지 않고 따로 눌리며, 화면 읽기에서도 따로 읽힌다)
+      HStack(alignment: .top, spacing: 4) {
+        link
+        // 썸네일이 없는 카드(내 활동에서 같은 활동을 못 찾음)는 단추를 오른쪽 위에 둔다
+        if hasLiveButton, mine?.activity.program == nil {
+          TodayLiveButton(activityID: block.activityId).frame(width: 44, height: 44)
         }
       }
-      .navigationLinkIndicatorVisibility(.hidden)
-      .accessibilityElement(children: .combine)
-      // 지금 · 다음 줄과 `Live` 단추는 글 열(왼쪽 76)에 맞춘다
+      .overlayPreferenceValue(RowThumbnailSlotKey.self) { anchor in
+        if hasLiveButton, let anchor {
+          GeometryReader { proxy in
+            let slot = proxy[anchor]
+            TodayLiveButton(activityID: block.activityId)
+              .frame(width: slot.width, height: slot.height)
+              .position(x: slot.midX, y: slot.midY)
+          }
+        }
+      }
+      // 지금 · 다음 줄은 글 열(왼쪽 76)에 맞춘다
       if card.current != nil || card.next != nil {
         VStack(alignment: .leading, spacing: 10) {
           if let current = card.current { line("지금", current) }
@@ -140,10 +128,46 @@ private struct TodayTimetableCardView: View {
         }
         .padding(.leading, 76)
       }
-      if card.state != "ENDED" {
-        TodayLivePinRow(activityID: block.activityId).padding(.leading, 76)
+    }
+  }
+
+  /// 끝난 카드에는 Live 단추가 없다
+  private var hasLiveButton: Bool { card.state != "ENDED" }
+
+  /// 카드 윗부분(종류 · 썸네일 · 이름 · 시각 · 장소): 그 활동의 내 일정으로 가는 링크
+  private var link: some View {
+    let block = card.block
+    return NavigationLink(value: ActivityTimetableDestination(activityID: block.activityId)) {
+      // 간결 행(시안 `row.cz`): 종류 → 썸네일 → (Live 단추 자리) → 상태 → LIVE, 글 열은 조직 줄 → 활동 이름 → 오늘 시각 · 장소
+      if let program = mine?.activity.program {
+        ActivityRowFrame(
+          program: program, name: block.activityName,
+          glyph: mine.flatMap(MyActivityLabels.glyph).map {
+            DearbyStateGlyph(symbol: $0.kind.symbol, tint: $0.kind.tint, title: $0.title)
+          },
+          isLive: card.isLive,
+          thumbnailSlot: hasLiveButton ? 44 : nil
+        ) { info }
+      } else {
+        VStack(alignment: .leading, spacing: 3) {
+          // 큰 글씨에서 알약이 이름 옆에 못 앉으면 이름 아래로 내린다
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+              title
+              if card.isLive { DearbyLivePill() }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+              title
+              if card.isLive { DearbyLivePill() }
+            }
+          }
+          info
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
       }
     }
+    .navigationLinkIndicatorVisibility(.hidden)
+    .accessibilityElement(children: .combine)
   }
 
   private var title: some View {
