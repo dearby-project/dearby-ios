@@ -124,6 +124,16 @@ struct ActivityTimelineSections: View {
             onFailure: onFileFailure
           )
           .listRowSeparator(.hidden)
+          // 내 캘린더와 겹치는지 보기: 지원하기 전에도 쓸 수 있다. 이미 받은 일정으로 비교하고 누를 때만 권한을 묻는다
+          CalendarOverlapRow(
+            source: {
+              CalendarOverlap.Input(
+                activityID: activity.id, isEvent: activity.program.mode == "EVENT",
+                schedules: timeline.schedules, period: timeline.period, holidays: holidays,
+                datesHidden: timeline.datesHidden)
+            }, chooseTrack: choose
+          )
+          .listRowSeparator(.hidden)
           ForEach(links, id: \.id) { link in
             Link(destination: link.url) {
               Label("\(link.title) 온라인 링크", systemImage: "link")
