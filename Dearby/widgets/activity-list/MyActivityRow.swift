@@ -56,7 +56,7 @@ struct MyActivityRow: View {
       }
     }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(MyActivityLabels.spoken(item))
+    .accessibilityLabel(MyActivityLabels.spoken(item, tasks: tasks, today: today))
   }
 }
 

@@ -53,8 +53,9 @@ private struct TodayLiveCard: View {
         TodayLockScreenView(
           attributes: card.plan.attributes, state: card.plan.state, now: context.date,
           liveToggle: AnyView(
+            // 보이지 않지만 화면 읽기에는 남겨 머리 줄 `LIVE`를 `진행 중`으로 읽게 한다(`hidden()`은 읽기에서도 뺀다)
             DearbyLivePill()
-              .hidden()
+              .opacity(0)
               .anchorPreference(key: RowLiveSlotKey.self, value: .bounds) { $0 }
           )
         )

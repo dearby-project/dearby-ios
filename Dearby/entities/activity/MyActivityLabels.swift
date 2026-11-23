@@ -227,16 +227,40 @@ nonisolated enum MyActivityLabels {
     return completion.isSelfRecorded ? "\(date) · 본인이 기록함" : date
   }
 
-  static func spoken(_ item: MyActivity, now: Date = .now) -> String {
+  /// 화면에 보이는 줄과 같은 낱말 · 같은 순서로 읽는다: 오늘 일정이 있는 활동(`today`)은 다음 일정 줄 대신 `오늘 10:00 ~ 12:00` · 오늘의 장소 · 바뀐 일정 · 보강 · 끝났어요를,
+  /// 참가 중 활동의 과제 줄(`tasks`)은 `과제 …`를 읽는다. `LIVE` 알약은 따로 눌리는 토글이라 줄과 따로 읽는다
+  static func spoken(
+    _ item: MyActivity, tasks: ActivityTasks? = nil, today: TodayTimetableCard? = nil,
+    now: Date = .now
+  ) -> String {
     let activity = item.activity
     var parts = [activity.name]
     if let glyph = glyph(item) { parts.append(glyph.title) }
-    if let next = nextLine(item, now: now) {
-      parts.append("\(next.label) \(next.spokenValue)")
-    } else if let ended = endedLine(item, today: .today(now: now)) {
-      parts.append("\(ended.label) \(ended.value)")
+    if let today {
+      let block = today.block
+      if let time = TimetableLabels.momentRange(block.from, block.to) { parts.append("오늘 \(time)") }
+      if let place = ActivityLabels.placeLine(block.place) ?? placeLine(item) {
+        parts.append("장소 \(place)")
+      }
+      if block.changed || block.makeup {
+        if block.cancelled {
+          parts.append(ScheduleChangeLabels.cancelled)
+        } else if block.changed {
+          parts.append(ScheduleChangeLabels.changed)
+        }
+        if block.makeup { parts.append(ScheduleChangeLabels.makeup) }
+      } else if today.state == "ENDED" {
+        parts.append("끝났어요")
+      }
+    } else {
+      if let next = nextLine(item, now: now) {
+        parts.append("\(next.label) \(next.spokenValue)")
+      } else if let ended = endedLine(item, today: .today(now: now)) {
+        parts.append("\(ended.label) \(ended.value)")
+      }
+      if let place = placeLine(item) { parts.append("장소 \(place)") }
     }
-    if let place = placeLine(item) { parts.append("장소 \(place)") }
+    if let tasks { parts.append("과제 \(MyActivityCardLabels.taskValue(tasks))") }
     if let completion = completionValue(item) { parts.append("수료 \(completion)") }
     if item.attendedAt != nil { parts.append("참여, 본인이 기록함") }
     if item.isAwaitingConfirmation { parts.append("확인 기다리는 중") }

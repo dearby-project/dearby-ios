@@ -50,7 +50,8 @@ struct TodayLockScreenView: View {
   ) -> some View {
     HStack(spacing: 6) {
       if let liveToggle {
-        liveToggle
+        // 알약 자리는 `LIVE`일 때만 `진행 중`으로 읽는다(`시작 전`에는 읽지 않고 옆 글자가 상태를 말한다)
+        liveToggle.accessibilityHidden(label != "LIVE")
         if label != "LIVE" {
           Text(label)
             .font(.custom("Pretendard-Bold", size: 12, relativeTo: .caption))
