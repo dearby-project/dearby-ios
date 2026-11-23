@@ -126,7 +126,6 @@ struct MatchQueueView: View {
             // 대표 활동만 빠지고 다른 기수가 있으면 카드는 남는다
             if item.activityCount >= 2 { Text("이 기수만 빼고 다른 기수를 보여 줘요") }
           }
-          Button("이 시리즈 숨기기") { react(.hideProgram, to: item) }
         }
       } label: {
         Image(systemName: "ellipsis")

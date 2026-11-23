@@ -85,7 +85,7 @@ final class MatchQueueModel {
     switch status {
     case .idle, .loading: "불러오는 중이에요"
     case .failed: "불러오지 못했어요. 눌러서 다시 시도"
-    case .loaded: items.isEmpty ? "오늘 고른 활동이 없어요" : "활동 \(total)개 중 \(seen)개 봤어요"
+    case .loaded: items.isEmpty ? "오늘 고른 활동이 없어요" : "시리즈 \(total)개 중 \(seen)개 봤어요"
     }
   }
 
