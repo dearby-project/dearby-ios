@@ -3,26 +3,15 @@ import SwiftUI
 /// 홈 맨 위의 Live 카드(계약 02 "앱의 Live 카드", 2026-11-23): 지금 잠금 화면에 라이브 액티비티가 떠 있는 활동(30분 전 규칙으로 저절로 뜬 것과
 /// `LIVE` 알약으로 띄운 것 모두, `TodayLiveActivityController.shownIDs`)만 잠금 화면 모양 그대로 카드로 보인다(`TodayLockScreenView`를 위젯 확장과 함께 쓴다).
 /// 활동 이름, 지금 항목과 장소(시작 전에는 첫 항목과 시작 시각), 다음 항목과 시작 시각, 다음까지 남은 시간이고 고를 항목이 남은 시간대는 `고를 항목 n개`다.
-/// 카드의 머리 줄 `LIVE`가 켜진 알약 토글이라 누르면 끄고(카드가 사라지고 내 활동 줄로 돌아간다), 카드를 누르면 그 활동의 오늘 "내 일정"으로 간다.
-/// 진행 중인 것, 곧 시작하는 것 순으로 쌓고 둘까지 보인다. 나머지는 `오늘 일정 더 보기`로 내 시간표에 보낸다. 켜진 것이 없으면 이 자리는 비운다
+/// 카드의 머리 줄 `LIVE`가 켜진 알약 토글이라 누르면 끄고(카드만 사라지고 내 활동 줄은 그대로다), 카드를 누르면 그 활동의 오늘 "내 일정"으로 간다.
+/// 진행 중인 것, 곧 시작하는 것 순으로 개수 제한 없이 쌓는다(`오늘 일정 더 보기`는 두지 않는다). 켜진 것이 없으면 이 자리는 비운다
 struct TodayLiveCardsSection: View {
   let cards: [TodayLiveCards.Card]
-  /// 보이지 못한 카드가 더 있는지
-  let hasMore: Bool
-  /// 내 시간표를 연다(목록 줄 안의 `NavigationLink`는 단추 모양을 받지 않아 단추로 두고 홈이 push한다)
-  let openMyTimetable: () -> Void
 
   var body: some View {
     Section {
       ForEach(cards) { card in
         TodayLiveCard(card: card)
-          .listRowInsets(.dearbyRow)
-          .listRowSeparator(.hidden)
-      }
-      if hasMore {
-        Button("오늘 일정 더 보기", action: openMyTimetable)
-          .buttonStyle(.dearby(.mint, size: .small))
-          .frame(maxWidth: .infinity)
           .listRowInsets(.dearbyRow)
           .listRowSeparator(.hidden)
       }

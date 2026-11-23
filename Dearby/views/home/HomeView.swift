@@ -173,26 +173,17 @@ struct HomeView: View {
 
   // MARK: 내 활동(시안 14)
 
-  /// 홈 맨 위 Live 카드(계약 02 "앱의 Live 카드"): 지금 잠금 화면에 떠 있는 활동만. 둘까지 보이고 나머지는 `오늘 일정 더 보기`
+  /// 홈 맨 위 Live 카드(계약 02 "Live 카드"): 지금 잠금 화면에 떠 있는 활동만, 개수 제한 없이 쌓는다. 줄의 `shownIDs`와 같아 어느 쪽 토글로 꺼도 함께 꺼진다
   private var liveCards: [TodayLiveCards.Card] {
     guard session.userID != nil else { return [] }
-    let all = TodayLiveCards.cards(
+    return TodayLiveCards.cards(
       todayCards: today.cards, shownIDs: live.isEnabled ? live.shownIDs : [])
-    return Array(all.prefix(Self.liveCardLimit))
   }
-  private var hasMoreLive: Bool {
-    session.userID != nil
-      && TodayLiveCards.cards(
-        todayCards: today.cards, shownIDs: live.isEnabled ? live.shownIDs : []
-      ).count
-        > Self.liveCardLimit
-  }
-  private static let liveCardLimit = 2
 
-  /// 참가 중 카드 목록(Live 카드로 올라간 활동은 뺀다). 지원 중 · 참가 중은 다섯 장까지 보인다
+  /// 지원 중 · 참가 중 카드 목록(Live 카드에 오른 활동도 그대로 둔다). 다섯 장까지 보인다
   private var applying: [MyActivity] { Array(MyActivityCardLabels.applying(mine.items).prefix(5)) }
-  private func participatingRows(excluding liveIDs: Set<String>) -> [MyActivity] {
-    Array(MyActivityCardLabels.participating(mine.items, todayIDs: liveIDs).prefix(5))
+  private var participatingRows: [MyActivity] {
+    Array(MyActivityCardLabels.participating(mine.items).prefix(5))
   }
 
   /// 활동의 오늘 카드(오늘 일정이 있는 활동의 줄에 오늘 시각 줄과 `LIVE` 토글을 붙인다). 끝나지 않은 것을 먼저 고른다
@@ -212,14 +203,21 @@ struct HomeView: View {
   @ViewBuilder
   private var signedInSections: some View {
     let title = "내 활동"
-    let applying = applying
     let liveCards = liveCards
-    let participating = participatingRows(excluding: Set(liveCards.map(\.id)))
-    let hasCards = !liveCards.isEmpty || !applying.isEmpty || !participating.isEmpty
+    let calendarToday = CalendarDay.today()
+    let rows = (applying + participatingRows).sorted {
+      (MyActivityCardLabels.nextInstant($0) ?? .distantFuture)
+        < (MyActivityCardLabels.nextInstant($1) ?? .distantFuture)
+    }
+    let groups = MyActivityLabels.groupByNextDay(rows) { item in
+      MyActivityLabels.nextDay(
+        item, today: calendarToday,
+        hasTodayCard: item.status != .selecting && todayCard(for: item.activityId) != nil)
+    }
+    let hasCards = !liveCards.isEmpty || !rows.isEmpty
     // 맨 위: Live 카드(켜진 활동만, 없으면 자리 없음) → 빠른 단추(오늘 일정이 있는 날만)
     if !liveCards.isEmpty {
-      TodayLiveCardsSection(
-        cards: liveCards, hasMore: hasMoreLive, openMyTimetable: { showsMyTimetable = true })
+      TodayLiveCardsSection(cards: liveCards)
     }
     if !today.cards.isEmpty {
       TodayQuickButton(
@@ -235,29 +233,27 @@ struct HomeView: View {
       if !hasCards {
         Section { DearbyEmptyLine(text: "아직 참여 중인 활동이 없어요", systemImage: Self.myIcon) }
       }
-      if !applying.isEmpty {
+      // 줄마다의 다음 날짜로 묶고 날짜 소제목을 둔다(계약 02 "내 활동 줄의 날짜 묶음"). 지원 중 · 참가 중은 줄의 상태 글리프로 가른다
+      ForEach(groups) { group in
         Section {
-          HomeSectionHeader(title: "지원 중", sub: "발표가 가까운 순")
-          ForEach(applying) { item in
-            MyActivityLinkRow(
-              item: item, answers: answers, onAnswered: { mine.replace($0) },
-              onFailure: { toast = $0 }
-            )
-            .listRowInsets(.dearbyRow)
+          ForEach(group.items) { item in
+            if item.status == .selecting {
+              MyActivityLinkRow(
+                item: item, answers: answers, onAnswered: { mine.replace($0) },
+                onFailure: { toast = $0 }
+              )
+              .listRowInsets(.dearbyRow)
+            } else {
+              MyActivityLinkRow(
+                item: item, tasks: tasks.tasks[item.activityId],
+                today: todayCard(for: item.activityId), answers: answers,
+                onAnswered: { mine.replace($0) }, onFailure: { toast = $0 }
+              )
+              .listRowInsets(.dearbyRow)
+            }
           }
-        }
-      }
-      if !participating.isEmpty {
-        Section {
-          HomeSectionHeader(title: "참가 중")
-          ForEach(participating) { item in
-            MyActivityLinkRow(
-              item: item, tasks: tasks.tasks[item.activityId],
-              today: todayCard(for: item.activityId), answers: answers,
-              onAnswered: { mine.replace($0) }, onFailure: { toast = $0 }
-            )
-            .listRowInsets(.dearbyRow)
-          }
+        } header: {
+          DearbyDayHeader(title: MyActivityLabels.dayHeading(group.day, today: calendarToday))
         }
       }
     case .failed:
@@ -281,9 +277,7 @@ struct HomeView: View {
   /// 참가 중 카드(다섯 장까지)의 과제 줄을 받는다. 실패해도 카드는 다음 일정 줄로 그려진다
   private func loadTasks() async {
     guard session.userID != nil else { return tasks.reset() }
-    // Live 카드를 끄면 줄로 돌아오니 카드로 올라간 활동의 과제도 함께 받는다
-    await tasks.load(
-      activityIDs: participatingRows(excluding: []).map(\.activityId), using: session)
+    await tasks.load(activityIDs: participatingRows.map(\.activityId), using: session)
   }
 
   private func row(_ activity: ActivitySummary) -> some View {
