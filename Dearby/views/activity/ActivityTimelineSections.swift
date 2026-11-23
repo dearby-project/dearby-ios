@@ -22,6 +22,8 @@ struct ActivityTimelineSections: View {
   let choose: () -> Void
   /// 일정 카드에서 사용자가 고른 보기(달력 · 목록, 제목 줄 오른쪽 아이콘 단추). 고르기 전(nil)에는 `defaultScheduleView`
   @State private var pickedScheduleView: ScheduleView?
+  /// 목록에서 누른 일정(일정 상세 시트)
+  @State private var openedStop: ScheduleStop?
 
   private enum ScheduleView { case calendar, list }
 
@@ -33,12 +35,22 @@ struct ActivityTimelineSections: View {
       }
     #endif
     let hasDates = !ScheduleCalendar.bars(
-      schedules: timeline.schedules, assignments: assignments, holidays: holidays, today: today
+      schedules: timeline.schedules, assignments: assignments, holidays: holidays, today: today,
+      activityPlace: activityPlace
     ).isEmpty
     return activity.program.mode != "EVENT" && hasDates ? .calendar : .list
   }
 
   private var scheduleView: ScheduleView { pickedScheduleView ?? defaultScheduleView }
+
+  /// 일정이 장소를 적지 않았을 때 물려받는 활동의 장소: 고른 구분으로 해석한 장소. 장소를 덮어쓰는 구분을 아직 고르지 않았으면 모른다
+  private var activityPlace: ActivityPlace? {
+    let chosen = Set(timeline.trackChoice.trackIds)
+    guard ActivityChoices.groupsChanging(activity, .place, chosen: chosen).isEmpty else {
+      return nil
+    }
+    return activity.resolved(chosen).place
+  }
 
   var body: some View {
     let choice = timeline.trackChoice
@@ -72,8 +84,11 @@ struct ActivityTimelineSections: View {
 
   @ViewBuilder
   private var scheduleSection: some View {
+    let showsPlace = SchedulePlaces.varies(
+      timeline.schedules, activityPlace: activityPlace, today: today)
     let rows = ActivityTimelineLabels.activityRows(
-      period: timeline.period, schedules: timeline.schedules, today: today)
+      period: timeline.period, schedules: timeline.schedules, today: today,
+      activityPlace: activityPlace, showsPlace: showsPlace)
     let links = timeline.schedules.compactMap { schedule in
       URL.web(schedule.onlineUrl).map { (id: schedule.id, title: schedule.title, url: $0) }
     }
@@ -99,7 +114,7 @@ struct ActivityTimelineSections: View {
           if scheduleView == .calendar {
             ActivityMonthCalendarView(
               activityName: activity.name, schedules: timeline.schedules, assignments: assignments,
-              holidays: holidays)
+              holidays: holidays, activityPlace: activityPlace)
           } else {
             scheduleRows(rows)
           }
@@ -143,6 +158,7 @@ struct ActivityTimelineSections: View {
           }
         }
       )
+      .sheet(item: $openedStop) { ScheduleDetailSheet(stop: $0) }
     } else if timeline.datesHidden, timeline.selection.stages.isEmpty {
       // 선발 단계가 없는 활동에서 트랙을 고르기 전: 일정 카드가 고르기를 맡는다
       DearbyListCard(title: "일정") {
@@ -157,7 +173,7 @@ struct ActivityTimelineSections: View {
     DearbyBadge("활동", kind: .mint)
     let firstRepeat = timeline.schedules.first { $0.repeat != nil }?.id
     ForEach(rows) { row in
-      TimelineRowView(row: row)
+      TimelineRowView(row: row) { openedStop = $0 }
       if let schedule = timeline.schedules.first(where: { $0.id == row.id }) {
         exceptionLines(schedule, name: row.title)
         // 쉬는 날은 활동 전체의 것이라 첫 반복 일정 아래에 한 번
@@ -177,9 +193,22 @@ struct ActivityTimelineSections: View {
   private func exceptionLines(_ schedule: ActivitySchedule, name: String) -> some View {
     let upcoming = ScheduleChangeLabels.upcoming(schedule, today: today)
     ForEach(upcoming.prefix(4), id: \.date) { exception in
-      ScheduleChangeLine(exception: exception, schedule: schedule, today: today, name: name)
+      let line = ScheduleChangeLine(
+        exception: exception, schedule: schedule, today: today, name: name)
+      if exception.cancelled {
+        line.padding(.leading, 17).listRowSeparator(.hidden)
+      } else {
+        Button {
+          openedStop = SchedulePlaces.stop(
+            schedule, exception: exception, activityPlace: activityPlace, today: today)
+        } label: {
+          line.contentShape(.rect)
+        }
+        .buttonStyle(.dearbyPress)
+        .accessibilityHint("일정 상세를 열어요")
         .padding(.leading, 17)
         .listRowSeparator(.hidden)
+      }
     }
     if upcoming.count > 4 {
       Text("바뀐 일정 \(upcoming.count - 4)개가 더 있어요")
@@ -340,8 +369,24 @@ nonisolated private struct Stripes: Shape {
 /// 타임라인 한 줄: 청록 점 · 이름(본문) · 그 아래 날짜 글(보조)과 남은 날 배지. 탈락 뒤의 단계는 흐리게
 private struct TimelineRowView: View {
   let row: ActivityTimelineLabels.Row
+  /// 일정 줄을 눌렀을 때(일정 상세 시트). 누를 수 없는 줄(개강 · 수료 · 선발 단계)은 nil
+  var open: ((ScheduleStop) -> Void)?
 
   var body: some View {
+    if let stop = row.stop, let open {
+      Button {
+        open(stop)
+      } label: {
+        content(opens: true)
+      }
+      .buttonStyle(.dearbyPress)
+      .accessibilityHint("일정 상세를 열어요")
+    } else {
+      content(opens: false)
+    }
+  }
+
+  private func content(opens: Bool) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: 10) {
       Circle()
         .fill(Color.accentColor)
@@ -361,8 +406,13 @@ private struct TimelineRowView: View {
           }
         }
       }
+      if opens {
+        Spacer(minLength: 0)
+        DearbyChevron()
+      }
     }
     .opacity(row.dim ? 0.45 : 1)
+    .contentShape(.rect)
     .accessibilityElement(children: .combine)
   }
 }

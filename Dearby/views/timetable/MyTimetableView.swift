@@ -15,6 +15,8 @@ struct MyTimetableView: View {
   /// 확정된 참가자인 활동(이번 주에 칸이 없어도 취소 · 쉬는 날을 찾으려고)
   @State private var mine = MyActivitiesStore(query: .profile)
   @State private var selected = CalendarDay.today()
+  /// 칸의 장소 줄을 눌러 연 일정 상세(시트)
+  @State private var openedStop: ScheduleStop?
 
   var body: some View {
     VStack(spacing: 0) {
@@ -25,6 +27,7 @@ struct MyTimetableView: View {
     .background(Color(.screenBackground))
     .dearbyLeadingTitle("내 시간표")
     .toolbarVisibility(.hidden, for: .tabBar)
+    .sheet(item: $openedStop) { ScheduleDetailSheet(stop: $0) }
     .task(id: session.userID) {
       await store.load(using: session)
       #if DEBUG
@@ -174,6 +177,10 @@ struct MyTimetableView: View {
                   blockHead(block)
                 }
                 .listRowInsets(.dearbyRow)
+                if !block.cancelled, let place = SchedulePlaces.usable(block.place) {
+                  placeRow(block, place: place)
+                    .listRowInsets(.dearbyRow)
+                }
                 ForEach(Array(block.entries.enumerated()), id: \.offset) { _, entry in
                   NavigationLink(
                     value: ActivityTimetableDestination(
@@ -206,9 +213,10 @@ struct MyTimetableView: View {
         TimetableBlockBadges(block: block)
       }
       // 바꾼 제목 · 시각 · 장소는 칸에 이미 들어 있다
+      // (장소는 아래 장소 줄이 맡는다. 취소한 칸에는 줄이 없어 여기에 남긴다)
       let meta = ActivityTimelineLabels.join([
         block.title, TimetableLabels.momentRange(block.from, block.to),
-        ActivityLabels.placeLine(block.place),
+        block.cancelled ? SchedulePlaces.name(block.place) : nil,
       ])
       if !meta.isEmpty {
         Text(meta)
@@ -223,6 +231,40 @@ struct MyTimetableView: View {
       }
     }
     .accessibilityElement(children: .combine)
+  }
+
+  /// 칸의 장소 한 줄(이름만). 누르면 그 칸의 일정 상세(장소 · 지도 · 지도 앱에서 열기).
+  /// 칸 머리는 그 활동의 시간표로 가는 링크라 장소는 따로 누른다
+  private func placeRow(_ block: TimetableBlock, place: ActivityPlace) -> some View {
+    let name = SchedulePlaces.name(place) ?? ""
+    return Button {
+      openedStop = Self.stop(block, place: place)
+    } label: {
+      HStack(spacing: 6) {
+        Image(systemName: "mappin")
+          .font(.footnote)
+          .accessibilityHidden(true)
+        Text(name).dearbyText(.caption).lineLimit(1)
+        Spacer(minLength: 0)
+        DearbyChevron()
+      }
+      .foregroundStyle(Color(.textSecondary))
+      .frame(minHeight: 44)
+      .contentShape(.rect)
+    }
+    .accessibilityLabel("장소 \(name)")
+    .accessibilityHint("일정 상세를 열어요")
+  }
+
+  private static func stop(_ block: TimetableBlock, place: ActivityPlace) -> ScheduleStop {
+    let when = ActivityTimelineLabels.join([
+      block.from.map { $0.day.text(.parenthesized, today: .today()) },
+      TimetableLabels.momentRange(block.from, block.to),
+    ])
+    return ScheduleStop(
+      id: "\(block.activityId)-\(block.scheduleId ?? "")-\(block.from?.day.isoDate ?? "")",
+      title: ActivityLabels.nonEmpty(block.title) ?? block.activityName,
+      when: when.isEmpty ? nil : when, place: place, onlineUrl: block.onlineUrl)
   }
 
   private func move(_ weeks: Int) async {

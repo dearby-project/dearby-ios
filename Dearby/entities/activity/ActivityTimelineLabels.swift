@@ -12,6 +12,8 @@ nonisolated enum ActivityTimelineLabels {
     var dim = false
     /// 이름 옆 표시(보강으로 표시한 일정의 `보강`)
     var badge: String?
+    /// 누르면 여는 일정 상세(일정 줄만)
+    var stop: ScheduleStop?
   }
 
   // MARK: 판정
@@ -127,9 +129,12 @@ nonisolated enum ActivityTimelineLabels {
 
   // MARK: 일정 카드
 
-  /// 일정 카드의 "활동" 줄: 개강 → 활동 일정(반복이면 `매주 월·화·수 10:00 ~ 18:00`, 하나뿐이면 이름이 `정규 일정`) → 수료
+  /// 일정 카드의 "활동" 줄: 개강 → 활동 일정(반복이면 `매주 월·화·수 10:00 ~ 18:00`, 하나뿐이면 이름이 `정규 일정`) → 수료.
+  /// 일정마다 장소가 다른 활동(`showsPlace`)이면 줄마다 그 일정의 장소 이름(활동 장소를 물려받은 것 포함)을 보이고,
+  /// 모두 같은 장소면 지금처럼 일정에 따로 적은 장소만 보인다
   static func activityRows(
-    period: ActivityRange?, schedules: [ActivitySchedule], today: CalendarDay
+    period: ActivityRange?, schedules: [ActivitySchedule], today: CalendarDay,
+    activityPlace: ActivityPlace? = nil, showsPlace: Bool = false
   ) -> [Row] {
     let regularCount = schedules.count { $0.repeat != nil }
     var rows: [Row] = []
@@ -137,21 +142,27 @@ nonisolated enum ActivityTimelineLabels {
       rows.append(Row(id: "start", title: "개강", when: from.day.text(.parenthesized, today: today)))
     }
     for schedule in schedules {
+      let stop = SchedulePlaces.stop(schedule, activityPlace: activityPlace, today: today)
       if schedule.repeat != nil {
         rows.append(
           Row(
             id: schedule.id, title: regularCount == 1 ? "정규 일정" : schedule.title,
             when: join(
-              [repeatText(schedule), ActivityLabels.placeLine(schedule.place)]
-                + [schedule.onlineUrl == nil ? nil : "온라인"])))
+              [repeatText(schedule)]
+                + (showsPlace
+                  ? SchedulePlaces.lineParts(stop)
+                  : [ActivityLabels.placeLine(schedule.place)]
+                    + [schedule.onlineUrl == nil ? nil : "온라인"])),
+            stop: stop))
       } else {
         rows.append(
           Row(
             id: schedule.id, title: schedule.title,
             when: join(
               [ActivityLabels.scheduleWhen(schedule, today: today)]
-                + ActivityLabels.schedulePlace(schedule)),
-            badge: schedule.makeup ? ScheduleChangeLabels.makeup : nil))
+                + (showsPlace
+                  ? SchedulePlaces.lineParts(stop) : ActivityLabels.schedulePlace(schedule))),
+            badge: schedule.makeup ? ScheduleChangeLabels.makeup : nil, stop: stop))
       }
     }
     if let to = period?.to {
