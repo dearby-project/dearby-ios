@@ -294,15 +294,15 @@
       case .calendarFeed: NavigationStack { CalendarSubscriptionView() }
       case .calendarFile:
         NavigationStack {
-          List {
-            CalendarFileRow(
+          DearbyTileGrid {
+            CalendarFileTile(
               activityID: DebugFixtures.bootcampActivityID, activityName: "개발 부트캠프 14기",
               trackIDs: [], locked: false)
-            CalendarFileRow(
+            CalendarFileTile(
               activityID: DebugFixtures.bootcampActivityID, activityName: "개발 부트캠프 14기",
               trackIDs: [], locked: true)
           }
-          .listStyle(.plain)
+          .padding(DearbyMetrics.screenHorizontal)
           .dearbyLeadingTitle("활동")
         }
       case .timetable, .timetableAll:
