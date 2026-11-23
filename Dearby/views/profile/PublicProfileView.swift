@@ -63,6 +63,11 @@ struct PublicProfileView: View {
     .dearbyLeadingTitle("프로필")
     .toolbarVisibility(.hidden, for: .tabBar)
     .toolbar {
+      if case .loaded(let profile) = store.status {
+        ToolbarItem(placement: .topBarTrailing) {
+          DetailShareLink(target: .profile(handle: profile.handle), title: profile.name)
+        }
+      }
       if let target = blockTarget {
         ToolbarItem(placement: .topBarTrailing) {
           Menu {
