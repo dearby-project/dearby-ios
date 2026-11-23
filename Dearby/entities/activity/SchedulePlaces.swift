@@ -2,7 +2,8 @@ import Foundation
 
 /// 일정(회차)마다 다른 장소(계약 02 "장소와 온라인"): 일정 줄의 장소 이름 · 일정 상세 시트 · 활동 장소 칸의 장소 목록이 함께 쓴다.
 /// 물려받기는 서버가 해 주지 않아 클라이언트가 한다(서버 캘린더 내보내기와 같은 규칙):
-/// `회차 장소 = 회차 장소 ?? 일정 장소 ?? (회차 · 일정에 접속 링크가 없을 때만) 활동 장소`
+/// `회차 장소 = 회차 장소 ?? 일정 장소 ?? (회차 · 일정이 온라인이 아닐 때만) 활동 장소`.
+/// 온라인인지는 링크가 아니라 서버의 `online`으로 가른다(링크를 볼 수 없는 방문자에게도 같은 장소가 나오게, 서버 #313)
 
 /// 일정 상세 시트의 재료: 일정(또는 반복 일정의 한 회차) 하나와 그 장소
 nonisolated struct ScheduleStop: Hashable, Identifiable, Sendable {
@@ -14,8 +15,20 @@ nonisolated struct ScheduleStop: Hashable, Identifiable, Sendable {
   let place: ActivityPlace?
   /// 접속 링크(볼 수 있는 사람에게만 서버가 실어 준다)
   let onlineUrl: String?
-  /// 온라인으로도 열리는지
-  var isOnline: Bool { onlineUrl != nil }
+  /// 온라인으로도 열리는지(링크를 볼 수 없어도 true. 그때 화면은 "온라인"만 보인다)
+  let isOnline: Bool
+
+  init(
+    id: String, title: String, when: String?, place: ActivityPlace?, onlineUrl: String?,
+    isOnline: Bool? = nil
+  ) {
+    self.id = id
+    self.title = title
+    self.when = when
+    self.place = place
+    self.onlineUrl = onlineUrl
+    self.isOnline = isOnline ?? (ActivityLabels.nonEmpty(onlineUrl) != nil)
+  }
 }
 
 /// 같은 장소에서 열리는 일정들(활동 장소 칸의 장소 목록 한 줄)
@@ -49,15 +62,16 @@ nonisolated enum SchedulePlaces {
   // MARK: 물려받기
 
   /// 회차(또는 일정)의 장소와 접속 링크. 바꾸지 않은 칸은 nil이라 일정의 값을 쓰고, 일정에도 장소가 없으면
-  /// (회차 · 일정에 접속 링크가 없을 때만) 활동의 장소를 쓴다
+  /// (회차 · 일정이 온라인이 아닐 때만) 활동의 장소를 쓴다. online은 회차가 접속 링크를 바꿨는지다
   static func resolve(
-    place: ActivityPlace?, onlineUrl: String?, schedule: ActivitySchedule,
+    place: ActivityPlace?, onlineUrl: String?, online: Bool, schedule: ActivitySchedule,
     activityPlace: ActivityPlace?
-  ) -> (place: ActivityPlace?, onlineUrl: String?) {
+  ) -> (place: ActivityPlace?, onlineUrl: String?, online: Bool) {
     let url = ActivityLabels.nonEmpty(onlineUrl) ?? ActivityLabels.nonEmpty(schedule.onlineUrl)
+    let isOnline = online || schedule.online
     let resolved =
-      usable(place) ?? usable(schedule.place) ?? (url == nil ? usable(activityPlace) : nil)
-    return (resolved, url)
+      usable(place) ?? usable(schedule.place) ?? (isOnline ? nil : usable(activityPlace))
+    return (resolved, url, isOnline)
   }
 
   // MARK: 상세 시트의 재료
@@ -67,14 +81,14 @@ nonisolated enum SchedulePlaces {
     _ schedule: ActivitySchedule, activityPlace: ActivityPlace?, today: CalendarDay
   ) -> ScheduleStop {
     let resolved = resolve(
-      place: nil, onlineUrl: nil, schedule: schedule, activityPlace: activityPlace)
+      place: nil, onlineUrl: nil, online: false, schedule: schedule, activityPlace: activityPlace)
     let when =
       schedule.repeat != nil
       ? ActivityTimelineLabels.repeatText(schedule)
       : ActivityLabels.scheduleWhen(schedule, today: today)
     return ScheduleStop(
       id: schedule.id, title: schedule.title, when: when, place: resolved.place,
-      onlineUrl: resolved.onlineUrl)
+      onlineUrl: resolved.onlineUrl, isOnline: resolved.online)
   }
 
   /// 반복 일정의 서버가 펼친 회차 하나
@@ -83,13 +97,14 @@ nonisolated enum SchedulePlaces {
     today: CalendarDay
   ) -> ScheduleStop {
     let resolved = resolve(
-      place: occurrence.place, onlineUrl: occurrence.onlineUrl, schedule: schedule,
+      place: occurrence.place, onlineUrl: occurrence.onlineUrl, online: occurrence.online,
+      schedule: schedule,
       activityPlace: activityPlace)
     return ScheduleStop(
       id: "\(schedule.id)-\(occurrence.from.day.isoDate)",
       title: ActivityLabels.nonEmpty(occurrence.title) ?? schedule.title,
       when: ActivityLabels.rangeText(from: occurrence.from, to: occurrence.to, today: today),
-      place: resolved.place, onlineUrl: resolved.onlineUrl)
+      place: resolved.place, onlineUrl: resolved.onlineUrl, isOnline: resolved.online)
   }
 
   /// 반복 일정에서 "이 일정만" 고친 회차(취소가 아닌 것)
@@ -98,7 +113,8 @@ nonisolated enum SchedulePlaces {
     today: CalendarDay
   ) -> ScheduleStop {
     let resolved = resolve(
-      place: exception.place, onlineUrl: exception.onlineUrl, schedule: schedule,
+      place: exception.place, onlineUrl: exception.onlineUrl, online: exception.online,
+      schedule: schedule,
       activityPlace: activityPlace)
     return ScheduleStop(
       id: "\(schedule.id)-x-\(exception.date.isoDate)",
@@ -107,7 +123,7 @@ nonisolated enum SchedulePlaces {
         exception.date.text(.parenthesized, today: today),
         ScheduleChangeLabels.timeText(exception, schedule: schedule),
       ]).nilIfBlank,
-      place: resolved.place, onlineUrl: resolved.onlineUrl)
+      place: resolved.place, onlineUrl: resolved.onlineUrl, isOnline: resolved.online)
   }
 
   /// 서버 회차 밖에서 앱이 규칙으로 펼친 날 하나
@@ -116,14 +132,14 @@ nonisolated enum SchedulePlaces {
     today: CalendarDay
   ) -> ScheduleStop {
     let resolved = resolve(
-      place: nil, onlineUrl: nil, schedule: schedule, activityPlace: activityPlace)
+      place: nil, onlineUrl: nil, online: false, schedule: schedule, activityPlace: activityPlace)
     return ScheduleStop(
       id: "\(schedule.id)-\(day.isoDate)", title: schedule.title,
       when: ActivityTimelineLabels.join([
         day.text(.parenthesized, today: today),
         ScheduleChangeLabels.timeText(nil, schedule: schedule),
       ]).nilIfBlank,
-      place: resolved.place, onlineUrl: resolved.onlineUrl)
+      place: resolved.place, onlineUrl: resolved.onlineUrl, isOnline: resolved.online)
   }
 
   // MARK: 줄의 글

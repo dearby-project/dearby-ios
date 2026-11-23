@@ -32,7 +32,7 @@ nonisolated enum ScheduleChangeLabels {
   static func changedDetail(_ exception: ScheduleException, schedule: ActivitySchedule) -> String {
     ActivityTimelineLabels.join([
       timeText(exception, schedule: schedule), ActivityLabels.placeLine(exception.place),
-      exception.onlineUrl == nil ? nil : "온라인",
+      exception.online ? "온라인" : nil,
     ])
   }
 

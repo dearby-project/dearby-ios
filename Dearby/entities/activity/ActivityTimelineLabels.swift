@@ -152,7 +152,7 @@ nonisolated enum ActivityTimelineLabels {
                 + (showsPlace
                   ? SchedulePlaces.lineParts(stop)
                   : [ActivityLabels.placeLine(schedule.place)]
-                    + [schedule.onlineUrl == nil ? nil : "온라인"])),
+                    + [schedule.online ? "온라인" : nil])),
             stop: stop))
       } else {
         rows.append(
