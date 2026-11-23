@@ -109,8 +109,11 @@ nonisolated struct ActivitySchedule: Decodable, Hashable, Identifiable, Sendable
   let statusOptions: [ScheduleStatusOption]
   /// 오프라인 장소
   let place: ActivityPlace?
-  /// 온라인 모임 주소(`https`)
+  /// 온라인 모임 주소(`https`). 볼 수 있는 사람(확정된 참가자 · 호스트, "모두에게 공개" 활동은 누구나)에게만 실린다(서버 #313)
   let onlineUrl: String?
+  /// 온라인으로 하는지(접속 링크가 있는지). 링크를 볼 수 없어 `onlineUrl`이 nil이어도 서버의 `online`이 true면 true다.
+  /// 옛 서버는 `online`이 없어 링크로 가른다
+  let online: Bool
   /// 반복 규칙. 없으면 한 번이고 회차는 `from` · `to` 그대로다
   let `repeat`: ScheduleRepeat?
   /// 반복 일정의 가까운 회차(오늘부터 92일 안, 이른 순서). 반복이 없으면 nil
@@ -134,6 +137,9 @@ nonisolated struct ActivitySchedule: Decodable, Hashable, Identifiable, Sendable
       try container.decodeIfPresent([ScheduleStatusOption].self, forKey: .statusOptions) ?? []
     place = try container.decodeIfPresent(ActivityPlace.self, forKey: .place)
     onlineUrl = try container.decodeIfPresent(String.self, forKey: .onlineUrl)
+    online =
+      try container.decodeIfPresent(Bool.self, forKey: .online) == true
+      || ActivityLabels.nonEmpty(onlineUrl) != nil
     `repeat` = try container.decodeIfPresent(ScheduleRepeat.self, forKey: .repeat)
     occurrences = try container.decodeIfPresent([ScheduleOccurrence].self, forKey: .occurrences)
     replaces = try container.decodeIfPresent(Int.self, forKey: .replaces)
@@ -144,7 +150,7 @@ nonisolated struct ActivitySchedule: Decodable, Hashable, Identifiable, Sendable
   }
 
   private enum CodingKeys: String, CodingKey {
-    case id, phase, title, from, to, dateLabel, statusOptions, place, onlineUrl, `repeat`,
+    case id, phase, title, from, to, dateLabel, statusOptions, place, onlineUrl, online, `repeat`,
       occurrences, replaces, replacesScheduleId, makeup, exceptions
   }
 }
@@ -158,7 +164,10 @@ nonisolated struct ScheduleException: Decodable, Hashable, Sendable {
   let fromTime: ClockTime?
   let toTime: ClockTime?
   let place: ActivityPlace?
+  /// 바꾼 접속 링크(볼 수 있는 사람에게만)
   let onlineUrl: String?
+  /// 접속 링크를 바꿨는지(링크를 볼 수 없어도 true, 서버 #313)
+  let online: Bool
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -176,10 +185,13 @@ nonisolated struct ScheduleException: Decodable, Hashable, Sendable {
       ClockTime.init(text:))
     place = try container.decodeIfPresent(ActivityPlace.self, forKey: .place)
     onlineUrl = try container.decodeIfPresent(String.self, forKey: .onlineUrl)
+    online =
+      try container.decodeIfPresent(Bool.self, forKey: .online) == true
+      || ActivityLabels.nonEmpty(onlineUrl) != nil
   }
 
   private enum CodingKeys: String, CodingKey {
-    case date, cancelled, title, fromTime, toTime, place, onlineUrl
+    case date, cancelled, title, fromTime, toTime, place, onlineUrl, online
   }
 }
 
@@ -273,7 +285,10 @@ nonisolated struct ScheduleOccurrence: Decodable, Hashable, Sendable {
   let changed: Bool
   let title: String?
   let place: ActivityPlace?
+  /// 이 회차만 바꾼 접속 링크(볼 수 있는 사람에게만)
   let onlineUrl: String?
+  /// 이 회차만 접속 링크를 바꿨는지(링크를 볼 수 없어도 true, 서버 #313)
+  let online: Bool
 
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -283,10 +298,13 @@ nonisolated struct ScheduleOccurrence: Decodable, Hashable, Sendable {
     title = try container.decodeIfPresent(String.self, forKey: .title)
     place = try container.decodeIfPresent(ActivityPlace.self, forKey: .place)
     onlineUrl = try container.decodeIfPresent(String.self, forKey: .onlineUrl)
+    online =
+      try container.decodeIfPresent(Bool.self, forKey: .online) == true
+      || ActivityLabels.nonEmpty(onlineUrl) != nil
   }
 
   private enum CodingKeys: String, CodingKey {
-    case from, to, changed, title, place, onlineUrl
+    case from, to, changed, title, place, onlineUrl, online
   }
 }
 

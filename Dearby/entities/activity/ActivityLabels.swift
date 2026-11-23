@@ -204,11 +204,11 @@ nonisolated enum ActivityLabels {
   }
 
   /// 일정 한 줄의 장소 꼬리(시안 ③-g `면접 12월 1일 (화) 10:00 · 서울 캠퍼스`): 일정의 장소 한 줄(`placeLine`)과,
-  /// 온라인 링크가 있으면 `온라인`(장소 한 줄이 이미 `온라인`이면 한 번만). 둘 다 없으면 활동의 장소를 따르므로 붙이지 않는다
+  /// 온라인이면(링크를 볼 수 없어도) `온라인`(장소 한 줄이 이미 `온라인`이면 한 번만). 둘 다 없으면 활동의 장소를 따르므로 붙이지 않는다
   /// (웹 · Android와 같은 순서)
   static func schedulePlace(_ schedule: ActivitySchedule) -> [String] {
     let place = placeLine(schedule.place)
-    let online = schedule.onlineUrl == nil || place == "온라인" ? nil : "온라인"
+    let online = !schedule.online || place == "온라인" ? nil : "온라인"
     return [place, online].compactMap(\.self)
   }
 

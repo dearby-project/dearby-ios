@@ -43,13 +43,10 @@ struct ActivityTimelineSections: View {
 
   private var scheduleView: ScheduleView { pickedScheduleView ?? defaultScheduleView }
 
-  /// 일정이 장소를 적지 않았을 때 물려받는 활동의 장소: 고른 구분으로 해석한 장소. 장소를 덮어쓰는 구분을 아직 고르지 않았으면 모른다
+  /// 일정이 장소를 적지 않았을 때 물려받는 활동의 장소: 고른 구분으로 해석한 장소. 장소를 덮어쓰는 구분을 아직 고르지 않았으면
+  /// 활동의 기본 장소를 물려받고, 고른 뒤에 그 구분 항목의 장소가 반영된다(웹 · Android와 같다)
   private var activityPlace: ActivityPlace? {
-    let chosen = Set(timeline.trackChoice.trackIds)
-    guard ActivityChoices.groupsChanging(activity, .place, chosen: chosen).isEmpty else {
-      return nil
-    }
-    return activity.resolved(chosen).place
+    activity.resolved(Set(timeline.trackChoice.trackIds)).place
   }
 
   var body: some View {
