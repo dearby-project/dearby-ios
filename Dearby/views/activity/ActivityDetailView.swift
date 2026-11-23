@@ -62,6 +62,12 @@ struct ActivityDetailView: View {
 
   private var chosen: Set<String> { saving.chosen }
 
+  /// 장소 칸이 일정마다 다른 장소를 모을 일정: 받은 타임라인의 활동 일정, 못 받았으면 활동의 해석된 활동 일정
+  private func placeSchedules(_ activity: Activity) -> [ActivitySchedule] {
+    if let current = timeline.timeline { return current.schedules }
+    return activity.resolved(chosen).schedules.filter { $0.phase != .selection }
+  }
+
   var body: some View {
     ZStack {
       list
@@ -284,7 +290,8 @@ struct ActivityDetailView: View {
           RelatingActivitiesSection(title: "이 활동과 이어진 활동", items: relating.items)
           ActivityDetailSections(
             activity: activity, resolved: activity.resolved(chosen), picker: trackPicker,
-            today: today, showsSchedule: timeline.status == .unavailable)
+            today: today, showsSchedule: timeline.status == .unavailable,
+            schedules: placeSchedules(activity))
           if cta != nil {
             Section {
               Text("자격과 최신 일정은 공식 사이트에서 확인해 주세요.")

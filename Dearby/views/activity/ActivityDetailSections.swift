@@ -12,6 +12,10 @@ struct ActivityDetailSections: View {
   let today: CalendarDay
   /// 타임라인(선발 과정 · 일정 카드)을 받지 못했을 때만 이 묶음의 일정을 그린다
   var showsSchedule = true
+  /// 일정마다 다른 장소를 모으는 활동의 일정(고른 구분으로 해석한 활동 일정). 받지 못했으면 빈 목록
+  var schedules: [ActivitySchedule] = []
+  /// 장소 목록에서 누른 장소(그 장소의 일정 시트)
+  @State private var openedGroup: SchedulePlaceGroup?
 
   var body: some View {
     if showsSchedule { scheduleSection }
@@ -163,24 +167,68 @@ struct ActivityDetailSections: View {
     let address = ActivityLabels.nonEmpty(resolved.place?.address)
     let short = ActivityLabels.nonEmpty(resolved.place?.short)
     let pending = ActivityChoices.groupsChanging(activity, .place, chosen: chosen)
-    if name != nil || address != nil || short != nil || !pending.isEmpty {
+    // 장소를 덮어쓰는 구분을 아직 고르지 않았으면 일정이 물려받을 활동 장소를 몰라 일정별 장소는 보이지 않는다
+    let groups =
+      pending.isEmpty
+      ? SchedulePlaces.groups(schedules, activityPlace: resolved.place, today: today) : []
+    let varies = groups.count >= 2
+    if name != nil || address != nil || short != nil || !pending.isEmpty || varies {
       DearbyListCard(title: "장소") {
         if pending.isEmpty {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(name ?? address ?? short ?? "")
-              .dearbyText(.innerTitle)
-              .foregroundStyle(Color(.textPrimary))
-            if name != nil, let detail = address ?? short {
-              Text(detail).dearbyText(.caption).foregroundStyle(Color(.textSecondary))
+          if name != nil || address != nil || short != nil {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(name ?? address ?? short ?? "")
+                .dearbyText(.innerTitle)
+                .foregroundStyle(Color(.textPrimary))
+              if name != nil, let detail = address ?? short {
+                Text(detail).dearbyText(.caption).foregroundStyle(Color(.textSecondary))
+              }
+            }
+            .accessibilityElement(children: .combine)
+            if let target = resolved.place?.mapTarget {
+              PlaceMapBlock(target: target)
             }
           }
-          .accessibilityElement(children: .combine)
-          if let target = resolved.place?.mapTarget {
-            PlaceMapBlock(target: target)
-          }
+          if varies { variesList(groups) }
         } else {
           pendingRow(pending, what: "장소를 볼 수 있어요")
         }
+      }
+      .sheet(item: $openedGroup) { PlaceSchedulesSheet(group: $0) }
+    }
+  }
+
+  /// 일정마다 장소가 다를 때: `일정마다 장소가 달라요`와 장소 목록(이름 · 그 장소의 일정 수). 장소를 누르면 그 장소의 시트
+  private func variesList(_ groups: [SchedulePlaceGroup]) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text("일정마다 장소가 달라요")
+        .dearbyText(.controlLabel)
+        .foregroundStyle(Color(.textPrimary))
+        .padding(.top, 4)
+        .accessibilityAddTraits(.isHeader)
+      ForEach(groups) { group in
+        let name = SchedulePlaces.name(group.place) ?? ""
+        Button {
+          openedGroup = group
+        } label: {
+          HStack(spacing: 8) {
+            Text(name)
+              .dearbyText(.body)
+              .foregroundStyle(Color(.textPrimary))
+              .multilineTextAlignment(.leading)
+              .frame(maxWidth: .infinity, alignment: .leading)
+            Text("일정 \(group.count)개")
+              .dearbyText(.caption)
+              .foregroundStyle(Color(.textSecondary))
+            DearbyChevron()
+          }
+          .frame(minHeight: 44)
+          .contentShape(.rect)
+        }
+        .buttonStyle(.dearbyPress)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name), 일정 \(group.count)개")
+        .accessibilityAddTraits(.isButton)
       }
     }
   }

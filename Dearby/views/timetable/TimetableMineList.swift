@@ -75,6 +75,7 @@ struct TimetableMineList: View {
     Text(
       ActivityTimelineLabels.join([
         block.title, block.from.map { $0.day.text(.parenthesized, today: .today()) },
+        SchedulePlaces.name(block.place),
       ])
     )
     .dearbyText(.headline)

@@ -13,8 +13,12 @@ struct ActivityMonthCalendarView: View {
   let schedules: [ActivitySchedule]
   let assignments: [ActivityAssignment]
   let holidays: [ActivityHoliday]
+  /// 일정이 장소를 따로 적지 않았을 때 물려받는 활동의 장소
+  let activityPlace: ActivityPlace?
   @State private var month: YearMonth
   @State private var selected: CalendarDay
+  /// 그날 목록에서 누른 일정(일정 상세 시트)
+  @State private var openedStop: ScheduleStop?
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.dynamicTypeSize) private var typeSize
   @ScaledMetric(relativeTo: .caption) private var laneHeight: CGFloat = 18
@@ -31,15 +35,17 @@ struct ActivityMonthCalendarView: View {
 
   init(
     activityName: String, schedules: [ActivitySchedule], assignments: [ActivityAssignment],
-    holidays: [ActivityHoliday]
+    holidays: [ActivityHoliday], activityPlace: ActivityPlace? = nil
   ) {
     self.activityName = activityName
     self.schedules = schedules
     self.assignments = assignments
     self.holidays = holidays
+    self.activityPlace = activityPlace
     let today = CalendarDay.today()
-    let bars = ScheduleCalendar.bars(
-      schedules: schedules, assignments: assignments, holidays: holidays, today: today)
+    let bars = Self.makeBars(
+      schedules: schedules, assignments: assignments, holidays: holidays,
+      activityPlace: activityPlace, today: today)
     let inThisMonth = bars.contains {
       ($0.from.year, $0.from.month) <= (today.year, today.month)
         && ($0.to.year, $0.to.month) >= (today.year, today.month)
@@ -49,10 +55,22 @@ struct ActivityMonthCalendarView: View {
     _selected = State(initialValue: inThisMonth ? today : anchor)
   }
 
+  /// 일정마다 장소가 다른 활동이면 그날 목록에 일정의 장소를 보인다
+  private static func makeBars(
+    schedules: [ActivitySchedule], assignments: [ActivityAssignment], holidays: [ActivityHoliday],
+    activityPlace: ActivityPlace?, today: CalendarDay
+  ) -> [ScheduleCalendar.Bar] {
+    ScheduleCalendar.bars(
+      schedules: schedules, assignments: assignments, holidays: holidays, today: today,
+      activityPlace: activityPlace,
+      showsPlace: SchedulePlaces.varies(schedules, activityPlace: activityPlace, today: today))
+  }
+
   var body: some View {
     let today = CalendarDay.today()
-    let bars = ScheduleCalendar.bars(
-      schedules: schedules, assignments: assignments, holidays: holidays, today: today)
+    let bars = Self.makeBars(
+      schedules: schedules, assignments: assignments, holidays: holidays,
+      activityPlace: activityPlace, today: today)
     VStack(alignment: .leading, spacing: 0) {
       header
       VStack(spacing: 0) {
@@ -65,6 +83,7 @@ struct ActivityMonthCalendarView: View {
       legend
       dayList(bars: bars, today: today)
     }
+    .sheet(item: $openedStop) { ScheduleDetailSheet(stop: $0) }
   }
 
   // MARK: 머리 · 요일
@@ -383,28 +402,50 @@ struct ActivityMonthCalendarView: View {
           .foregroundStyle(Color(.textSecondary))
       }
       ForEach(items) { item in
-        HStack(alignment: .top, spacing: 10) {
-          RoundedRectangle(cornerRadius: 2, style: .continuous)
-            .fill(Style(item.kind, dark: colorScheme == .dark).fill)
-            .frame(width: 4)
-          VStack(alignment: .leading, spacing: 2) {
-            Text(item.title)
-              .dearbyText(.innerTitle)
-              .foregroundStyle(Color(.textPrimary))
-              .strikethrough(item.kind == .cancelled)
-            if let label = Self.kindLabel(item.kind) {
-              Text(label).dearbyText(.microBold).foregroundStyle(Color(.textSecondary))
-            }
-            if let detail = item.detail, !detail.isEmpty {
-              Text(detail).dearbyText(.caption).foregroundStyle(Color(.textSecondary))
-            }
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .accessibilityElement(children: .combine)
+        dayRow(item)
       }
     }
     .padding(.top, 20)
+  }
+
+  /// 그날 목록의 일정 한 줄. 일정 상세가 있는 줄(취소한 회차 · 과제 마감이 아닌 것)은 누르면 시트가 열린다
+  @ViewBuilder
+  private func dayRow(_ item: ScheduleCalendar.Bar) -> some View {
+    if let stop = item.stop {
+      Button {
+        openedStop = stop
+      } label: {
+        dayRowContent(item, opens: true)
+      }
+      .buttonStyle(.dearbyPress)
+      .accessibilityHint("일정 상세를 열어요")
+    } else {
+      dayRowContent(item, opens: false)
+    }
+  }
+
+  private func dayRowContent(_ item: ScheduleCalendar.Bar, opens: Bool) -> some View {
+    HStack(alignment: .top, spacing: 10) {
+      RoundedRectangle(cornerRadius: 2, style: .continuous)
+        .fill(Style(item.kind, dark: colorScheme == .dark).fill)
+        .frame(width: 4)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(item.title)
+          .dearbyText(.innerTitle)
+          .foregroundStyle(Color(.textPrimary))
+          .strikethrough(item.kind == .cancelled)
+        if let label = Self.kindLabel(item.kind) {
+          Text(label).dearbyText(.microBold).foregroundStyle(Color(.textSecondary))
+        }
+        if let detail = item.detail, !detail.isEmpty {
+          Text(detail).dearbyText(.caption).foregroundStyle(Color(.textSecondary))
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      if opens { DearbyChevron() }
+    }
+    .contentShape(.rect)
+    .accessibilityElement(children: .combine)
   }
 
   private static func kindLabel(_ kind: ScheduleCalendar.Kind) -> String? {

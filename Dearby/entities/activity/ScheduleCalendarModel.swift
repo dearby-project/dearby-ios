@@ -17,28 +17,37 @@ nonisolated enum ScheduleCalendar {
     let to: CalendarDay
     /// 그날 목록의 두 번째 줄(시각 · 장소)
     var detail: String?
+    /// 누르면 여는 일정 상세(취소한 회차 · 과제 마감은 없다)
+    var stop: ScheduleStop?
 
     func covers(_ day: CalendarDay) -> Bool {
       from.days(until: day) >= 0 && day.days(until: to) >= 0
     }
   }
 
-  /// 달력에 올릴 막대를 시작일 순으로(같으면 긴 것이 먼저)
+  /// 달력에 올릴 막대를 시작일 순으로(같으면 긴 것이 먼저).
+  /// `showsPlace`(일정마다 장소가 다른 활동)이면 그날 목록의 뒷줄에 그 회차의 장소(물려받은 것 포함)를 붙인다
   static func bars(
     schedules: [ActivitySchedule], assignments: [ActivityAssignment], holidays: [ActivityHoliday],
-    today: CalendarDay = .today()
+    today: CalendarDay = .today(), activityPlace: ActivityPlace? = nil, showsPlace: Bool = false
   ) -> [Bar] {
     var result: [Bar] = []
+    func detail(_ time: String?, _ stop: ScheduleStop) -> String? {
+      ActivityTimelineLabels.join([time] + (showsPlace ? SchedulePlaces.lineParts(stop) : []))
+        .nilIfEmpty
+    }
     for schedule in schedules {
       guard let first = schedule.from else { continue }
       guard let rule = schedule.repeat else {
         let end = schedule.to?.day ?? first.day
+        let stop = SchedulePlaces.stop(schedule, activityPlace: activityPlace, today: today)
         result.append(
           Bar(
             id: schedule.id, title: schedule.title,
             kind: schedule.makeup ? .changed : .schedule, from: first.day,
             to: first.day.days(until: end) < 0 ? first.day : end,
-            detail: ScheduleChangeLabels.timeText(nil, schedule: schedule)))
+            detail: detail(ScheduleChangeLabels.timeText(nil, schedule: schedule), stop),
+            stop: stop))
         continue
       }
       let cancelled = Set(schedule.exceptions.filter(\.cancelled).map(\.date))
@@ -47,28 +56,39 @@ nonisolated enum ScheduleCalendar {
         covered.insert(occurrence.from.day)
         guard !cancelled.contains(occurrence.from.day) else { continue }
         let end = occurrence.to?.day ?? occurrence.from.day
+        let stop = SchedulePlaces.stop(
+          schedule, occurrence: occurrence, activityPlace: activityPlace, today: today)
         result.append(
           Bar(
             id: "\(schedule.id)-\(occurrence.from.day.isoDate)",
             title: ActivityLabels.nonEmpty(occurrence.title) ?? schedule.title,
             kind: occurrence.changed ? .changed : .schedule, from: occurrence.from.day,
             to: occurrence.from.day.days(until: end) < 0 ? occurrence.from.day : end,
-            detail: ActivityTimelineLabels.join([
+            detail: detail(
               occurrence.from.time.map { start in
                 occurrence.to?.time.map { "\(start.text) ~ \($0.text)" } ?? start.text
-              }, ActivityLabels.placeLine(occurrence.place),
-            ])))
+              }, stop),
+            stop: stop))
       }
       for exception in schedule.exceptions {
         covered.insert(exception.date)
+        let stop =
+          exception.cancelled
+          ? nil
+          : SchedulePlaces.stop(
+            schedule, exception: exception, activityPlace: activityPlace, today: today)
         result.append(
           Bar(
             id: "\(schedule.id)-x-\(exception.date.isoDate)",
             title: ActivityLabels.nonEmpty(exception.title) ?? schedule.title,
             kind: exception.cancelled ? .cancelled : .changed, from: exception.date,
             to: exception.date,
-            detail: exception.cancelled
-              ? nil : ScheduleChangeLabels.changedDetail(exception, schedule: schedule)))
+            detail: stop.flatMap { stop in
+              showsPlace
+                ? detail(ScheduleChangeLabels.timeText(exception, schedule: schedule), stop)
+                : ScheduleChangeLabels.changedDetail(exception, schedule: schedule)
+            },
+            stop: stop))
       }
       // 서버 회차 밖의 날(지난 날 · 92일 뒤)은 매일 · 매주 규칙을 펼쳐 채운다
       let window = Window(from: today, to: today.adding(days: 92) ?? today)
@@ -76,10 +96,14 @@ nonisolated enum ScheduleCalendar {
       where !covered.contains(day) && !window.contains(day)
         && !holidays.contains(where: { $0.contains(day) })
       {
+        let stop = SchedulePlaces.stop(
+          schedule, day: day, activityPlace: activityPlace, today: today)
         result.append(
           Bar(
             id: "\(schedule.id)-\(day.isoDate)", title: schedule.title, kind: .schedule, from: day,
-            to: day, detail: ScheduleChangeLabels.timeText(nil, schedule: schedule)))
+            to: day,
+            detail: detail(ScheduleChangeLabels.timeText(nil, schedule: schedule), stop),
+            stop: stop))
       }
     }
     // 과제 마감: 같은 날은 한 막대로 묶는다
@@ -198,4 +222,8 @@ nonisolated enum ScheduleCalendar {
     }
     return result
   }
+}
+
+extension String {
+  nonisolated fileprivate var nilIfEmpty: String? { isEmpty ? nil : self }
 }
