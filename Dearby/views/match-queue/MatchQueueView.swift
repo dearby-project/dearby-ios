@@ -110,12 +110,23 @@ struct MatchQueueView: View {
       Spacer()
       Menu {
         if let item = model.current {
-          Button("관심 없어요") { react(.dismiss, to: item) }
+          Button {
+            react(.dismiss, to: item)
+          } label: {
+            Text("관심 없어요")
+            Text("이 시리즈를 다시 보여 주지 않아요")
+          }
           ForEach(item.fields) { field in
             Button("\(field.name) 분야 덜 보기") { react(.lessField, to: item, tag: field) }
           }
-          Button("지원 자격이 안 돼요") { react(.ineligible, to: item) }
-          Button("이 프로그램 숨기기") { react(.hideProgram, to: item) }
+          Button {
+            react(.ineligible, to: item)
+          } label: {
+            Text("지원 자격이 안 돼요")
+            // 대표 활동만 빠지고 다른 기수가 있으면 카드는 남는다
+            if item.activityCount >= 2 { Text("이 기수만 빼고 다른 기수를 보여 줘요") }
+          }
+          Button("이 시리즈 숨기기") { react(.hideProgram, to: item) }
         }
       } label: {
         Image(systemName: "ellipsis")
@@ -281,6 +292,7 @@ struct MatchQueueView: View {
         }
         .buttonStyle(.dearby(.outline, size: .large, fillsWidth: secondaryFills))
         .frame(minWidth: secondaryFills ? nil : 52)
+        .accessibilityHint("이 시리즈를 다시 보여 주지 않아요")
         Button(action: skip) {
           actionLabel("건너뛰기", systemImage: "chevron.right", density: density)
         }
