@@ -254,6 +254,19 @@ nonisolated enum ActivityLabels {
     }
   }
 
+  /// 맞춤 대기열 카드의 모집 상태 글: `모집 중` · `모집 예정` · `모집 마감`. 마감인데 활동 기간이 이미 끝났으면 `끝남`.
+  /// 모르는 값이면 nil
+  static func queueStatusText(
+    _ status: RecruitmentStatus, period: ActivityRange, today: CalendarDay
+  )
+    -> String?
+  {
+    if let badge = statusBadge(status) { return badge }
+    guard status == .closed else { return nil }
+    if let end = period.to?.day, today.days(until: end) < 0 { return "끝남" }
+    return "모집 마감"
+  }
+
   static func nonEmpty(_ text: String?) -> String? {
     guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
       return nil

@@ -108,7 +108,7 @@
         """#
       let reasons = row.reasons.map { "\"\($0)\"" }.joined(separator: ",")
       return #"""
-        {"activity": {"id": "ac200000-0000-4000-8000-0000000000\#(String(format: "%02d", n))", "programId": "\#(programID)", "name": "\#(row.name)", "recruitment": {"from": {"date": "2026-11-01", "time": null}, "to": {"date": "\#(row.due)", "time": null}}, "period": {"from": {"date": "2027-01-04", "time": null}, "to": {"date": "2027-06-30", "time": null}}, "place": \#(place), "trackGroups": [], "recruitmentStatus": "OPEN", "program": \#(program)}, "program": \#(program), "fields": [\#(tags)], "reasons": [\#(reasons)], "bookmarked": \#(row.bookmarked), "seen": false}
+        {"activity": {"id": "ac200000-0000-4000-8000-0000000000\#(String(format: "%02d", n))", "programId": "\#(programID)", "name": "\#(row.name)", "recruitment": {"from": {"date": "\#(n == 7 ? "2026-12-01" : "2026-11-01")", "time": null}, "to": {"date": "\#(row.due)", "time": null}}, "period": {"from": {"date": "2027-01-04", "time": null}, "to": {"date": "2027-06-30", "time": null}}, "place": \#(place), "trackGroups": [], "recruitmentStatus": "\#(n == 7 ? "UPCOMING" : n == 8 ? "CLOSED" : "OPEN")", "program": \#(program)}, "program": \#(program), "fields": [\#(tags)], "reasons": [\#(reasons)], "bookmarked": \#(row.bookmarked), "seen": false, "recruitmentAlert": false, "programFollowed": false}
         """#
     }
   }

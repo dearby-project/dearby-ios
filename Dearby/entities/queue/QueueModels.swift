@@ -15,6 +15,10 @@ nonisolated struct QueueItem: Decodable, Hashable, Identifiable, Sendable {
   var bookmarked: Bool
   /// 이 자리에 넣은 뒤 본 것으로 세는 반응을 남겼는지(이어 보기의 기준)
   var seen: Bool
+  /// 내가 이 활동에 "열리면 알림"을 걸었는지(모집 예정 카드의 단추). 서버가 아직 안 주면 false
+  var recruitmentAlert: Bool
+  /// 내가 이 활동의 시리즈를 팔로우했는지(모집 마감 · 끝난 카드의 단추). 서버가 아직 안 주면 false
+  var programFollowed: Bool
 
   var id: String { activity.id }
 
@@ -28,10 +32,14 @@ nonisolated struct QueueItem: Decodable, Hashable, Identifiable, Sendable {
       try container.decodeIfPresent(Bool.self, forKey: .bookmarked)
       ?? container.decodeIfPresent(Bool.self, forKey: .liked) ?? false
     seen = try container.decodeIfPresent(Bool.self, forKey: .seen) ?? false
+    recruitmentAlert =
+      try container.decodeIfPresent(Bool.self, forKey: .recruitmentAlert) ?? false
+    programFollowed = try container.decodeIfPresent(Bool.self, forKey: .programFollowed) ?? false
   }
 
   private enum CodingKeys: String, CodingKey {
-    case activity, program, fields, reasons, bookmarked, liked, seen
+    case activity, program, fields, reasons, bookmarked, liked, seen, recruitmentAlert,
+      programFollowed
   }
 }
 

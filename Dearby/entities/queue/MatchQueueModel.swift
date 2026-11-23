@@ -43,6 +43,8 @@ final class MatchQueueModel {
   private(set) var refillFailed = false
   private(set) var isExhausted = false
   var toast: ToastMessage?
+  /// 열리면 알림 · 시리즈 팔로우를 보내는 중인 대상(`alert:<활동 id>` · `follow:<시리즈 id>`). 그동안 단추를 막는다
+  private(set) var busyToggles: Set<String> = []
 
   @ObservationIgnored private var loadedFor: String?
   @ObservationIgnored private var loadedAt: Date?
@@ -151,6 +153,7 @@ final class MatchQueueModel {
     isExhausted = false
     reactedOnLeave = []
     otherReactions = []
+    busyToggles = []
     pendingRemoval = nil
     loadedFor = nil
     loadedAt = nil
@@ -300,6 +303,71 @@ final class MatchQueueModel {
       self?.toast = .failure("찜을 취소하지 못했어요")
     }
   }
+
+  /// 모집 예정 카드의 "열리면 알림"을 걸거나 푼다(`PUT` · `DELETE /v1/recruitment-alerts/{activityId}`). 먼저 바꿔 보이고 실패하면 되돌린다
+  func toggleRecruitmentAlert(_ item: QueueItem, using session: SessionStore) {
+    let key = Self.alertKey(item)
+    guard !busyToggles.contains(key) else { return }
+    let turnsOn = !item.recruitmentAlert
+    mark(item.id) { $0.recruitmentAlert = turnsOn }
+    busyToggles.insert(key)
+    Task {
+      defer { busyToggles.remove(key) }
+      #if DEBUG
+        if DebugFixtures.isOn {
+          NSLog("[queue-signal] alert %@ %@", turnsOn ? "PUT" : "DELETE", item.id)
+          return
+        }
+      #endif
+      do {
+        try await RecruitmentAlert.set(turnsOn, activityID: item.id, using: session)
+        // 알림이 필요한 동작 직후라 이때 기기 알림 권한을 처음 묻는다
+        if turnsOn { await PushCenter.shared.requestAuthorizationIfNeeded() }
+      } catch {
+        mark(item.id) { $0.recruitmentAlert = !turnsOn }
+        if case SessionError.signedOut = error { return }
+        toast = .failure(RecruitmentAlert.failureMessage(for: error))
+      }
+    }
+  }
+
+  /// 모집 마감 · 끝난 카드의 "시리즈 팔로우"를 걸거나 푼다(`PUT` · `DELETE /v1/program-follows/{programId}`).
+  /// 같은 시리즈의 다른 카드도 함께 바뀐다. 먼저 바꿔 보이고 실패하면 되돌린다
+  func toggleProgramFollow(_ item: QueueItem, using session: SessionStore) {
+    let key = Self.followKey(item)
+    guard !busyToggles.contains(key) else { return }
+    let programID = item.program.id
+    let target = FollowTarget.program(programID)
+    let turnsOn = !item.programFollowed
+    setProgramFollowed(turnsOn, programID: programID)
+    busyToggles.insert(key)
+    Task {
+      defer { busyToggles.remove(key) }
+      #if DEBUG
+        if DebugFixtures.isOn {
+          NSLog("[queue-signal] follow %@ %@", turnsOn ? "PUT" : "DELETE", programID)
+          return
+        }
+      #endif
+      do {
+        try await session.send(APIRequest(method: turnsOn ? .put : .delete, path: target.path))
+      } catch {
+        setProgramFollowed(!turnsOn, programID: programID)
+        if case SessionError.signedOut = error { return }
+        toast = .failure(
+          FollowLabels.failureMessage(for: error, target: target, cancelling: !turnsOn))
+      }
+    }
+  }
+
+  private func setProgramFollowed(_ followed: Bool, programID: String) {
+    for index in items.indices where items[index].program.id == programID {
+      items[index].programFollowed = followed
+    }
+  }
+
+  static func alertKey(_ item: QueueItem) -> String { "alert:\(item.id)" }
+  static func followKey(_ item: QueueItem) -> String { "follow:\(item.program.id)" }
 
   /// 카드나 ⓘ를 눌렀다: 프로그램 화면을 연다
   func openDetail(using session: SessionStore) {
